@@ -19,6 +19,17 @@
   --f-mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace; /* só para tablatura e editor */
   color-scheme:dark;
 }
+/* 22/11: tema Dia (botão ☀️/🌙 no topo da Ajuda). Noite continua o padrão; a abertura segue escura. */
+html[data-tema="dia"]{--bg:#f7efe2;--panel:#fffaf2;--line:#dcc6aa;--ink:#24160d;--muted:#6f5440;
+  --chord:#9a5212;--sec:#6f5440;--note:#a5461a;--accent:#9a5212;--accent-ink:#fffaf2;--danger:#c0352a;--ferr:#a5461a;color-scheme:light}
+html[data-tema="dia"] .bar{background:rgba(247,239,226,.94)}
+html[data-tema="dia"] #sheet .head .capo{color:#7a3410;background:rgba(196,98,45,.14)}
+html[data-tema="dia"] .chart .note.fl{background:rgba(255,250,242,.97);box-shadow:0 2px 12px rgba(0,0,0,.18)}
+html[data-tema="dia"] .chart .par{color:#2f4a6e;background:rgba(60,120,200,.10)}
+html[data-tema="dia"] .chart .pressed{background:rgba(0,0,0,.06)}
+html[data-tema="dia"] .foot button{background:rgba(255,250,242,.7);border-color:rgba(0,0,0,.14);text-shadow:none}
+html[data-tema="dia"] .modal{background:rgba(40,25,15,.35)}
+.mhead #temaBtn{margin-left:auto;min-height:34px;padding:4px 10px;border-radius:999px;font-size:.88rem;white-space:nowrap}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;touch-action:manipulation} /* sem zoom de toque duplo */
 body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;-webkit-text-size-adjust:100%;
@@ -496,6 +507,10 @@ html{-webkit-tap-highlight-color:transparent}
 <div id="print"></div>
 
 <script>
+/* 22/11: tema Dia/Noite salvo no aparelho */
+function aplicaTema(t){const dia=t==='dia';document.documentElement.toggleAttribute('data-tema',false);if(dia)document.documentElement.setAttribute('data-tema','dia');
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dia?'#f7efe2':'#120a07';try{drawLogos()}catch(e){}}
+try{aplicaTema(JSON.parse(localStorage.getItem('palco.tema')||'"noite"'))}catch(e){}
 window.calistoReady=new Promise(ok=>window.__calistoOk=ok); /* sync.js e spotify.js esperam a biblioteca carregar */
 (async function(){
 "use strict";
@@ -930,7 +945,7 @@ function printSet(p){const L=setLines(p);const td=totalDur(p.items);
 /* ---------- janela: nome, catálogo, playlists, cantora ---------- */
 let mHandler=null,mOnClose=null;
 let mOpenT=0;
-function modal(title,html,onClick,onClose,closeLabel){mOpenT=Date.now();setTimeout(fitModal,0);$('mTtl').textContent=title;$('mClose').textContent=closeLabel||'Pronto';$('mBody').innerHTML=html;$('modal').hidden=false;mHandler=onClick;mOnClose=onClose}
+function modal(title,html,onClick,onClose,closeLabel){mOpenT=Date.now();$('temaBtn')?.remove();setTimeout(fitModal,0);$('mTtl').textContent=title;$('mClose').textContent=closeLabel||'Pronto';$('mBody').innerHTML=html;$('modal').hidden=false;mHandler=onClick;mOnClose=onClose}
 function closeModal(){$('modal').hidden=true;{const m=$('modal');m.style.top=m.style.height=m.style.bottom=''}$('mBody').innerHTML='';const f=mOnClose;mHandler=mOnClose=null;f&&f()}
 $('mClose').addEventListener('click',closeModal);
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&Date.now()-mOpenT>450)closeModal()});
@@ -1438,7 +1453,9 @@ document.addEventListener('keydown',e=>{if(coach.hidden)return;e.stopPropagation
 $('helpBtn').addEventListener('click',ajuda);
 /* 20/11: o "?" abre um menu curto: tour, mandar sugestão, Botão Calisto */
 function ajuda(){modal('Ajuda',`<button class="big" data-a="tour"><span>Fazer o tour</span><span>›</span></button><button class="big" data-a="sug"><span>💬 Mandar sugestão<br><small style="color:var(--muted)">ideia, algo que quebrou ou elogio: vai direto para o Gui</small></span><span>›</span></button><a class="big" href="botao.html"${matchMedia('(pointer:coarse)').matches?'':' target="_blank" rel="noopener"'} style="display:flex;justify-content:space-between;text-decoration:none;color:inherit"><span>Botão Calisto<br><small style="color:var(--muted)">traz cifras e listas do Cifra Club: computador, celular e iPad</small></span><span>›</span></a>`,
-  e=>{const b=e.target.closest('[data-a]');if(!b)return;closeModal();if(b.dataset.a==='tour')setTimeout(tour,250);else setTimeout(sugestao,250)},null,'Fechar')}
+  e=>{const b=e.target.closest('[data-a]');if(!b)return;closeModal();if(b.dataset.a==='tour')setTimeout(tour,250);else setTimeout(sugestao,250)},null,'Fechar');temaBtn()}
+function temaBtn(){const b=document.createElement('button');b.id='temaBtn';const pinta=()=>{const dia=document.documentElement.dataset.tema==='dia';b.textContent=dia?'🌙 Noite':'☀️ Dia';b.setAttribute('aria-label',dia?'Mudar para o tema noite':'Mudar para o tema dia')};pinta();
+  b.addEventListener('click',e=>{e.stopPropagation();const t=document.documentElement.dataset.tema==='dia'?'noite':'dia';aplicaTema(t);store.set('tema',t);pinta()});$('mClose').before(b)}
 function sugestao(){const sy=window.calistoSync;let tipo='ideia';
   if(!sy){modal('Mandar sugestão','<p class="spnote">As sugestões funcionam na versão instalada do Calisto.</p>',null,null,'Fechar');return}
   if(!sy.logado()){modal('Mandar sugestão','<p class="spnote">Entre na sua conta para mandar a sugestão (assim o Gui sabe de quem é e pode te responder).</p><button class="primary" data-a="in" style="width:100%;min-height:46px">Entrar</button>',e=>{if(e.target.closest('[data-a="in"]')){closeModal();setTimeout(()=>sy.entrar(),250)}},null,'Fechar');return}
@@ -1521,7 +1538,7 @@ async function limpeza(){try{history.replaceState(null,'',location.pathname+loca
     else if(k==='spl'){b.firstChild.textContent='Procurando…';try{if(!(await sp.pronto(null)))return;spl=await sp.listarCalisto()}catch(x){toast('Não deu para falar com o Spotify agora.');spl=null}$('mBody').innerHTML=html()}
     else if(k==='spdel'){if(!arm(b))return;b.firstChild.textContent='Apagando…';const r=await sp.apagarCalisto(spl);spl=null;$('mBody').innerHTML=html();toast(r.falhou.length?`${r.n} apagadas; não deu: ${r.falhou.join(', ')}`:`${r.n} playlists apagadas no Spotify`)}},null,'Fechar')}
 /* ---------- identidade: logo "órbita na palavra" (desenhado depois que a letra Panchang carrega) ---------- */
-function logo(svg){const NS='http://www.w3.org/2000/svg',CR='#f6e7cb';svg.innerHTML='';svg.setAttribute('viewBox','0 0 420 170');const t=document.createElementNS(NS,'text');t.textContent='Calisto';
+function logo(svg){const NS='http://www.w3.org/2000/svg',CR=svg.closest('#abertura')?'#f6e7cb':(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#f6e7cb');svg.innerHTML='';svg.setAttribute('viewBox','0 0 420 170');const t=document.createElementNS(NS,'text');t.textContent='Calisto';
   t.setAttribute('x',210);t.setAttribute('y',104);t.setAttribute('text-anchor','middle');t.setAttribute('font-family','Panchang, sans-serif');t.setAttribute('font-weight',500);t.setAttribute('font-size',64);t.setAttribute('fill',CR);svg.appendChild(t);
   const b=t.getBBox();if(!b.width)return;const cx=b.x+b.width/2,cy=b.y+b.height*.6,rx=b.width*.58,ry=b.height*.42,deg=-7,r=deg*Math.PI/180,l=[cx-rx*Math.cos(r),cy-rx*Math.sin(r)],q=[cx+rx*Math.cos(r),cy+rx*Math.sin(r)];
   svg.insertAdjacentHTML('afterbegin',`<path d="M${l} A${rx} ${ry} ${deg} 0 1 ${q}" fill="none" stroke="${CR}" stroke-width="1.5" opacity=".4"/>`);svg.appendChild(t);
