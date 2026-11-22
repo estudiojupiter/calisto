@@ -942,9 +942,23 @@ function askName(title,init,cb,ph,max){
 // escolher cantora (ou "meu tom"); keyOf mostra o tom salvo de cada uma para a música aberta
 function pickSinger(title,current,onPick,keyOf,noneLabel,withOrig,plName){
   const opts=(withOrig?['__orig']:[]).concat(plName?['__pl']:[],[''],ui.singers);
-  modal(title,opts.map(sg=>`<button class="big${sg===current?' on':''}" data-sg="${h(sg)}"><span>${sg==='__orig'?'↺ Tom original':sg==='__pl'?'📋 Tom da playlist “'+h(plName)+'”':sg?'🎤 '+h(sg):h(noneLabel||'Meu tom')}</span><span>${keyOf?h(keyOf(sg)):''}</span></button>`).join('')+`<button class="big" data-new="1"><span>+ Novo artista</span><span></span></button>`,
-    e=>{if(e.target.closest('[data-new]')){askName('Novo artista','',name=>{if(!ui.singers.includes(name))ui.singers.push(name);save();onPick(name)},'Ex.: Ana');return}
+  modal(title,opts.map(sg=>`<button class="big${sg===current?' on':''}" data-sg="${h(sg)}"><span>${sg==='__orig'?'↺ Tom original':sg==='__pl'?'📋 Tom da playlist “'+h(plName)+'”':sg?'🎤 '+h(sg):h(noneLabel||'Meu tom')}</span><span>${keyOf?h(keyOf(sg)):''}</span></button>`).join('')+`<button class="big" data-new="1"><span>+ Novo artista</span><span></span></button>${ui.singers.length?'<button class="big" data-del="1" style="color:var(--muted)"><span>Apagar artista…</span><span>›</span></button>':''}`,
+    e=>{if(e.target.closest('[data-del]')){closeModal();setTimeout(()=>delSingers(()=>pickSinger(title,current===''||ui.singers.includes(current)||current.startsWith('__')?current:'',onPick,keyOf,noneLabel,withOrig,plName)),250);return}
+      if(e.target.closest('[data-new]')){askName('Novo artista','',name=>{if(!ui.singers.includes(name))ui.singers.push(name);save();onPick(name)},'Ex.: Ana');return}
       const b=e.target.closest('[data-sg]');if(!b)return;closeModal();onPick(b.dataset.sg)},null,'Fechar')}
+/* 22/11: apagar artista. Some da lista, junto com os tons e capos salvos para ela; playlists com ela voltam ao seu tom. As músicas não mudam */
+function delSingers(back){
+  const html=()=>ui.singers.length?ui.singers.map(sg=>{const n=Object.values(prefs).filter(p=>p&&((p.v&&p.v[sg]!=null)||(p.vc&&p.vc[sg]!=null))).length,np=pls.filter(p=>p.singer===sg).length;
+    return `<button class="big" data-x="${h(sg)}"><span>🎤 ${h(sg)}<br><small style="color:var(--muted)">${n} ${n===1?'música com tom salvo':'músicas com tom salvo'}${np?` · ${np} playlist${np>1?'s':''}`:''}</small></span><span style="color:var(--danger)">Apagar</span></button>`}).join(''):'<p class="spnote">Nenhum artista.</p>';
+  modal('Apagar artista',`<p class="spnote" style="margin:0 0 10px">Apaga o artista e os tons e capos salvos para ele. As músicas continuam iguais; playlists com ele voltam ao seu tom.</p><div id="dsL">${html()}</div>`,e=>{const b=e.target.closest('[data-x]');if(!b)return;const sg=b.dataset.x;
+    if(!(b.dataset.arm&&Date.now()-b.dataset.arm<3000)){b.dataset.arm=Date.now();b.lastElementChild.textContent='Toque de novo';return}
+    snap(`apagar artista "${sg}"`);ui.singers=ui.singers.filter(x=>x!==sg);
+    for(const k in prefs){const p=prefs[k];if(!p)continue;let mud=false;
+      for(const f of ['v','vc'])if(p[f]&&p[f][sg]!=null){p[f]=Object.assign({},p[f]);delete p[f][sg];if(!Object.keys(p[f]).length)delete p[f];mud=true}
+      if(mud)prefs[k]=Object.assign({},p)}
+    pls.forEach(p=>{if(p.singer===sg)delete p.singer});if(singer===sg)singer='';
+    store.set('ui',ui);save();drawList();if(!$('stage').hidden&&cur){const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}
+    $('dsL').innerHTML=html();toast(`Artista "${sg}" apagado`,1)},()=>{if(back)setTimeout(back,250)},back?'Voltar':'Fechar')}
 // catálogo geral: marca e desmarca músicas da playlist aberta (entram no fim, na ordem em que você toca)
 function pickSongs(){const p=plOf(curPl);if(!p)return;
   const draw=()=>{const q=norm($('pkQ').value.trim());const r=songs.filter(s=>!s.comp&&(!q||norm(s.title+' '+s.artist).includes(q)));
@@ -1444,7 +1458,7 @@ function offerTour(n){if(ui.tour2)return;n=n||0;setTimeout(()=>{if(ui.tour2)retu
   e=>{if(e.target.closest('[data-t]')){closeModal();tour()}},null,'Agora não')},n?2500:1500)}
 /* ---------- desfazer: guarda uma foto do catálogo antes das ações que mudam coisas (até 10) ---------- */
 const undoSt=[];
-function snap(label,after){try{undoSt.push({label,after,j:JSON.stringify({songs,pls,prefs})});if(undoSt.length>8)undoSt.shift()}catch(e){}}
+function snap(label,after){try{undoSt.push({label,after,j:JSON.stringify({songs,pls,prefs,singers:ui.singers})});if(undoSt.length>8)undoSt.shift()}catch(e){}}
 function undo(){const u=undoSt.pop();if(!u){toast('Nada para desfazer');return}window.calistoApp.apply(JSON.parse(u.j));save();drawList();
   if(!$('stage').hidden&&curPlay&&plOf(curPlay)&&cur){queue=plOf(curPlay).items.filter(id=>songs.some(s=>s.id===id));const k=queue.indexOf(cur.id);if(k>=0)qi=k}
   if(!$('stage').hidden&&cur){const live=songs.find(x=>x.id===cur.id);if(live){cur=live;const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}else $('back').click()}
