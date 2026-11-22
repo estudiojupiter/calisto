@@ -650,10 +650,15 @@ function render(song,n){
 /* ---------- tom: o meu e o de cada cantora ---------- */
 function getTr(id,sg){const p=prefs[id]||{};if(sg&&p.v&&p.v[sg]!=null)return p.v[sg];return p.tr||0}
 function hasSg(id,sg){const p=prefs[id];return !!(sg&&p&&p.v&&p.v[sg]!=null)}
-const kt=(s,sg)=>trKey(s.key,getTr(s.id,sg))+(s.capo?` · capo ${s.capo}`:'');
+/* 22/11: o capo também é por artista (prefs[id].vc[artista]). Sem artista, ou sem capo salvo para ele, vale o capo da música */
+function getCapo(s,sg){const p=s&&prefs[s.id];if(sg&&p&&p.vc&&p.vc[sg]!=null)return p.vc[sg];return (s&&s.capo)||0}
+const hasCapoSg=(id,sg)=>{const p=prefs[id];return !!(sg&&p&&p.vc&&p.vc[sg]!=null)};
+const capoTxtOf=c=>c?` · capo ${c}`:'';
+const kt=(s,sg)=>trKey(s.key,getTr(s.id,sg))+capoTxtOf(getCapo(s,sg));
 // tom de uma música dentro de uma playlist: artista da playlist > tom guardado na playlist (como o set do OnSong) > meu tom
 function plTr(p,id){if(p.singer&&hasSg(id,p.singer))return getTr(id,p.singer);if(p.tr&&p.tr[id]!=null)return p.tr[id];return getTr(id,'')}
-const ktPl=(s,p)=>trKey(s.key,plTr(p,s.id))+(s.capo?` · capo ${s.capo}`:'');
+const plCapo=(p,s)=>getCapo(s,p&&p.singer);
+const ktPl=(s,p)=>trKey(s.key,plTr(p,s.id))+capoTxtOf(plCapo(p,s));
 
 /* ---------- tocadas no show de hoje (o "dia do show" vira às 6h da manhã) ---------- */
 const showDay=()=>new Date(Date.now()-6*3600e3).toISOString().slice(0,10);
@@ -859,14 +864,16 @@ function endDrag(){if(!drag)return;clearInterval(drag.tick);drag.li.classList.re
   const p=plOf(curPl);if(p){p.items=[...$('list').querySelectorAll('li[data-id]')].map(x=>x.dataset.id);save()}drag=null;drawList()}
 $('list').addEventListener('pointerup',endDrag);$('list').addEventListener('pointercancel',endDrag);
 
-$('tBib').addEventListener('click',()=>{if(view==='pl')leavePl();view='bib';drawList()});
-$('tPls').addEventListener('click',()=>{if(view==='pl')leavePl();view='pls';drawList()});
-$('tSpo').addEventListener('click',()=>{view='spo';drawList()});
-$('tComp').addEventListener('click',()=>{view='comp';drawList()});
+/* 22/11: as abas dividem a mesma lista; ao trocar de aba ela abre sempre no topo (antes herdava a rolagem da aba anterior) */
+const topo=()=>{$('list').scrollTop=0};
+$('tBib').addEventListener('click',()=>{if(view==='pl')leavePl();view='bib';drawList();topo()});
+$('tPls').addEventListener('click',()=>{if(view==='pl')leavePl();view='pls';drawList();topo()});
+$('tSpo').addEventListener('click',()=>{view='spo';drawList();topo()});
+$('tComp').addEventListener('click',()=>{view='comp';drawList();topo()});
 $('newPl').addEventListener('click',()=>askName('Nova playlist','',name=>{const p={id:uid(),name,items:[]};pls.push(p);save();shotPls(p.id);curPl=p.id;view='pl';drawList();pickSongs()}));
 let plSnap='',plSnapId=null;
 function leavePl(){const p=plOf(plSnapId);if(p&&!p.arch&&JSON.stringify(p)!==plSnap){const i=pls.indexOf(p);if(i>0){pls.splice(i,1);pls.unshift(p);save()}}plSnapId=null} /* playlist mexida volta para o topo da lista */
-$('plBack').addEventListener('click',()=>{leavePl();view='pls';drawList()});
+$('plBack').addEventListener('click',()=>{const p=plOf(curPl),t=plShot&&plShot.pl===curPl&&!(p&&JSON.stringify(p)!==plSnap)?plShot.top:0;leavePl(); /* playlist mexida sobe para o topo: volta ao topo para vê-la */view='pls';drawList();$('list').scrollTop=t});
 /* na playlist aberta, arrastar o dedo para a direita volta às playlists, com a tela acompanhando (no palco não).
    Por baixo aparece uma cópia da lista de playlists, guardada quando a playlist foi aberta */
 let plShot=null,pd=null;
@@ -910,7 +917,7 @@ $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
       else if(k==='del'){if(a.dataset.arm&&Date.now()-a.dataset.arm<3000){snap('apagar playlist');pls=pls.filter(x=>x!==p);save();view='pls';closeModal();drawList();toast(`Playlist "${p.name}" apagada (as músicas continuam no catálogo)`,1);spApagarJunto(p)}else{a.dataset.arm=Date.now();a.firstChild.textContent='Toque de novo para apagar '}}},null,'Fechar')});
 
 /* ---------- exportar o set ---------- */
-function setLines(p){const by=Object.fromEntries(songs.map(s=>[s.id,s]));return p.items.filter(id=>by[id]).map((id,i)=>{const s=by[id];const k=trKey(s.key,plTr(p,id));return {n:i+1,t:s.title,a:s.artist,k,capo:s.capo,d:s.dur}})}
+function setLines(p){const by=Object.fromEntries(songs.map(s=>[s.id,s]));return p.items.filter(id=>by[id]).map((id,i)=>{const s=by[id];const k=trKey(s.key,plTr(p,id));return {n:i+1,t:s.title,a:s.artist,k,capo:plCapo(p,s),d:s.dur}})}
 function setText(p){const L=setLines(p);const td=totalDur(p.items);
   return `${p.name}${p.singer?' · '+p.singer:''}\n${nMus(L.length)} · ≈ ${fmtTotal(td.sum)}\n\n`+L.map(x=>`${x.n}. ${x.t}${x.a?' – '+x.a:''} (${x.k||'—'}${x.capo?', capo '+x.capo:''})`).join('\n')}
 async function shareText(p){const txt=setText(p);
@@ -967,12 +974,12 @@ function show(){
   $('ttl').textContent=(isPlayed(cur.id)?'✓ ':'')+cur.title;$('pos').textContent=queue.length>1?`${qi+1}/${queue.length}`:'';
   const k=trKey(cur.key,tr)||'—';
   const mine=!!(prefs[cur.id]&&prefs[cur.id].tr!=null); // sem tom seu salvo, a música aparece no original
-  $('kLab').innerHTML=`${h(k)}<small>${h(origView?'original':singer?first(singer):plMode&&ptr!=null?'playlist':mine?'meu tom':'original')}</small>`;$('spd').textContent=speedOf(cur.id);$('cLab').textContent='Capo '+(cur.capo||0);
+  $('kLab').innerHTML=`${h(k)}<small>${h(origView?'original':singer?first(singer):plMode&&ptr!=null?'playlist':mine?'meu tom':'original')}</small>`;$('spd').textContent=speedOf(cur.id);$('cLab').textContent='Capo '+stCapo();
   $('sheet').style.fontSize=ui.font+'px';
   const quem=origView?(tr?`Original ${cur.key}, ajustado agora para ${k} (não fica salvo)`:`Tom original: ${k}`):singer?(hasSg(cur.id,singer)?`Tom de ${singer}: ${k}`:`${first(singer)} sem tom salvo · ${k}`):plMode&&ptr!=null?`Tom da playlist: ${k}`:mine?`Meu tom: ${k}`:`Tom original: ${k}`;
-  const cp=cur.capo||0,sh=tr-cp; /* capotraste: o tom é o que soa; a cifra mostra as formas (tom − capo) */
+  const cp=stCapo(),sh=tr-cp; /* capotraste: o tom é o que soa; a cifra mostra as formas (tom − capo) */
   const meta=[cur.key?quem+(!origView&&trKey(cur.key,tr)!==cur.key?` · original ${cur.key}`:''):'',cur.dur?mmss(cur.dur):''].filter(Boolean).join(' · ');
-  const capoTxt=cp?`Capo ${cp}${cur.key?` · formas de ${trKey(cur.key,sh)}`:''}`:'';
+  const capoTxt=cp?`Capo ${cp}${singer&&!origView&&hasCapoSg(cur.id,singer)?` de ${first(singer)}`:''}${cur.key?` · formas de ${trKey(cur.key,sh)}`:''}`:'';
   $('sheet').innerHTML=`<div class="head"><h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
   toggleChrome(false);padTop();
   $('sheet').scrollTop=0;$('prev').disabled=qi===0;$('next').disabled=qi>=queue.length-1;
@@ -993,7 +1000,7 @@ $('kLab').addEventListener('click',()=>{stopScroll();
   pickSinger(`Tom de "${cur.title}"`,origView?'__orig':singer?singer:plMode?'__pl':'',sg=>{
       if(sg==='__orig'){origView=true;tmpTr=0}else if(sg==='__pl'){origView=false;singer='';plMode=true}else{origView=false;singer=sg;plMode=false}
       const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;
-      toast(sg==='__orig'?`Tom original: ${cur.key||'—'}`:sg==='__pl'?'Tom da playlist':sg?(hasSg(cur.id,sg)?`Tom de ${sg}`:`${sg} ainda não tem tom nesta música: ajuste no ♭ ♯ que fica salvo`):'Meu tom')},
+      toast((sg==='__orig'?`Tom original: ${cur.key||'—'}`:sg==='__pl'?'Tom da playlist':sg?(hasSg(cur.id,sg)?`Tom de ${sg}`:`${sg} ainda não tem tom nesta música: ajuste no ♭ ♯ que fica salvo`):'Meu tom')+(stCapo()?` · capo ${stCapo()}`:''))},
     sg=>sg==='__orig'?(cur.key||'—'):sg==='__pl'?(()=>{const pl=plOf(curPlay);return pl&&pl.tr&&pl.tr[cur.id]!=null?trKey(cur.key,pl.tr[cur.id]):'—'})():!sg?(prefs[cur.id]&&prefs[cur.id].tr!=null?trKey(cur.key,prefs[cur.id].tr)||'—':'—'):hasSg(cur.id,sg)?trKey(cur.key,getTr(cur.id,sg))||'—':'—',null,true,curPlay?(plOf(curPlay)||{}).name:null)});
 $('fUp').addEventListener('click',()=>{ui.font=Math.min(48,ui.font+2);save();$('sheet').style.fontSize=ui.font+'px'});
 $('fDn').addEventListener('click',()=>{ui.font=Math.max(12,ui.font-2);save();$('sheet').style.fontSize=ui.font+'px'});
@@ -1072,14 +1079,18 @@ function lineMenu(el){stopScroll();const at=+el.dataset.at;const li=el.dataset.l
       const a=Math.min(selA,j),z=Math.max(selA,j);selA=null;toggleMark(w.s+a,w.s+z+1);draw()}},null,'Pronto');
   draw()}
 /* 21/11: mover o capo no palco: o tom que soa fica igual, as formas mudam (tom − capo). Fica salvo na música */
-function moveCapo(d){if(!cur)return;const n=Math.max(0,Math.min(11,(cur.capo||0)+d));if(n===(cur.capo||0))return;cur.capo=n;save();const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;toast(n?`Capo ${n}${cur.key?` · formas de ${trKey(cur.key,tr-n)}`:''}`:'Sem capo')}
+/* capo que vale agora no palco: o do artista escolhido (se salvo), senão o da música */
+function stCapo(){return cur?(singer&&!origView?getCapo(cur,singer):(cur.capo||0)):0}
+function moveCapo(d){if(!cur)return;const c0=stCapo(),n=Math.max(0,Math.min(11,c0+d));if(n===c0)return;
+  if(singer&&!origView){const p=prefs[cur.id]=prefs[cur.id]||{};p.vc=Object.assign({},p.vc,{[singer]:n})} /* com artista: fica salvo para ele */
+  else cur.capo=n;save();const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;const quem=singer&&!origView?` (salvo para ${first(singer)})`:'';toast(n?`Capo ${n}${cur.key?` · formas de ${trKey(cur.key,tr-n)}`:''}${quem}`:`Sem capo${quem}`)}
 function setSpeed(v){v=Math.max(1,Math.min(10,v));prefs[cur.id]=Object.assign(prefs[cur.id]||{},{speed:v});ui.speed=v;$('spd').textContent=v;save()}
 $('sUp').addEventListener('click',()=>setSpeed(speedOf(cur.id)+1));
 $('cUp').addEventListener('click',()=>moveCapo(1));$('cDn').addEventListener('click',()=>moveCapo(-1));
 $('sDn').addEventListener('click',()=>setSpeed(speedOf(cur.id)-1));
 // celular: ⋯ junta editar, tamanho da letra e marcar como tocada
 $('more').addEventListener('click',()=>{stopScroll();const pl=()=>isPlayed(cur.id);
-  const html=()=>`<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Tamanho da letra</span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${ui.font}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${cur.capo||0}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
+  const html=()=>`<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Tamanho da letra</span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${ui.font}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(${singer&&!origView?'salvo para '+h(first(singer))+'; ':''}o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${stCapo()}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
   modal(cur.title,html(),e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a;
     if(k==='ed'){closeModal();$('edit').click()}
     else if(k==='tun'){closeModal();tunerOpen()}
@@ -1211,7 +1222,7 @@ async function recMenu(s,r){let blob=null;try{blob=await ADB.get(r.id)}catch(e){
   const url=blob?URL.createObjectURL(blob):'';
   const html=()=>`${blob?`<audio controls src="${url}" style="width:100%;margin:2px 0 10px"></audio>`:'<p class="spnote">Este áudio foi gravado em outro aparelho e está guardado só lá.</p>'}
     <div class="row" style="margin-bottom:8px"><input class="f" id="rName" value="${h(r.name)}" aria-label="Nome da gravação" style="flex:1;min-width:0"><button class="mini" data-a="ren">Renomear</button></div>
-    ${blob?`<button class="big" data-a="share"><span>Compartilhar ou salvar o áudio</span><span>›</span></button>`:''}
+    ${blob?`<button class="big" data-a="share"><span>Compartilhar ou salvar o áudio</span><span>›</span></button><p class="spnote" style="margin:4px 0 10px">Os áudios ficam só neste aparelho. Para liberar espaço, salve em Arquivos ou no Google Drive e depois apague aqui.</p>`:''}
     <button class="big" data-a="del" style="color:var(--danger)"><span>Apagar gravação</span><span></span></button>`;
   modal(r.name,html(),async e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ren'){const v=$('rName').value.trim();if(v){r.name=v;save();drawRecs();$('mTtl').textContent=v;toast('Renomeada')}}
@@ -1361,7 +1372,7 @@ document.body.append(coach);
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 const firstSong=()=>{const L=songs.filter(s=>!s.comp).sort((a,b)=>a.title.localeCompare(b.title,'pt'));return L[0]};
 const toLib=v=>{if(!$('editor').hidden)closeEditor();if(!$('stage').hidden)$('back').click();if(!$('tuner').hidden)tunerClose();if(!$('modal').hidden)closeModal();view=v;drawList();$('list').scrollTop=0;window.scrollTo(0,0)};
-const toStage=()=>{const s=firstSong();if(!s)return false;if($('stage').hidden){ui.tip1=1;open([s.id],0,'')}return true};
+const toStage=()=>{if(!$('modal').hidden)closeModal();const s=firstSong();if(!s)return false;if($('stage').hidden){ui.tip1=1;open([s.id],0,'')}return true};
 const mob=()=>innerWidth<=560;
 const STEPS=[
  {t:'Bem-vindo ao ',x:'Tudo que gira em torno da sua música. Vou abrir as telas de verdade e apontar onde fica cada coisa. Use <b>Próximo</b> e <b>Voltar</b>; dá para sair quando quiser.',go:()=>toLib('bib'),brand:1},
@@ -1369,19 +1380,20 @@ const STEPS=[
  {el:'.qrow',t:'Busca e total',x:'Procure por nome da música ou do artista. Ao lado aparece quantas músicas você tem.',go:()=>toLib('bib')},
  {el:'#list li:not(.empty):not(.letra)',t:'Uma música',x:'Toque para abrir no palco. <b>+ lista</b> coloca em playlists. Arraste a linha para a esquerda para apagar; se errar, toque em <b>Desfazer</b> no aviso de baixo. Música aberta no palco por 15 segundos fica <b>riscada</b> como tocada até o dia seguinte; segure a linha para marcar ou desmarcar.',go:()=>toLib('bib')},
  {el:'#fileBtn',t:'Adicionar músicas',x:'Cole uma cifra copiada de qualquer site (Cifra Club, Cifras, Ultimate Guitar), escreva do zero ou importe arquivos do OnSong.',go:()=>toLib('bib')},
- {el:'#fileBtn',t:'Do Cifra Club, em 2 toques',x:'<b>No iPhone:</b> instale o atalho <b>Mandar pro Calisto</b> (no <b>?</b> › Ajuda). No Safari, abra a cifra, toque em <b>Compartilhar › Mandar pro Calisto</b> e aqui em <b>+ Música › Colar do atalho</b>. <b>No computador:</b> o <b>Botão Calisto</b> traz músicas e listas inteiras do Cifra Club de uma vez.',go:()=>toLib('bib')},
+ {el:'#fileBtn',t:'Do Cifra Club, em 2 toques',x:'<b>No iPhone:</b> instale o atalho <b>Mandar pro Calisto</b> (no <b>?</b> › Botão Calisto). No Safari, abra a cifra, toque em <b>Compartilhar › Mandar pro Calisto</b> e aqui em <b>+ Música › Colar do atalho</b>. <b>No computador:</b> o <b>Botão Calisto</b> traz músicas e listas inteiras do Cifra Club de uma vez.',go:()=>toLib('bib')},
  {el:'#newPl',t:'Playlists',x:'Um set para cada show. A playlist que você mexe sobe para o topo; as antigas dá para arquivar.',go:()=>toLib('pls')},
  {el:'#list li:not(.empty)',t:'Dentro de uma playlist',x:'Toque numa música para começar o show dali. Lá dentro: <b>+ Músicas</b>, <b>🎤 Artista</b> (cada cantora com os tons dela) e <b>⋯ Mais</b> (PDF, arquivar, Spotify).',go:()=>toLib('pls')},
  {el:'#sheet',t:'No palco',x:'Toque na letra para começar a rolagem. Rolando, <b>um toque</b> só pausa (a cifra fica inteira) e <b>dois toques</b> pausam e mostram os botões; a faixa de cima também mostra. Segure numa linha para criar um lembrete ou um marca-texto. Linhas finas separam as partes da música.',go:toStage,need:firstSong},
  {el:'#tDn',el2:'#tUp',t:'Tom',x:'<b>♭</b> e <b>♯</b> mudam o tom meio em meio. Toque no tom do meio para escolher a artista ou voltar ao original.',go:toStage,need:firstSong},
  {el:'.spdg',t:'Velocidade',x:'<b>−</b> e <b>+</b> ajustam a velocidade da rolagem. Cada música lembra a sua.',go:toStage,need:firstSong},
- {el:()=>mob()?'#more':'#edit',t:'Editar e mais',x:'Corrija a cifra na hora. No celular, o <b>⋯</b> também tem tamanho da letra, <b>capo</b> (o tom que soa fica igual e os acordes mudam para a casa escolhida), marcar como tocada, afinador e <b>Tirar desta playlist</b>.',go:toStage,need:firstSong},
+ {el:()=>mob()?'#mBody':'#edit',t:'Editar e mais',x:()=>mob()?'Este é o <b>⋯</b> da cifra. <b>✎ Editar cifra</b> corrige na hora. <b>A− A+</b> muda o tamanho da letra. <b>Capo</b>: o tom que soa fica igual e os acordes mudam para a casa escolhida; com uma artista escolhida, fica salvo para ela. <b>Marcar como tocada</b>, <b>Afinador</b> e, dentro de uma playlist, <b>Tirar desta playlist</b>.':'Corrija a cifra na hora. Tamanho da letra e <b>capo</b> ficam na barra de cima (o tom que soa fica igual e os acordes mudam para a casa escolhida; com uma artista escolhida, o capo fica salvo para ela).',go:()=>{const ok=toStage();if(ok&&mob())$('more').click();return ok},need:firstSong},
  {el:'#foot',t:'Próxima música',x:'As setas de baixo passam para a anterior ou a próxima do set, com o nome de cada uma.',go:toStage,need:firstSong},
- {el:'#recIdea',t:'Composição',x:'<b>Gravar agora</b> registra uma melodia na hora, sem procurar no gravador do celular. Os áudios ficam guardados neste aparelho.',go:()=>toLib('comp')},
+ {el:'#recIdea',t:'Composição',x:'<b>Gravar agora</b> registra uma melodia na hora, sem procurar no gravador do celular. A letra fica na sua conta; os <b>áudios ficam só neste aparelho</b>. Para liberar espaço: abra a gravação › <b>Compartilhar ou salvar o áudio</b> › Salvar em Arquivos ou no Google Drive, e depois <b>Apagar gravação</b>.',go:()=>toLib('comp')},
  {el:'#newIdea',t:'Nova ideia',x:'Tela de escrita com gravador e <b>Ditar letra</b> (o texto aparece enquanto você fala). Com o teclado aberto, as setas andam com o cursor. Quando a música ficar pronta, use <b>✓ Finalizar</b> na lista para mandar para a Biblioteca.',go:()=>toLib('comp')},
  {el:'#tTun',t:'Afinador, metrônomo e diapasão',x:'Três ferramentas na mesma aba. O metrônomo continua tocando na cifra: um toque na bolinha pausa, dois toques desligam.',go:()=>toLib('bib')},
  {el:'#tSpo',t:'Spotify',x:'Mande qualquer playlist para o Spotify, sem mudar o link. Em <b>Conferir</b>, troque a versão de cada música, para todas as playlists ou só para uma. Composições suas não ganham faixa inventada. Enquanto o Calisto está em teste, o Gui precisa liberar o seu Spotify: coloque o e-mail dele em <b>☁︎ › Sobre você</b>.',go:()=>toLib('spo')},
- {el:'#cloudBtn',t:'Sua conta',x:'Entre com e-mail e senha: tudo fica salvo na sua conta e se atualiza sozinho em todos os aparelhos. Use o <b>computador como aliado</b>: abra <b>estudiojupiter.github.io/calisto</b> lá, entre na mesma conta e organize cifras e playlists com teclado e tela grande; no celular aparece em segundos. Para ter no Dock do Mac: no Chrome, o ícone de instalar na barra de endereço; no Safari, <b>Arquivo › Adicionar ao Dock</b>.',go:()=>toLib('bib'),need:()=>!$('cloudBtn').hidden},
+ {el:'#cloudBtn',t:'Sua conta',x:'Entre com e-mail e senha: tudo fica salvo na sua conta e se atualiza sozinho em todos os aparelhos. Use o <b>computador como aliado</b>: abra <b>estudiojupiter.github.io/calisto</b> lá, entre na mesma conta e organize cifras e playlists com teclado e tela grande; no celular aparece em segundos. Músicas, playlists, tons, capos e letras ficam na conta; só os áudios das composições ficam no aparelho.',go:()=>toLib('bib'),need:()=>!$('cloudBtn').hidden},
+ {el:null,t:'O ícone em qualquer aparelho',x:'<b>iPhone e iPad:</b> no Safari, <b>Compartilhar › Adicionar à Tela de Início</b>.<br><b>Android:</b> no Chrome, <b>⋮ › Instalar app</b>.<br><b>Mac:</b> no Chrome, o ícone de instalar na barra de endereço (vai para o Dock); no Safari, <b>Arquivo › Adicionar ao Dock</b>. Para a Mesa: no Finder, abra Aplicativos e arraste o Calisto segurando <b>⌥ ⌘</b>.<br><b>Windows:</b> no Chrome ou no Edge, o ícone de instalar na barra de endereço cria o atalho na área de trabalho; com o app aberto, botão direito no ícone da barra de tarefas › <b>Fixar</b>.',go:()=>toLib('bib')},
  {el:'#helpBtn',t:'Pronto!',x:'No <b>?</b> ficam este tour, o <b>Mandar sugestão</b> (fale direto com o Gui) e o Botão Calisto. O app se atualiza sozinho: quando aparecer o aviso de versão nova, é só fechar e abrir.',go:()=>toLib('bib'),end:1}];
 let cI=0,cList=[];
 const pick=sel=>{sel=typeof sel==='function'?sel():sel;if(!sel)return null;const el=document.querySelector(sel);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?r:null};
@@ -1401,7 +1413,7 @@ let cTok=0;
 async function cShow(i){const tok=++cTok;cI=Math.max(0,Math.min(cList.length-1,i));const st=cList[cI];coach.classList.add('busy');
   try{if(st.go)await st.go()}catch(e){}await wait(260);if(tok!==cTok)return;
   const e1=typeof st.el==='function'?st.el():st.el;const el=e1&&document.querySelector(e1);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});await wait(60);if(tok!==cTok)return;
-  if(st.brand){$('cTtl').innerHTML=h(st.t)+'<svg class="lg cLogo" aria-label="Calisto"></svg>';logo($('cTtl').querySelector('svg'))}else $('cTtl').textContent=st.t;$('cTtl').classList.toggle('brand',!!st.brand);$('cCard').classList.toggle('comLua',!!st.brand);$('cTxt').innerHTML=st.x+(st.brand?'<span class="csig"><svg width="8" height="12" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg>Estúdio Júpiter</span>':'');$('cDots').innerHTML=cList.map((_,k)=>`<i class="${k===cI?'on':''}"></i>`).join('');
+  if(st.brand){$('cTtl').innerHTML=h(st.t)+'<svg class="lg cLogo" aria-label="Calisto"></svg>';logo($('cTtl').querySelector('svg'))}else $('cTtl').textContent=st.t;$('cTtl').classList.toggle('brand',!!st.brand);$('cCard').classList.toggle('comLua',!!st.brand);$('cTxt').innerHTML=(typeof st.x==='function'?st.x():st.x)+(st.brand?'<span class="csig"><svg width="8" height="12" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg>Estúdio Júpiter</span>':'');$('cDots').innerHTML=cList.map((_,k)=>`<i class="${k===cI?'on':''}"></i>`).join('');
   $('cPrev').hidden=!cI;$('cNext').textContent=cI===cList.length-1?'Começar a usar':'Próximo';coach.classList.remove('busy');cPlace();setTimeout(()=>{if(tok===cTok)cPlace()},320)}
 function tour(){stopScroll();cList=STEPS.filter(s=>!s.need||s.need());coach.hidden=false;cShow(0)}
 function tourEnd(){cTok++;coach.hidden=true;coach.classList.remove('busy');toLib('bib')}
@@ -1411,7 +1423,7 @@ addEventListener('resize',()=>{if(!coach.hidden)cPlace()});
 document.addEventListener('keydown',e=>{if(coach.hidden)return;e.stopPropagation();if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();$('cNext').click()}else if(e.key==='ArrowLeft')$('cPrev').click();else if(e.key==='Escape')tourEnd()},true);
 $('helpBtn').addEventListener('click',ajuda);
 /* 20/11: o "?" abre um menu curto: tour, mandar sugestão, Botão Calisto */
-function ajuda(){modal('Ajuda',`<button class="big" data-a="tour"><span>Fazer o tour</span><span>›</span></button><button class="big" data-a="sug"><span>💬 Mandar sugestão<br><small style="color:var(--muted)">ideia, algo que quebrou ou elogio: vai direto para o Gui</small></span><span>›</span></button><a class="big" href="botao.html" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;text-decoration:none;color:inherit"><span>Botão Calisto<br><small style="color:var(--muted)">no computador: traz cifras e listas do Cifra Club</small></span><span>›</span></a>`,
+function ajuda(){modal('Ajuda',`<button class="big" data-a="tour"><span>Fazer o tour</span><span>›</span></button><button class="big" data-a="sug"><span>💬 Mandar sugestão<br><small style="color:var(--muted)">ideia, algo que quebrou ou elogio: vai direto para o Gui</small></span><span>›</span></button><a class="big" href="botao.html"${matchMedia('(pointer:coarse)').matches?'':' target="_blank" rel="noopener"'} style="display:flex;justify-content:space-between;text-decoration:none;color:inherit"><span>Botão Calisto<br><small style="color:var(--muted)">traz cifras e listas do Cifra Club: computador, celular e iPad</small></span><span>›</span></a>`,
   e=>{const b=e.target.closest('[data-a]');if(!b)return;closeModal();if(b.dataset.a==='tour')setTimeout(tour,250);else setTimeout(sugestao,250)},null,'Fechar')}
 function sugestao(){const sy=window.calistoSync;let tipo='ideia';
   if(!sy){modal('Mandar sugestão','<p class="spnote">As sugestões funcionam na versão instalada do Calisto.</p>',null,null,'Fechar');return}
@@ -1582,7 +1594,7 @@ window.__calistoOk(window.calistoApp);
 })();
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const t=document.getElementById('toast');if(t){t.textContent='Calisto atualizado. Feche e abra para usar a versão nova.';t.hidden=false;setTimeout(()=>t.hidden=true,5000)}}})})}).catch(()=>{})})}</script>
-<script type="module" src="sync.54841502.js"></script>
+<script type="module" src="sync.ca486d54.js"></script>
 <script type="module" src="spotify.e70c24b6.js"></script>
 </body>
 </html>

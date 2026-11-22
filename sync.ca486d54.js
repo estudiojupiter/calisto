@@ -220,7 +220,8 @@ function accountBox() {
     <p style="color:var(--muted);margin:0 0 12px">${{ ok: 'Sincronizado', sync: 'Sincronizando…', off: 'Sem internet: salvo no aparelho' }[status] || ''} · última vez às ${t}</p>
     <button class="big" data-a="now">Sincronizar agora <span>›</span></button>
     <button class="big" data-a="perfil">Sobre você <span>›</span></button>
-    <button class="big" data-a="out">Sair desta conta <span>›</span></button>`,
+    <button class="big" data-a="out">Sair desta conta <span>›</span></button>
+    <p style="color:var(--muted);margin:10px 0 0;font-size:.85rem">Fica salvo nesta conta: músicas, playlists, tons, capos e letras. Entrou em outro aparelho, volta tudo. Os áudios das composições ficam só no aparelho em que foram gravados: para guardar, abra a gravação › Compartilhar ou salvar o áudio (Arquivos, Google Drive, WhatsApp).</p>`,
   async e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a === 'now') { app.close(); sync(true); }
