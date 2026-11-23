@@ -47,9 +47,13 @@ body{padding-top:0}
 <div data-sec="ios" style="display:grid;gap:26px" hidden>
 <section class="card"><h2>1. Instalar o atalho (uma vez só)</h2>
 <p>No iPhone e no iPad, o caminho que funciona de verdade é o atalho <b>Mandar pro Calisto</b>, no app <b>Atalhos</b> da Apple (já vem no aparelho).</p>
-<ol><li>Toque no botão abaixo e depois em <b>Adicionar Atalho</b>.</li>
+<div class="fora" hidden><p class="dica"><b>Esta parte precisa ser feita no Safari</b>, fora do app do Calisto: aqui dentro o iPhone não consegue abrir o atalho.</p>
+<ol><li>Toque em <b>Copiar o endereço</b>.</li><li>Abra o <b>Safari</b>, cole na barra de endereço e siga os passos que aparecem lá.</li></ol>
+<button class="copiar" data-end="ios">Copiar o endereço</button></div>
+<div class="dentro"><ol id="passosIos"><li>Toque no botão abaixo e depois em <b>Baixar</b>.</li>
+<li>Abra o app <b>Arquivos</b> › <b>Downloads</b> e toque em <b>Mandar pro Calisto</b>. O app Atalhos abre: toque em <b>Adicionar Atalho</b>.</li>
 <li>Na primeira vez que usar, o iPhone pergunta se o atalho pode ler a página: toque em <b>Permitir</b>.</li></ol>
-<a class="go2" href="atalho/Mandar%20pro%20Calisto.shortcut" target="_blank" rel="noopener">Instalar o atalho “Mandar pro Calisto”</a></section>
+<a class="go2" id="instIos" href="atalho/Mandar%20pro%20Calisto.shortcut" download="Mandar pro Calisto.shortcut">Baixar o atalho “Mandar pro Calisto”</a></div></section>
 <section class="card"><h2>2. Usar</h2><ol>
 <li>No <b>Safari</b>, abra a cifra no Cifra Club (ou numa lista sua do Cifra Club, para trazer todas de uma vez).</li>
 <li>Toque em <b>Compartilhar</b> (o quadrado com a seta) › <b>Mandar pro Calisto</b>. No iPad, o Compartilhar fica no alto, ao lado do endereço.</li>
@@ -62,10 +66,14 @@ body{padding-top:0}
 <div data-sec="and" style="display:grid;gap:26px" hidden>
 <section class="card"><h2>1. Instalar (uma vez só)</h2>
 <p>No Android, o botão fica nos favoritos do <b>Chrome</b>.</p>
-<ol><li>Toque em <b>Copiar o botão</b>, abaixo.</li>
+<div class="fora" hidden><p class="dica"><b>Esta parte precisa ser feita no Chrome</b>, fora do app do Calisto: aqui dentro não existe a estrelinha dos favoritos.</p>
+<a class="copiar" id="abrirChrome" href="#" style="text-decoration:none">Abrir esta página no Chrome</a>
+<p>Não abriu? Toque em <b>Copiar o endereço</b>, abra o <b>Chrome</b> e cole na barra de endereço.</p>
+<button class="go2" data-end="and" style="font:inherit;font-weight:600;background:none;cursor:pointer">Copiar o endereço</button></div>
+<div class="dentro"><ol><li>Toque em <b>Copiar o botão</b>, abaixo.</li>
 <li>Ainda nesta página, toque em <b>⋮</b> › <b>☆</b> (salvar nos favoritos). Logo depois, toque em <b>Editar</b>.</li>
 <li>Troque o nome para <b>Calisto</b>. No campo do endereço, apague tudo e cole o que você copiou. Salve.</li></ol>
-<button class="copiar" id="copiar">Copiar o botão</button></section>
+<button class="copiar" id="copiar">Copiar o botão</button></div></section>
 <section class="card"><h2>2. Usar</h2><ol>
 <li>Use o mesmo <b>Chrome</b> em que você instalou o Calisto (assim a música cai direto na sua biblioteca).</li>
 <li>No Chrome, abra a cifra no Cifra Club (ou uma lista sua).</li>
@@ -93,7 +101,19 @@ document.getElementById('voltar').addEventListener('click',e=>{e.preventDefault(
 /* passos por aparelho: abre no aparelho de quem está lendo */
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
 function ver(d){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));document.querySelectorAll('[data-sec]').forEach(x=>{x.hidden=x.dataset.sec!==d})}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.d)));ver(and?'and':ios?'ios':'pc');
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.d)));const h=location.hash.slice(1);ver(['pc','ios','and'].includes(h)?h:and?'and':ios?'ios':'pc');
+/* 23/11: dentro do app instalado (tela de início) o atalho e os favoritos não funcionam: manda para o Safari/Chrome */
+const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(APP)document.querySelectorAll('.fora').forEach(x=>x.hidden=false),document.querySelectorAll('.dentro').forEach(x=>x.hidden=true);
+const ENDERECO=d=>location.origin+location.pathname+'#'+d;
+document.querySelectorAll('[data-end]').forEach(b=>b.addEventListener('click',async()=>{const t=ENDERECO(b.dataset.end);
+  try{await navigator.clipboard.writeText(t);b.textContent='Endereço copiado ✓'}catch(_){prompt('Copie o endereço abaixo:',t)}}));
+document.getElementById('abrirChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(ENDERECO('and'))+';end';
+/* link do iCloud do atalho (gerado pelo Gui no app Atalhos): quando existir, é o caminho mais simples */
+const ICLOUD='';
+if(ICLOUD){const l=document.getElementById('instIos');l.href=ICLOUD;l.removeAttribute('download');l.textContent='Instalar o atalho “Mandar pro Calisto”';
+  document.getElementById('passosIos').firstElementChild.innerHTML='Toque no botão abaixo. O app Atalhos abre: toque em <b>Adicionar Atalho</b>.';
+  document.getElementById('passosIos').children[1].remove()}
 document.getElementById('copiar').addEventListener('click',async e=>{const b=e.currentTarget;
   try{await navigator.clipboard.writeText(CODIGO);b.textContent='Copiado ✓'}catch(_){prompt('Copie o texto abaixo:',CODIGO)}});
 a.addEventListener('click',e=>{e.preventDefault();alert('Arraste o botão até a barra de favoritos. Depois, clique nele numa página de cifra.')});
