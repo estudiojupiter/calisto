@@ -871,11 +871,11 @@ function playPl(id,i){const p=plOf(id);if(p&&p.items.length)open(p.items.slice()
 let lpL=null,lpFired=false;
 $('list').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const o=e.target.closest('[data-open],[data-play]');if(!o)return;
   const li=o.closest('li');const id=o.dataset.open||(li&&li.dataset.id);if(!id)return;
-  lpL={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpFired=true;lpL=null;if(navigator.vibrate)navigator.vibrate(15);const s=songs.find(x=>x.id===id);if(!s)return;
+  lpL={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpFired=Date.now();lpL=null;if(navigator.vibrate)navigator.vibrate(15);const s=songs.find(x=>x.id===id);if(!s)return;
     modal(s.title,`<button class="big" data-a="pl"><span>${isPlayed(id)?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button>`,ev=>{if(ev.target.closest('[data-a]')){setPlayed(id,!isPlayed(id));closeModal();drawList();toast(isPlayed(id)?'Marcada como tocada':'Desmarcada')}},null,'Fechar')},550)}});
 $('list').addEventListener('pointermove',e=>{if(lpL&&Math.hypot(e.clientX-lpL.x,e.clientY-lpL.y)>10){clearTimeout(lpL.t);lpL=null}});
 ['pointerup','pointercancel'].forEach(t=>$('list').addEventListener(t,()=>{if(lpL){clearTimeout(lpL.t);lpL=null}}));
-$('list').addEventListener('click',e=>{if(lpFired){lpFired=false;e.stopPropagation();e.preventDefault()}},true); // o toque longo não abre a música
+$('list').addEventListener('click',e=>{if(lpFired){const recente=Date.now()-lpFired<1500;lpFired=false;if(recente){e.stopPropagation();e.preventDefault()}}},true); /* 04/12: no iPhone o toque longo às vezes não gera clique; aí a marca ficava presa e engolia o próximo toque */ // o toque longo não abre a música
 $('list').addEventListener('contextmenu',e=>{if(e.target.closest('[data-open],[data-play]'))e.preventDefault()});
 // arrastar pela alça ⠿ para mudar a ordem (a música vai junto com o dedo; solta onde quiser)
 let drag=null;
@@ -961,8 +961,12 @@ let mOpenT=0;
 function modal(title,html,onClick,onClose,closeLabel){mOpenT=Date.now();$('temaBtn')?.remove();setTimeout(fitModal,0);$('mTtl').textContent=title;$('mClose').textContent=closeLabel||'Pronto';$('mBody').innerHTML=html;$('modal').hidden=false;mHandler=onClick;mOnClose=onClose}
 function closeModal(){$('modal').hidden=true;{const m=$('modal');m.style.top=m.style.height=m.style.bottom=''}$('mBody').innerHTML='';const f=mOnClose;mHandler=mOnClose=null;f&&f()}
 $('mClose').addEventListener('click',closeModal);
-$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&Date.now()-mOpenT>450)closeModal()});
-$('mBody').addEventListener('click',e=>{if(Date.now()-mOpenT<450)return;mHandler&&mHandler(e)}); /* no iPhone, o mesmo toque que abre a janela às vezes caía no botão novo e fechava ela */
+/* 04/12: antes a janela ignorava todo toque nos primeiros 450 ms (e o botão parecia não funcionar). Agora só ignora o toque
+   que começou ANTES de a janela abrir (o "toque fantasma" do iPhone); um toque novo vale na hora */
+let downAt=0;addEventListener('pointerdown',()=>{downAt=Date.now()},true);
+const ghost=()=>downAt<=mOpenT&&Date.now()-mOpenT<700;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!ghost())closeModal()});
+$('mBody').addEventListener('click',e=>{if(ghost())return;mHandler&&mHandler(e)}); /* no iPhone, o mesmo toque que abre a janela às vezes caía no botão novo e fechava ela */
 function askName(title,init,cb,ph,max){
   modal(title,`<form id="nmF" style="display:flex;gap:8px"><input class="f" id="nmI" maxlength="${max||60}" placeholder="${h(ph||'Ex.: Casamento 20/11')}" value="${h(init)}" aria-label="${h(title)}"><button class="primary">Salvar</button></form>`,null,null,'Cancelar');
   $('nmF').addEventListener('submit',e=>{e.preventDefault();const v=$('nmI').value.trim();if(!v){$('nmI').focus();return}closeModal();cb(v)});
