@@ -50,8 +50,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lhead h1 small{color:var(--muted);font-weight:400;font-size:.8rem;margin-left:6px}
 .qrow{display:flex;gap:6px;padding-block:10px}
 .qrow input{margin:0;flex:1 1 auto;min-width:0;width:auto}
-.qbox{position:relative;flex:1 1 auto;min-width:0;display:flex}.qbox input{width:100%;padding-right:40px}
-.qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:1.05rem;line-height:1}
+.qbox{position:relative;flex:1 1 auto;min-width:0;display:flex}.qbox input{width:100%;padding-right:48px}
+.qx{position:absolute;right:0;top:0;bottom:0;width:46px;height:auto;touch-action:manipulation;z-index:2;min-height:0;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:1.05rem;line-height:1}
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .list li.sec{list-style:none;padding:12px 4px 4px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:0;min-height:0} /* 05/12: busca dentro da playlist */
 #bibZero{flex:none;min-height:26px;padding:2px 8px;font-size:.7rem;align-self:center;color:var(--muted);border-radius:999px} /* pequeno: a busca fica com o espaço */
@@ -754,10 +754,10 @@ function cleanPaste(raw){let L=raw.replace(/\r\n?/g,'\n').replace(/ /g,' ').rep
   return {head:hd,text:`Title: ${hd[0]||'Nova música'}\n`+(hd[1]?`Artist: ${hd[1]}\n`:'')+meta+'\n'+body};}
 function newSongFrom(p){const s=Object.assign({id:uid(),fresh:true},p);songs.push(s);songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));save();drawList();ui.tip1=1;open([s.id],0,'');setTimeout(()=>$('edit').click(),60)}
 /* 21/11: o atalho do iPhone ("Mandar pro Calisto", no Compartilhar do Safari) copia a cifra em JSON; aqui ela entra pelo mesmo caminho do Botão Calisto */
-function doAtalho(txt){let d=null;try{d=JSON.parse(String(txt||'').trim())}catch(e){}if(!d||d.calisto!=='importar'||!Array.isArray(d.songs))return false;closeModal();setTimeout(()=>recebido(d,null),250);return true}
+function doAtalho(txt){let d=null;try{d=JSON.parse(String(txt||'').trim().replace(/^CALISTO-CIFRA\s*/,''))}catch(e){}if(!d||d.calisto!=='importar'||!Array.isArray(d.songs))return false;closeModal();setTimeout(()=>recebido(d,null),250);return true}
 async function colarAtalho(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
   if(/^CALISTO-ERRO/.test(t)){toast('O atalho não achou a cifra nessa página. Tente selecionar a cifra antes de compartilhar.');return}
-  if(!doAtalho(t))pasteBox()}
+  if(!doAtalho(t)){if(!t.trim())setTimeout(()=>toast('Não veio nada do atalho. Rode o “Mandar pro Calisto” de novo, ou copie a cifra e cole aqui.'),300);pasteBox()}}
 function addMenu(){modal('Adicionar música',`${isIOS?`<button class="big" data-a="atalho"><span>📲 Colar do atalho<br><small style="color:var(--muted)">depois de usar “Mandar pro Calisto” no Safari</small></span><span>›</span></button>`:''}<button class="big" data-a="paste"><span>📋 Colar uma cifra<br><small style="color:var(--muted)">de qualquer site ou app: Cifra Club, Cifras, Ultimate Guitar…</small></span><span>›</span></button>
   <button class="big" data-a="new"><span>✎ Escrever do zero</span><span>›</span></button>
   <button class="big" data-a="file"><span>📁 Importar arquivos<br><small style="color:var(--muted)">OnSong, .txt, ChordPro ou o backup do Calisto</small></span><span>›</span></button>`,
@@ -835,8 +835,10 @@ function h(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;'
 {let qT=0;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(drawList,70)})}
 /* 05/12: X no cantinho da busca apaga tudo com um toque e deixa o teclado aberto para a próxima */
 document.addEventListener('input',e=>{const x=e.target.matches&&e.target.matches('input[type=search]')&&e.target.parentNode.querySelector('.qx');if(x)x.hidden=!e.target.value});
-document.addEventListener('pointerdown',e=>{if(e.target.closest('.qx'))e.preventDefault()},true); /* não tira o foco do campo */
-document.addEventListener('click',e=>{const x=e.target.closest('.qx');if(!x)return;e.stopPropagation();const i=$(x.dataset.qx);if(!i)return;i.value='';x.hidden=true;i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()},true);
+/* 06/12: no iPhone o clique do X se perdia (teclado aberto); agora apaga já no toque, sem esperar o clique */
+const qxGo=x=>{const i=$(x.dataset.qx);if(!i)return;i.value='';x.hidden=true;i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()};
+for(const ev of ['pointerdown','touchstart'])document.addEventListener(ev,e=>{const x=e.target.closest&&e.target.closest('.qx');if(!x)return;e.preventDefault();e.stopPropagation();qxGo(x)},{capture:true,passive:false});
+document.addEventListener('click',e=>{const x=e.target.closest('.qx');if(!x)return;e.stopPropagation();e.preventDefault();qxGo(x)},true);
 $('bibZero').addEventListener('click',()=>{playedIds().splice(0);store.set('played',played);drawList();toast('Tocadas zeradas')});
 $('lib').addEventListener('click',e=>{if(e.target.id==='spOut'&&window.calistoSpotify){calistoSpotify.disconnect();toast('Spotify desconectado neste aparelho');return}if(e.target.id==='plZero'){const p=plOf(curPl);if(p){p.items.forEach(id=>setPlayed(id,false));drawList();toast('Tocadas zeradas')}}});
 // arrastar a linha para a esquerda mostra o botão vermelho; tocar nele apaga
