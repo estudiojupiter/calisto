@@ -336,6 +336,7 @@ input.f,textarea.f{background:var(--panel);border:1px solid var(--line);border-r
 @media (prefers-reduced-motion:no-preference){
 #stage:not([hidden]),#editor:not([hidden]),#tuner:not([hidden]){animation:cIn .22s cubic-bezier(.2,.8,.2,1)}
 .modal:not([hidden]){animation:cFade .16s ease-out}.modal:not([hidden]) .mbox{animation:cUp .24s cubic-bezier(.2,.8,.2,1)}
+#atPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:44;background:var(--gold,#f2b53a);color:#111;border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:1rem;box-shadow:0 6px 24px rgba(0,0,0,.45);touch-action:manipulation;white-space:nowrap}
 .toast:not([hidden]){animation:cToast .2s cubic-bezier(.2,.8,.2,1)}
 #vBib:not([hidden]),#vPls:not([hidden]),#vPl:not([hidden]),#vComp:not([hidden]),#vSpo:not([hidden]){animation:cFade .16s ease-out}
 button{transition:transform .09s ease,background-color .15s,border-color .15s}}
@@ -518,7 +519,7 @@ html{-webkit-tap-highlight-color:transparent}
  </div>
 </section>
 <button id="mtPill" hidden aria-label="Metrônomo: um toque pausa ou volta, dois toques fecha"><b id="mtPillX">❚❚</b><span id="mtPillN"></span></button>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" hidden></div><button id="atPill" hidden>📲 Colar a cifra do atalho</button>
 <div id="print"></div>
 
 <script>
@@ -755,7 +756,7 @@ function cleanPaste(raw){let L=raw.replace(/\r\n?/g,'\n').replace(/ /g,' ').rep
 function newSongFrom(p){const s=Object.assign({id:uid(),fresh:true},p);songs.push(s);songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));save();drawList();ui.tip1=1;open([s.id],0,'');setTimeout(()=>$('edit').click(),60)}
 /* 21/11: o atalho do iPhone ("Mandar pro Calisto", no Compartilhar do Safari) copia a cifra em JSON; aqui ela entra pelo mesmo caminho do Botão Calisto */
 function doAtalho(txt){let d=null;try{d=JSON.parse(String(txt||'').trim().replace(/^CALISTO-CIFRA\s*/,''))}catch(e){}if(!d||d.calisto!=='importar'||!Array.isArray(d.songs))return false;closeModal();setTimeout(()=>recebido(d,null),250);return true}
-async function colarAtalho(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+async function colarAtalho(){$('atPill').hidden=true;if(!ui.atUsed){ui.atUsed=1;store.set('ui',ui)}let t='';try{t=await navigator.clipboard.readText()}catch(e){}
   if(/^CALISTO-ERRO/.test(t)){toast('O atalho não achou a cifra nessa página. Tente selecionar a cifra antes de compartilhar.');return}
   if(!doAtalho(t)){if(!t.trim())setTimeout(()=>toast('Não veio nada do atalho. Rode o “Mandar pro Calisto” de novo, ou copie a cifra e cole aqui.'),300);pasteBox()}}
 function addMenu(){modal('Adicionar música',`${isIOS?`<button class="big" data-a="atalho"><span>📲 Colar do atalho<br><small style="color:var(--muted)">depois de usar “Mandar pro Calisto” no Safari</small></span><span>›</span></button>`:''}<button class="big" data-a="paste"><span>📋 Colar uma cifra<br><small style="color:var(--muted)">de qualquer site ou app: Cifra Club, Cifras, Ultimate Guitar…</small></span><span>›</span></button>
@@ -1271,6 +1272,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
 function releaseWake(){try{wake&&wake.release();wake=null}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('stage').hidden)keepAwake()});
+/* 06/12: voltou do Safari depois do atalho → botão grande para colar direto, sem passar pelo + Música (só no iPhone de quem já usou o atalho; some em 12 s) */
+{let pT;document.addEventListener('visibilitychange',()=>{const P=$('atPill');if(document.hidden){P.hidden=true;return}if(!isIOS||!ui.atUsed||!$('stage').hidden||!$('modal').hidden||!$('lib')||$('lib').hidden)return;P.hidden=false;clearTimeout(pT);pT=setTimeout(()=>P.hidden=true,12000)});
+ $('atPill').addEventListener('click',()=>colarAtalho());}
 
 let tt;function toast(m,canUndo){const t=$('toast');t.textContent=m;if(canUndo&&undoSt.length){const b=document.createElement('button');b.className='tundo';b.textContent='Desfazer';b.addEventListener('click',e=>{e.stopPropagation();t.hidden=true;undo()});t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,canUndo?6000:2800)}
 
