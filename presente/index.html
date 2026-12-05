@@ -39,7 +39,7 @@ li>div>b{display:block;margin-bottom:2px}li span b{color:var(--ink)}li span{colo
  <li><em>4</em><div><b>O computador é seu aliado</b><span>Abra <b>estudiojupiter.github.io/calisto</b> no computador e entre na mesma conta: o que você muda num aparelho aparece no outro em segundos. Lá, o <b>Botão Calisto</b> traz músicas e listas inteiras do Cifra Club de uma vez. Para ter o Calisto no Dock: no Chrome, clique no ícone de instalar na barra de endereço; no Safari, <b>Arquivo › Adicionar ao Dock</b>.</span></div></li>
 </ol>
 <a class="go" id="abrir" href="../">Abrir o Calisto</a>
-<a class="go2" id="atl" href="../atalho/Mandar%20pro%20Calisto.shortcut" hidden>Instalar o atalho “Mandar pro Calisto”</a>
+<a class="go2" id="atl" href="https://www.icloud.com/shortcuts/b263cf5d14ea463e8a940b2c7e0ec15f" hidden>Instalar o atalho “Mandar pro Calisto”</a>
 <a class="go2" id="botao" href="../botao.html">Botão Calisto (computador)</a>
 <div class="note"><p>É um teste: pode ter coisa quebrada. Achou algo, ou teve uma ideia? No app, toque em <b>?</b> e depois em <b>Mandar sugestão</b>.</p>
 <p><b>Spotify:</b> para criar playlists no Spotify pelo Calisto, coloque o e-mail da sua conta do Spotify em <b>☁︎ › Sobre você</b>, dentro do app. Como o app está em teste, o acesso é liberado em seguida.</p>
@@ -57,7 +57,7 @@ else if(and)inst.innerHTML='Toque em <b>Abrir o Calisto</b>, no fim desta págin
 else{inst.innerHTML='No celular, abra este mesmo link e coloque na tela de início. No computador, dá para usar direto no navegador (no Chrome, o ícone de instalar fica na barra de endereço).'}
 if(ios||and)document.getElementById('botao').hidden=true;
 else document.getElementById('cif').innerHTML='Aqui no computador, abra a cifra no Cifra Club e clique no <b>Botão Calisto</b> (instale pelo botão no fim da página). Também dá para escrever do zero em <b>+ Música</b>.';
-if(ios){document.getElementById('atl').hidden=false;document.getElementById('cif').innerHTML='No Safari, abra a cifra no Cifra Club e toque em <b>Compartilhar</b> '+SH+' › <b>Mandar pro Calisto</b>. Depois, no Calisto, <b>+ Música</b> › <b>Colar do atalho</b>. Funciona até com listas inteiras. Antes, instale o atalho pelo botão no fim da página. Também dá para escrever do zero.'}
+if(ios){document.getElementById('atl').hidden=false;document.getElementById('cif').innerHTML='No Safari, abra a cifra no Cifra Club e toque em <b>Compartilhar</b> '+SH+' › <b>Mandar pro Calisto</b>. Depois, no Calisto, <b>+ Música</b> › <b>Colar do atalho</b>. Funciona até com listas inteiras. Antes, instale o atalho pelo botão no fim da página e, uma vez só, ligue <b>Ajustes › Apps › Atalhos › Avançado › Permitir Execução de Scripts</b>. Também dá para escrever do zero.'}
 if(/FBAN|FBAV|Instagram|Line\//.test(ua))inst.innerHTML='<b>Abra este link no navegador</b> (toque em ⋯ › Abrir no Safari ou no Chrome): por aqui não dá para instalar.';
 // logo "órbita na palavra"
 function logo(svg){const NS='http://www.w3.org/2000/svg',CR='#f6e7cb';svg.setAttribute('viewBox','0 0 420 170');const t=document.createElementNS(NS,'text');t.textContent='Calisto';t.setAttribute('x',210);t.setAttribute('y',104);t.setAttribute('text-anchor','middle');t.setAttribute('font-family','Panchang, sans-serif');t.setAttribute('font-weight',500);t.setAttribute('font-size',64);t.setAttribute('fill',CR);svg.appendChild(t);

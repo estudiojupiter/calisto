@@ -52,12 +52,13 @@ body{padding-top:0}
 <button class="copiar" data-end="ios">Copiar o endereço</button></div>
 <div class="dentro"><ol id="passosIos"><li>Toque no botão abaixo e depois em <b>Baixar</b>.</li>
 <li>Abra o app <b>Arquivos</b> › <b>Downloads</b> e toque em <b>Mandar pro Calisto</b>. O app Atalhos abre: toque em <b>Adicionar Atalho</b>.</li>
+<li>Uma vez só: em <b>Ajustes › Apps › Atalhos › Avançado</b>, ligue <b>Permitir Execução de Scripts</b>. Sem isso o atalho não consegue ler a cifra.</li>
 <li>Na primeira vez que usar, o iPhone pergunta se o atalho pode ler a página: toque em <b>Permitir</b>.</li></ol>
 <a class="go2" id="instIos" href="atalho/Mandar%20pro%20Calisto.shortcut" download="Mandar pro Calisto.shortcut">Baixar o atalho “Mandar pro Calisto”</a></div></section>
 <section class="card"><h2>2. Usar</h2><ol>
 <li>No <b>Safari</b>, abra a cifra no Cifra Club (ou numa lista sua do Cifra Club, para trazer todas de uma vez).</li>
 <li>Toque em <b>Compartilhar</b> (o quadrado com a seta) › <b>Mandar pro Calisto</b>. No iPad, o Compartilhar fica no alto, ao lado do endereço.</li>
-<li>Abra o Calisto e toque em <b>+ Música › Colar do atalho</b>. Escolha o tom e a playlist e toque em <b>Adicionar</b>.</li></ol>
+<li>Abra o Calisto e toque em <b>+ Música › Colar do atalho</b> (depois da primeira vez, aparece direto o botão <b>Colar a cifra do atalho</b>). Escolha o tom e a playlist e toque em <b>Adicionar</b>.</li></ol>
 <p class="dica">Não aparece no Compartilhar? Role a lista até o fim, toque em <b>Editar Ações</b> e ligue <b>Mandar pro Calisto</b>. No Chrome do iPhone o atalho também fica no Compartilhar.</p></section>
 <section class="card"><h2>Por que não um botão nos favoritos?</h2>
 <p>No iPhone e no iPad, o Calisto instalado na tela de início fica separado do Safari: um botão nos favoritos abriria o Calisto numa aba do Safari, e não no app. O atalho entrega a cifra direto para o app.</p>
@@ -110,7 +111,7 @@ document.querySelectorAll('[data-end]').forEach(b=>b.addEventListener('click',as
   try{await navigator.clipboard.writeText(t);b.textContent='Endereço copiado ✓'}catch(_){prompt('Copie o endereço abaixo:',t)}}));
 document.getElementById('abrirChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(ENDERECO('and'))+';end';
 /* link do iCloud do atalho (gerado pelo Gui no app Atalhos): quando existir, é o caminho mais simples */
-const ICLOUD='';
+const ICLOUD='https://www.icloud.com/shortcuts/b263cf5d14ea463e8a940b2c7e0ec15f'; /* 06/12: link do atalho que o Gui instalou e testou */
 if(ICLOUD){const l=document.getElementById('instIos');l.href=ICLOUD;l.removeAttribute('download');l.textContent='Instalar o atalho “Mandar pro Calisto”';
   document.getElementById('passosIos').firstElementChild.innerHTML='Toque no botão abaixo. O app Atalhos abre: toque em <b>Adicionar Atalho</b>.';
   document.getElementById('passosIos').children[1].remove()}
