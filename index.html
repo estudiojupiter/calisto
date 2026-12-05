@@ -125,7 +125,7 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .chart .sg .c{min-height:1.25em;padding-right:.4em}
 .chart .sg .c:empty{padding-right:0}
 .chart .sg .l{white-space:pre}
-.chart .c{color:var(--chord);font-weight:800}
+.chart .c{color:var(--chord);font-weight:800;font-size:var(--chs,1em)} /* 06/12: tamanho do acorde por música */
 .chart .cl{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.15em}
 .chart .ly{white-space:pre-wrap}
 .chart .tab{font-family:var(--f-mono);font-size:.8em;white-space:pre;overflow-x:auto}
@@ -1062,6 +1062,11 @@ function pickPlaylists(sid){const s=songs.find(x=>x.id===sid);if(!s)return;
 /* ---------- palco ---------- */
 function open(ids,i,sg,plid){queue=ids.filter(id=>songs.some(s=>s.id===id));if(!queue.length)return;singer=sg||'';origView=false;curPlay=plid||null;plMode=false;qi=Math.max(0,Math.min(i,queue.length-1));$('lib').hidden=true;$('stage').hidden=false;show();keepAwake();if(!ui.tip1){ui.tip1=1;save();setTimeout(()=>toast('Dica: encoste na letra para pausar ou continuar. Segure numa linha para lembrete ou marca-texto.'),400)}}
 const speedOf=id=>(prefs[id]&&prefs[id].speed)||ui.speed;
+/* 06/12: tamanho por música. prefs[id].fl = letra (+/− px sobre o tamanho geral), prefs[id].fc = acordes (+/− px sobre a letra). O título não muda */
+const fsOf=id=>{const p=prefs[id]||{},L=Math.max(12,Math.min(64,ui.font+(p.fl||0)));return {L,C:Math.max(10,Math.min(72,L+(p.fc||0))),p}};
+function applyFs(){const c=$('chart');if(!c||!cur)return;const {L,C}=fsOf(cur.id);c.style.fontSize=L+'px';c.style.setProperty('--chs',C+'px')}
+function moveFs(k,d){const p=prefs[cur.id]=prefs[cur.id]||{};if(k==='fl'){const L=fsOf(cur.id).L;const n=Math.max(12,Math.min(64,L+d));p.fl=n-ui.font}else p.fc=(p.fc||0)+d;
+  if(!p.fl)delete p.fl;if(!p.fc)delete p.fc;save();applyFs()}
 function show(){
   stopScroll();queue=queue.filter(id=>songs.some(s=>s.id===id));if(!queue.length){$('back').click();return}qi=Math.max(0,Math.min(qi,queue.length-1)); /* música apagada em outro aparelho: pula sem travar */
   cur=songs.find(s=>s.id===queue[qi]);$('sheet').classList.toggle('cols',ui.cols!==false);$('cols').classList.toggle('on',ui.cols!==false);const pl=curPlay&&plOf(curPlay);const ptr=pl&&pl.tr&&pl.tr[cur.id]!=null?pl.tr[cur.id]:null;
@@ -1078,7 +1083,7 @@ function show(){
   const pq=curPlay&&plOf(curPlay),pi=pq?pq.items.indexOf(cur.id):-1,antes=pi>=0?cutsOf(pq).filter(c=>c.i===pi):[];
   {const bk=antes.filter(c=>!c.f).pop();if(bk&&shownId!==cur.id+'|'+qi){const fl=$('blkFlash');clearTimeout(fl._t1);clearTimeout(fl._t2);fl.textContent=bk.n;fl.classList.remove('out');fl.hidden=false;fl._t1=setTimeout(()=>fl.classList.add('out'),1600);fl._t2=setTimeout(()=>{fl.hidden=true},2000)}shownId=cur.id+'|'+qi}
   const avisos=antes.map(c=>c.f?`<div class="stfala">💬 ${h(c.n)}</div>`:`<div class="stblk">${h(c.n)}</div>`).join(''); /* 05/12: bloco e fala que vêm antes desta música */
-  $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
+  $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;applyFs();{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
   toggleChrome(false);padTop();
   $('sheet').scrollTop=0;$('prev').disabled=qi===0;$('next').disabled=qi>=queue.length-1;
   const nmOf=i=>{const s=songs.find(x=>x.id===queue[i]);return s?s.title:''};
@@ -1100,8 +1105,8 @@ $('kLab').addEventListener('click',()=>{stopScroll();
       const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;
       toast((sg==='__orig'?`Tom original: ${cur.key||'—'}`:sg==='__pl'?'Tom da playlist':sg?(hasSg(cur.id,sg)?`Tom de ${sg}`:`${sg} ainda não tem tom nesta música: ajuste no ♭ ♯ que fica salvo`):'Meu tom')+(stCapo()?` · capo ${stCapo()}`:''))},
     sg=>sg==='__orig'?(cur.key||'—'):sg==='__pl'?(()=>{const pl=plOf(curPlay);return pl&&pl.tr&&pl.tr[cur.id]!=null?trKey(cur.key,pl.tr[cur.id]):'—'})():!sg?(prefs[cur.id]&&prefs[cur.id].tr!=null?trKey(cur.key,prefs[cur.id].tr)||'—':'—'):hasSg(cur.id,sg)?trKey(cur.key,getTr(cur.id,sg))||'—':'—',null,true,null)});
-$('fUp').addEventListener('click',()=>{ui.font=Math.min(48,ui.font+2);save();$('sheet').style.fontSize=ui.font+'px'});
-$('fDn').addEventListener('click',()=>{ui.font=Math.max(12,ui.font-2);save();$('sheet').style.fontSize=ui.font+'px'});
+$('fUp').addEventListener('click',()=>moveFs('fl',2)); /* 06/12: A−/A+ mudam só a letra e os acordes desta música; o título fica igual */
+$('fDn').addEventListener('click',()=>moveFs('fl',-2));
 $('back').addEventListener('click',()=>{shownId='';$('blkFlash').hidden=true;stopScroll();clearTimeout(plTimer);$('stage').hidden=true;$('lib').hidden=false;releaseWake();drawList()});
 $('next').addEventListener('click',()=>go(1));$('prev').addEventListener('click',()=>go(-1));
 function go(d){const n=qi+d;if(n<0||n>=queue.length)return;qi=n;origView=false;show()}
@@ -1189,7 +1194,7 @@ $('cUp').addEventListener('click',()=>moveCapo(1));$('cDn').addEventListener('cl
 $('sDn').addEventListener('click',()=>setSpeed(speedOf(cur.id)-1));
 // celular: ⋯ junta editar, tamanho da letra e marcar como tocada
 $('more').addEventListener('click',()=>{stopScroll();const pl=()=>isPlayed(cur.id);
-  const html=()=>`<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Tamanho da letra</span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${ui.font}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(${singer&&!origView?'salvo para '+h(first(singer))+'; ':''}o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${stCapo()}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
+  const html=()=>`<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Letra <small>(só desta música)</small></span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).L}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Acordes <small>(só desta música)</small></span><button data-a="cfd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).C}</span><button data-a="cfu">+</button></div>${(prefs[cur.id]||{}).fl||(prefs[cur.id]||{}).fc?'<button class="mini" data-a="fz" style="margin:0 0 6px auto;display:block">Voltar ao tamanho padrão</button>':''}<div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(${singer&&!origView?'salvo para '+h(first(singer))+'; ':''}o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${stCapo()}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
   modal(cur.title,html(),e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a;
     if(k==='ed'){closeModal();$('edit').click()}
     else if(k==='tun'){closeModal();tunerOpen()}
@@ -1198,6 +1203,8 @@ $('more').addEventListener('click',()=>{stopScroll();const pl=()=>isPlayed(cur.i
       const at=p.items.indexOf(cur.id);if(at<0)return;snap(`tirar "${cur.title}" de "${p.name}"`);plSplice(p,at);save();closeModal();
       queue.splice(qi,1);toast(`Tirada de "${p.name}" (continua na biblioteca)`,1);if(!queue.length){$('back').click();return}qi=Math.min(qi,queue.length-1);show()}
     else if(k==='fd'||k==='fu'){$(k==='fd'?'fDn':'fUp').click();$('mBody').innerHTML=html()}
+    else if(k==='cfd'||k==='cfu'){moveFs('fc',k==='cfu'?2:-2);$('mBody').innerHTML=html()}
+    else if(k==='fz'){const p=prefs[cur.id];if(p){delete p.fl;delete p.fc;save()}applyFs();$('mBody').innerHTML=html()}
     else if(k==='cd'||k==='cu'){moveCapo(k==='cu'?1:-1);$('mBody').innerHTML=html()}
     else if(k==='pl'){setPlayed(cur.id,!pl());$('ttl').textContent=(pl()?'✓ ':'')+cur.title;closeModal();toast(pl()?'Marcada como tocada':'Desmarcada')}},null,'Fechar')});
 // editar a cifra na hora (ensaio): muda o texto salvo da música; a transposição continua guardada à parte
@@ -1490,7 +1497,7 @@ const STEPS=[
  {el:'#sheet',t:'No palco',x:'Toque na letra para começar a rolagem. Rolando, <b>um toque</b> só pausa (a cifra fica inteira) e <b>dois toques</b> pausam e mostram os botões; a faixa de cima também mostra. Segure numa linha para criar um lembrete ou um marca-texto. O nome das partes (Verso, Refrão) aparece pequeno; na cifra, 2 linhas em branco fazem o risco entre as partes. Na 1ª música de um bloco, o nome do bloco aparece por 2 segundos.',go:toStage,need:firstSong},
  {el:'#tDn',el2:'#tUp',t:'Tom',x:'<b>♭</b> e <b>♯</b> mudam o tom meio em meio. Toque no tom do meio para escolher o seu tom, a artista ou o original. Cada um guarda o próprio capo.',go:toStage,need:firstSong},
  {el:'.spdg',t:'Velocidade',x:'<b>−</b> e <b>+</b> ajustam a velocidade da rolagem. Cada música lembra a sua.',go:toStage,need:firstSong},
- {el:()=>mob()?'#mBody':'#edit',t:'Editar e mais',x:()=>mob()?'Este é o <b>⋯</b> da cifra. <b>✎ Editar cifra</b> corrige na hora (com ↶ desfazer e ↷ refazer). <b>A− A+</b> muda o tamanho da letra. <b>Capo</b>: o tom que soa fica igual e os acordes mudam para a casa escolhida; fica salvo junto com o tom da tela (o original, o seu ou o da artista). <b>Marcar como tocada</b>, <b>Afinador</b> e, dentro de uma playlist, <b>Tirar desta playlist</b>.':'Corrija a cifra na hora (com ↶ desfazer e ↷ refazer). Tamanho da letra e <b>capo</b> ficam na barra de cima: o tom que soa fica igual, os acordes mudam para a casa escolhida e o capo fica salvo junto com o tom da tela (o original, o seu ou o da artista).',go:()=>{const ok=toStage();if(ok&&mob())$('more').click();return ok},need:firstSong},
+ {el:()=>mob()?'#mBody':'#edit',t:'Editar e mais',x:()=>mob()?'Este é o <b>⋯</b> da cifra. <b>✎ Editar cifra</b> corrige na hora (com ↶ desfazer e ↷ refazer). <b>Letra A− A+</b> e <b>Acordes − +</b> mudam o tamanho só desta música (o título fica igual) e ficam salvos nela. <b>Capo</b>: o tom que soa fica igual e os acordes mudam para a casa escolhida; fica salvo junto com o tom da tela (o original, o seu ou o da artista). <b>Marcar como tocada</b>, <b>Afinador</b> e, dentro de uma playlist, <b>Tirar desta playlist</b>.':'Corrija a cifra na hora (com ↶ desfazer e ↷ refazer). Tamanho da letra e <b>capo</b> ficam na barra de cima: o tom que soa fica igual, os acordes mudam para a casa escolhida e o capo fica salvo junto com o tom da tela (o original, o seu ou o da artista).',go:()=>{const ok=toStage();if(ok&&mob())$('more').click();return ok},need:firstSong},
  {el:'#foot',t:'Próxima música',x:'As setas de baixo passam para a anterior ou a próxima do set, com o nome de cada uma.',go:toStage,need:firstSong},
  {el:'#recIdea',t:'Composição',x:'<b>Gravar agora</b> registra uma melodia na hora, sem procurar no gravador do celular. A letra fica na sua conta; os <b>áudios ficam só neste aparelho</b>. Para liberar espaço: abra a gravação › <b>Compartilhar ou salvar o áudio</b> › Salvar em Arquivos ou no Google Drive, e depois <b>Apagar gravação</b>.',go:()=>toLib('comp')},
  {el:'#newIdea',t:'Nova ideia',x:'Tela de escrita com gravador e <b>Ditar letra</b> (o texto aparece enquanto você fala). Com o teclado aberto, as setas andam com o cursor. Quando a música ficar pronta, use <b>✓ Finalizar</b> na lista para mandar para a Biblioteca.',go:()=>toLib('comp')},
