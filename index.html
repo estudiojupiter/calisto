@@ -1671,7 +1671,11 @@ function recebido(d,op){
   const vindas=(Array.isArray(d.songs)?d.songs:[]).slice(0,300).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&x.text.length<80000).map(x=>{
     let key=str(x.key,8).trim(),capo=Math.max(0,Math.min(11,parseInt(x.capo,10)||0));
     if(x.forma&&key){const c=passo(x.forma,key);capo=c<0?c+12:c} /* Cifra Club "Tom: Db (com forma de C)" = capo 1 nas formas de C */
-    const title=str(x.title,120).trim(),artist=str(x.artist,120).trim();
+    const title=str(x.title,120).trim();let artist=str(x.artist,120).trim();
+    if(!artist||/^\(.*\)$/.test(artist)){ /* 05/12: favorito antigo lia o selo "(Cifra verificada)" como artista: pega o artista do endereço (/diogo-nogueira/pe-na-areia/) */
+      const sl=(String(x.url||'').match(/cifraclub\.com\.br\/([a-z0-9-]+)\//)||[])[1]||'',sn=sl.replace(/-/g,'');
+      const conhecido=sn&&songs.find(s=>s.artist&&norm(s.artist).replace(/[^a-z0-9]/g,'')===sn);
+      artist=conhecido?conhecido.artist:sl.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')}
     const raw=(title?title+'\n':'')+(title&&artist?artist+'\n':'')+(key?`Tom: ${key}\n`:'')+(capo?`Capo: ${capo}\n`:'')+'\n'+str(x.text,80000);
     const c=cleanPaste(raw),p=parse(c.text,'');if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
     let ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));

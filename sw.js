@@ -1,5 +1,5 @@
 // Calisto · funciona sem internet. Gerado por montar-site.py (não editar à mão).
-const CACHE='calisto-6fc1e84c63';
+const CACHE='calisto-75f6f12f90';
 const APP=["./", "index.html", "sync.ca486d54.js", "spotify.e70c24b6.js", "botao.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/calisto-icone-2.png", "icons/icon-maskable-512.png", "img/G-creme.png", "img/jupiter.jpg", "img/lua-240.png", "img/lua-96.png"];
 const FB=['app','auth','firestore'].map(m=>'https://www.gstatic.com/firebasejs/10.12.2/firebase-'+m+'.js').concat(['https://api.fontshare.com/v2/css?f[]=panchang@500,700&display=swap']);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(u=>new Request(u,{cache:'reload'})))) /* 'reload': ignora o cache do navegador, pega a versão nova de verdade */
@@ -12,6 +12,7 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url);
   if(u.origin===location.origin){
     // app: responde na hora com o que está guardado e busca a versão nova por trás
+    if(u.searchParams.has('botao')){e.respondWith(fetch(r).catch(()=>caches.open(CACHE).then(c=>c.match(r,{ignoreSearch:true}))));return} // 05/12: a janela do Botão Calisto abre sempre a versão nova (senão roda o app antigo guardado)
     e.respondWith(caches.open(CACHE).then(c=>c.match(r,{ignoreSearch:true}).then(m=>{
       const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>m||c.match('index.html'));
       return m||net;})));
