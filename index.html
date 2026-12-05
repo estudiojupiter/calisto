@@ -82,6 +82,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* alça para arrastar a música na playlist */
 .hd{touch-action:none;cursor:grab;color:var(--muted);font-size:1.3rem;line-height:1;padding:8px 6px;user-select:none;-webkit-user-select:none;border:0;background:none;min-height:40px}
 #vPl .row{flex-wrap:nowrap;gap:5px}#vPl .row>button{flex:0 1 auto;white-space:nowrap;padding:8px 9px;min-width:0} /* 05/12: botões da playlist numa linha só no celular */
+.plsecs{display:flex;gap:5px;margin:-2px 0 8px}.plsecs button{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 6px;font-size:.86rem}.plsecs button small{color:inherit;opacity:.7;margin-left:4px} /* 05/12: pastas de playlists */
 .list li.blk.fala{border-bottom:1px dashed var(--line);padding:8px 0}.list li.blk.fala .t{color:var(--ink);font-weight:500;font-style:italic;text-transform:none;letter-spacing:0;font-size:.92rem;white-space:pre-wrap}
 .list li.blk{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 0 8px;border-bottom:2px solid var(--accent)} /* 04/12: divisor de bloco */
 .list li.blk .t{color:var(--accent);font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.9rem}
@@ -125,10 +126,12 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .chart .ly{white-space:pre-wrap}
 .chart .tab{font-family:var(--f-mono);font-size:.8em;white-space:pre;overflow-x:auto}
 .chart .gap{height:.7em}
+.chart .vz{height:1.25em} /* 05/12: 1 linha em branco = espaço da linha de acordes (sem risco) */
+.blkflash{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;background:rgba(18,10,7,.88);border:1px solid var(--accent);color:var(--accent);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(1.4rem,7vw,2.4rem);padding:.5em 1em;border-radius:16px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s ease}.blkflash.out{opacity:0} /* 05/12: nome do bloco por 2 s */
 .head .stblk{font-size:.62em;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:.2em}.head .stfala{font-size:.72em;font-style:italic;color:var(--ink);opacity:.85;border-left:2px solid var(--accent);padding:.15em 0 .15em .5em;margin:.1em 0 .45em;white-space:pre-wrap}
 .chart .sep.lb{height:auto;background:none;display:flex;align-items:center;gap:.6em;margin:.8em 0 .3em;font-size:.56em;line-height:1.2;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;opacity:.8}.chart .sep.lb::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(184,154,128,.28),transparent)} /* 05/12: nome da parte, bem pequeno */
 .chart .sep{height:1px;margin:.75em 0 .6em;background:linear-gradient(90deg,rgba(184,154,128,.28),rgba(184,154,128,.08) 70%,transparent);border-radius:1px} /* 21/11: troca de parte = linha fina e apagada, sem nome */
-.chart .rep>.sep:not(.lb):first-child{display:none}.chart .rep>.sep.lb:first-child{margin-top:0}
+.chart .rep>.sep:not(.lb):first-child{display:none}.chart .rep>.sep.lb:first-child{margin-top:0}.chart .rep>.sep.lb{margin-left:-1.45em} /* 05/12: nome encostado na linha do refrão */
 .chart .s{color:var(--sec);font-family:var(--f-ui);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.75em;margin-top:.9em}
 .chart .rep{border-left:2px solid var(--accent);padding-left:1.7em}
 .chart .ln,.chart .rep{break-inside:avoid}
@@ -428,6 +431,7 @@ html{-webkit-tap-highlight-color:transparent}
   <div id="vSpo" hidden><p class="spnote" id="spNote"></p></div>
   <div id="vPls" hidden>
     <div class="row"><button class="primary" id="newPl">+ Nova playlist</button></div>
+    <div class="plsecs" id="plSecs" role="tablist" aria-label="Pastas de playlists"></div>
   </div>
   <div id="vPl" hidden>
     <div class="plhead"><button id="plBack" aria-label="Voltar às playlists">←</button><h2 id="plName"></h2><button class="mini" id="plRen">Renomear</button></div>
@@ -451,6 +455,7 @@ html{-webkit-tap-highlight-color:transparent}
 </section>
 
 <section id="stage" hidden>
+<div id="blkFlash" class="blkflash" hidden aria-live="polite"></div>
   <div class="bar wrapx" id="bar">
     <button id="back" aria-label="Voltar à lista">←</button>
     <span class="ttl desk" id="ttl"></span>
@@ -562,7 +567,7 @@ if(!ui.seed1){ui.seed1=1;store.set('ui',ui)} // versão pública: artistas são 
 const first=n=>String(n||'').split(/\s+/)[0];
 let mkColor='a';
 const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})(); // no link do claude.ai a página roda num quadro que não deixa imprimir
-let queue=[],qi=0,cur=null,tr=0,singer='',origView=false,curPlay=null,plMode=false,tmpTr=0,scrolling=false,raf=0,lastT=0,wake=null,plTimer=0;
+let shownId='',queue=[],qi=0,cur=null,tr=0,singer='',origView=false,curPlay=null,plMode=false,tmpTr=0,scrolling=false,raf=0,lastT=0,wake=null,plTimer=0;
 
 /* ---------- cifra: reconhecer e transpor ---------- */
 const NOTES_S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -637,10 +642,10 @@ function pair(segs,attrs){const ch=[]; // pedaços: o acorde fica com a 1ª pala
     const nx=ch[k+1];const meio=nx&&x.l&&!/\s$/.test(x.l)&&nx.l&&!/^\s/.test(nx.l); // acorde no meio da palavra: não quebra a palavra
     if(!meio)flush()});flush();return `<div class="ln"${attrs}>${html}</div>`}
 function render(song,n){
-  const fl=useFlats(trKey(song.key,n));
+  const fl=useFlats(trKey(song.key,n-(song.capo||0)));
   const L=song.text.split('\n');const out=[];let inRep=false,repEnd=-1;
   /* 21/11: linha em branco ou nome de parte ([Primeira Parte], Refrão:) = uma linha fina entre as partes; várias seguidas viram uma só; nada no começo */
-  const sep=a=>{const z=out[out.length-1];if(!out.length||(z&&(z.startsWith('<div class="sep')||z==='<div class="rep">')))return;out.push(`<div class="sep"${a}></div>`)};
+  const sep=a=>{while(out[out.length-1]==='<div class="vz"></div>')out.pop();const z=out[out.length-1];if(!out.length||(z&&(z.startsWith('<div class="sep')||z==='<div class="rep">')))return;out.push(`<div class="sep"${a}></div>`)};
   const toks=line=>{const r=[];const re=/\S+/g;let m;while((m=re.exec(line)))r.push({col:m.index,t:isChord(m[0])?trChord(m[0],n,fl):m[0]});return r};
   for(let i=0;i<L.length;i++){const line=L[i];
     if(isNote(line)){const np=noteParts(line);const mv=np.dx||np.dy;const nd=`<div class="note${mv?' fl':''}" data-note="${i}" data-at="${i}" data-dx="${np.dx}" data-dy="${np.dy}" style="transform:translate(${np.dx}em,${np.dy}em)">📝 ${esc(np.t)}</div>`;
@@ -660,12 +665,12 @@ function render(song,n){
     if(t===':'){if(inRep){out.push('</div>');inRep=false;repEnd=-1}continue} // ":" sozinho fecha o refrão e não aparece no palco
     if(isHeader(line)){if(inRep&&repEnd<0){out.push('</div>');inRep=false} // sem ":" de fechamento, o refrão vai até a próxima parte
       if(!inRep&&/^(refr[aãâ]o|chorus|coro)/i.test(t)){out.push('<div class="rep">');inRep=true;repEnd=L.findIndex((x,j)=>j>i&&x.trim()===':'&&!L.slice(i+1,j).some(y=>/^(refr[aãâ]o|chorus|coro)\b.*:\s*$/i.test(y.trim())))}
-      {const z=out[out.length-1],y=out[out.length-2];if(z&&z.startsWith('<div class="sep"')&&!z.startsWith('<div class="sep lb"'))out.pop();else if(z==='<div class="rep">'&&y&&y.startsWith('<div class="sep"'))out.splice(out.length-2,1);const nm=t.replace(/^\[|\]$/g,'').replace(/:\s*$/,'').trim().slice(0,30);out.push(nm?`<div class="sep lb" data-at="${i+1}"><span>${esc(nm)}</span></div>`:`<div class="sep" data-at="${i+1}"></div>`)}continue}
-    if(!t){sep('');continue}
+      {while(out[out.length-1]==='<div class="vz"></div>')out.pop();const z=out[out.length-1],y=out[out.length-2];if(z&&z.startsWith('<div class="sep"')&&!z.startsWith('<div class="sep lb"'))out.pop();else if(z==='<div class="rep">'&&y&&y.startsWith('<div class="sep"'))out.splice(out.length-2,1);const nm=t.replace(/^\[|\]$/g,'').replace(/:\s*$/,'').trim().slice(0,30);out.push(nm?`<div class="sep lb" data-at="${i+1}"><span>${esc(nm)}</span></div>`:`<div class="sep" data-at="${i+1}"></div>`)}continue}
+    if(!t){const z=out[out.length-1];if(z==='<div class="vz"></div>'){out.pop();sep('')}else if(out.length&&!(z&&(z.startsWith('<div class="sep')||z==='<div class="rep">')))out.push('<div class="vz"></div>');continue} /* 05/12: 2 enters = risco */
     const cm=cleanMap(line);out.push(`<div class="ly" data-at="${i}" data-li="${i}">${mk(cm,0,cm.clean.length)}</div>`);
   }
   if(inRep)out.push('</div>');
-  while(out.length&&String(out[out.length-1]).startsWith('<div class="sep'))out.pop();
+  while(out.length&&(String(out[out.length-1]).startsWith('<div class="sep')||out[out.length-1]==='<div class="vz"></div>'))out.pop();
   return out.join('');
 }
 
@@ -673,7 +678,7 @@ function render(song,n){
 function getTr(id,sg){const p=prefs[id]||{};if(sg&&p.v&&p.v[sg]!=null)return p.v[sg];return p.tr||0}
 function hasSg(id,sg){const p=prefs[id];return !!(sg&&p&&p.v&&p.v[sg]!=null)}
 /* 22/11: o capo também é por artista (prefs[id].vc[artista]). Sem artista, ou sem capo salvo para ele, vale o capo da música */
-function getCapo(s,sg){const p=s&&prefs[s.id];if(sg&&p&&p.vc&&p.vc[sg]!=null)return p.vc[sg];return (s&&s.capo)||0}
+function getCapo(s,sg){const p=s&&prefs[s.id];if(sg&&p&&p.vc&&p.vc[sg]!=null)return p.vc[sg];if(!sg&&p&&p.c!=null)return p.c;return (s&&s.capo)||0} /* 05/12: prefs.c = meu capo (salvo junto com o meu tom); song.capo = capo do original */
 const hasCapoSg=(id,sg)=>{const p=prefs[id];return !!(sg&&p&&p.vc&&p.vc[sg]!=null)};
 const capoTxtOf=c=>c?` · capo ${c}`:'';
 const kt=(s,sg)=>trKey(s.key,getTr(s.id,sg))+capoTxtOf(getCapo(s,sg));
@@ -806,14 +811,16 @@ function drawList(){
     $('list').innerHTML=withL.length?withL.map(p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${p.spotify.n||0} de ${p.items.length} no Spotify${p.spotify.miss&&p.spotify.miss.length?` · faltou ${p.spotify.miss.length}`:''}</div></div><a class="mini sp" href="${h(p.spotify.url)}" target="_blank" rel="noopener">Abrir</a><button class="mini" data-spshare="${p.id}">Link</button><button class="swdel" data-del="spl:${p.id}">Apagar do Spotify</button></li>`).join('')
       :'<li class="empty"><div class="vazio"><img src="img/lua-240.png" alt="A lua Calisto" class="luav"><b>Nenhuma playlist no Spotify ainda</b><span>Abra uma playlist, toque em <b>⋯ Mais</b> e depois em <b>Criar no Spotify</b>.</span></div></li>';
   }else if(view==='pls'){
-    {const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const act=pls.filter(p=>!p.arch&&plMatch(p)),arc=pls.filter(p=>p.arch&&plMatch(p));$('list').innerHTML=pls.length?act.map(plRow).join('')+(arc.length?`<li><div class="open" data-arch="1"><div class="t" style="color:var(--muted)">📦 Arquivadas (${arc.length}) ${ui.showArch?'▾':'›'}</div></div></li>`+(ui.showArch?arc.map(plRow).join(''):''):'')
+    {const SEC=[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],['arq','📦 Arquivadas']],secOf=p=>p.arch?'arq':p.sec==='b'?'b':'a',cs=ui.plSec||'a';
+      $('plSecs').innerHTML=SEC.map(([k,nm])=>`<button class="${k===cs?'on':''}" data-sec="${k}" role="tab">${h(nm)}<small>${pls.filter(p=>secOf(p)===k).length}</small></button>`).join('');
+      const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const vis=pls.filter(p=>plMatch(p)&&(qq||secOf(p)===cs));$('list').innerHTML=pls.length?(vis.length?vis.map(plRow).join(''):`<li class="empty">${cs==='arq'?'Nenhuma playlist arquivada.':'Pasta vazia. Para trazer uma playlist: abra ela › <b>⋯ Mais</b> › <b>Mover para</b>.'}</li>`)
       :'<li class="empty">Nenhuma playlist ainda. Toque em <b>+ Nova playlist</b>, dê um nome (por exemplo, "Casamento 20/11") e escolha as músicas no catálogo.</li>';}
   }else{
     const p=plOf(curPl);if(!p){view='pls';return drawList()}
     $('plName').textContent=p.name;$('plSgL').textContent=p.singer||'Artista';$('plSg').classList.toggle('on',!!p.singer);
     const td=totalDur(p.items);const np=p.items.filter(isPlayed).length;
     $('plMeta').innerHTML=p.items.length?`<span>${nMus(p.items.length)} · ≈ ${fmtTotal(td.sum)}${td.miss?` <span title="Músicas sem duração entram pela média">(${td.miss} sem duração)</span>`:''}</span>${np?`<span>· ${np} tocada${np>1?'s':''} hoje <button class="mini" id="plZero">Zerar</button></span>`:''}`:'';
-    const C=cutsOf(p),blk=(c,k)=>{if(c.f)return `<li class="blk fala" data-blk="${k}"><button class="hd" aria-label="Arrastar a fala">⠿</button><div class="open" data-blkren="${k}"><div class="t">💬 ${h(c.n)}</div></div><span></span><button class="swdel" data-del="blk:${k}">Apagar fala</button></li>`;const nb=C.slice(k+1).find(x=>!x.f),nx=nb?nb.i:p.items.length,ids=p.items.slice(c.i,nx).filter(id=>by[id]);return `<li class="blk" data-blk="${k}"><button class="hd" aria-label="Arrastar o bloco">⠿</button><div class="open" data-blkren="${k}"><div class="t">${h(c.n)}</div><div class="a">${ids.length?nMus(ids.length)+' · ≈ '+fmtTotal(totalDur(ids).sum):'vazio: arraste músicas para cá'}</div></div><span></span><button class="swdel" data-del="blk:${k}">Apagar bloco</button></li>`},cut=i=>C.map((c,k)=>c.i===i?blk(c,k):'').join('');
+    const C=cutsOf(p),blk=(c,k)=>{if(c.f)return `<li class="blk fala" data-blk="${k}"><button class="hd" aria-label="Arrastar a fala">⠿</button><div class="open" data-blkren="${k}"><div class="t">💬 ${h(c.n)}</div></div><button class="mini" data-blkmenu="${k}" aria-label="Opções da fala">⋯</button><button class="swdel" data-del="blk:${k}">Apagar fala</button></li>`;const nb=C.slice(k+1).find(x=>!x.f),nx=nb?nb.i:p.items.length,ids=p.items.slice(c.i,nx).filter(id=>by[id]);return `<li class="blk" data-blk="${k}"><button class="hd" aria-label="Arrastar o bloco">⠿</button><div class="open" data-blkplay="${k}"><div class="t">▶ ${h(c.n)}</div><div class="a">${ids.length?nMus(ids.length)+' · ≈ '+fmtTotal(totalDur(ids).sum):'vazio: arraste músicas para cá'}</div></div><button class="mini" data-blkmenu="${k}" aria-label="Opções do bloco">⋯</button><button class="swdel" data-del="blk:${k}">Apagar bloco</button></li>`},cut=i=>C.map((c,k)=>c.i===i?blk(c,k):'').join('');
     $('list').innerHTML=(p.items.length||C.length)?p.items.map((id,i)=>{const s=by[id];if(!s)return cut(i);return cut(i)+`<li class="dr${isPlayed(id)?' done':''}" data-id="${id}"><button class="hd" aria-label="Arrastar para mudar a ordem">⠿</button><div class="open" data-play="${i}"><div class="t">${i+1}. ${h(s.title)}${tag(id)}</div><div class="a">${h(s.artist)}${s.dur?' · '+mmss(s.dur):''}</div></div><span class="key">${h(ktPl(s,p))}</span><span style="display:flex;gap:4px"><button class="mini" data-up="${i}" aria-label="Subir">↑</button></span><button class="swdel" data-del="item:${i}">Tirar</button></li>`}).join('')+cut(p.items.length)
       :'<li class="empty">Playlist vazia. Toque em <b>+ Músicas</b> e escolha no catálogo.</li>';
   }
@@ -848,7 +855,14 @@ $('list').addEventListener('click',e=>{const sh=e.target.closest('[data-spshare]
     return}
   if(Date.now()-swNoClick<400)return;
   const open1=$('list').querySelector('li.sw');if(open1){open1.classList.remove('sw');return} // toque fora fecha o botão
-  if(e.target.closest('[data-arch]')){ui.showArch=!ui.showArch;store.set('ui',ui);drawList();return}const t=e.target.closest('[data-blkren],[data-fin],[data-comp],[data-unplay],[data-open],[data-addto],[data-pl],[data-plplay],[data-play],[data-up],[data-rm]');if(!t)return;const d=t.dataset;
+  if(e.target.closest('[data-arch]')){ui.showArch=!ui.showArch;store.set('ui',ui);drawList();return}const t=e.target.closest('[data-blkmenu],[data-blkplay],[data-blkren],[data-fin],[data-comp],[data-unplay],[data-open],[data-addto],[data-pl],[data-plplay],[data-play],[data-up],[data-rm]');if(!t)return;const d=t.dataset;
+  if(d.blkplay!=null){const p=plOf(curPl),c=p&&cutsOf(p)[+d.blkplay];if(!c)return;const nx=cutsOf(p).slice(+d.blkplay+1).find(x=>!x.f);if(c.i>=(nx?nx.i:p.items.length)){toast('Bloco vazio');return}playPl(p.id,c.i);return}
+  if(d.blkmenu!=null){const p=plOf(curPl),k=+d.blkmenu,c=p&&cutsOf(p)[k];if(!c)return;
+    modal(c.f?'Fala':c.n,`${c.f?'':'<button class="big" data-a="play"><span>▶ Começar este bloco</span><span>›</span></button>'}<button class="big" data-a="ren"><span>${c.f?'✎ Editar a fala':'✎ Renomear'}</span><span>›</span></button><button class="big" data-a="del" style="color:var(--danger)"><span>${c.f?'Apagar a fala':'Apagar o bloco (as músicas ficam)'}</span><span>›</span></button>`,
+      ev=>{const a=ev.target.closest('[data-a]');if(!a)return;closeModal();const x=a.dataset.a;
+        if(x==='play')setTimeout(()=>{const b=$('list').querySelector(`[data-blkplay="${k}"]`);if(b)b.click()},250);
+        else if(x==='ren')setTimeout(()=>{const ok=v=>{p.cuts=cutsOf(p);p.cuts[k].n=v;save();drawList()};if(c.f)askText('Fala',c.n,ok);else askName('Nome do bloco',c.n,ok,'Ex.: Bloco 2, Reservas, Parabéns')},250);
+        else{const b=$('list').querySelector(`[data-del="blk:${k}"]`);if(b)b.click()}},null,'Fechar');return}
   if(d.blkren!=null){const p=plOf(curPl);const c=p&&cutsOf(p)[+d.blkren];if(c){const ok=v=>{p.cuts=cutsOf(p);p.cuts[+d.blkren].n=v;save();drawList()};if(c.f)askText('Fala',c.n,ok);else askName('Nome do bloco',c.n,ok,'Ex.: Bloco 2, Reservas, Parabéns')}return}
   if(d.comp){openIdea(d.comp);return}
   if(d.fin){const s=songs.find(x=>x.id===d.fin);if(!s)return;if(!t.dataset.arm||Date.now()-t.dataset.arm>3000){t.dataset.arm=Date.now();t.textContent='Toque de novo';return}
@@ -884,14 +898,21 @@ $('list').addEventListener('click',e=>{if(lpFired){const recente=Date.now()-lpFi
 $('list').addEventListener('contextmenu',e=>{if(e.target.closest('[data-open],[data-play]'))e.preventDefault()});
 // arrastar pela alça ⠿ para mudar a ordem (a música vai junto com o dedo; solta onde quiser)
 let drag=null;
+/* 05/12: arrasto fluido. A linha segue o dedo (transform), as outras deslizam para abrir espaço, e a lista rola sozinha perto das bordas */
+const dragRows=()=>[...$('list').querySelectorAll('li[data-id],li.blk')];
 $('list').addEventListener('pointerdown',e=>{const hd=e.target.closest('.hd');if(!hd)return;e.preventDefault();
-  const li=hd.closest('li');drag={li,hd,y:e.clientY};li.classList.add('dragging');document.body.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(_){}
-  drag.tick=setInterval(()=>{if(!drag)return;const L=$('list'),r=L.getBoundingClientRect();if(drag.y<r.top+48)L.scrollTop-=10;else if(drag.y>r.bottom-48)L.scrollTop+=10;place()},30)});
-function place(){if(!drag)return;const L=$('list');const rows=[...L.querySelectorAll('li[data-id],li.blk')].filter(x=>x!==drag.li);
-  let before=null;for(const x of rows){const b=x.getBoundingClientRect();if(drag.y<b.top+b.height/2){before=x;break}}
-  if(before){if(drag.li.nextElementSibling!==before)L.insertBefore(drag.li,before)}else if(L.lastElementChild!==drag.li)L.appendChild(drag.li)}
-$('list').addEventListener('pointermove',e=>{if(!drag)return;drag.y=e.clientY;place()});
-function endDrag(){if(!drag)return;clearInterval(drag.tick);drag.li.classList.remove('dragging');document.body.classList.remove('dragging');
+  const L=$('list'),li=hd.closest('li'),r=li.getBoundingClientRect();drag={li,hd,y:e.clientY,off:e.clientY-r.top,K:r.top-li.offsetTop+L.scrollTop};
+  li.classList.add('dragging');li.style.transition='none';document.body.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(_){}
+  const loop=()=>{if(!drag)return;const R0=L.getBoundingClientRect(),z=64;let v=0;if(drag.y<R0.top+z)v=-Math.ceil((R0.top+z-drag.y)/z*14);else if(drag.y>R0.bottom-z)v=Math.ceil((drag.y-(R0.bottom-z))/z*14);
+    if(v){const t0=L.scrollTop;L.scrollTop+=v;if(L.scrollTop!==t0)place()}follow();drag.raf=requestAnimationFrame(loop)};drag.raf=requestAnimationFrame(loop)});
+function follow(){if(!drag)return;const L=$('list'),nat=drag.li.offsetTop-L.scrollTop+drag.K;drag.li.style.transform=`translateY(${drag.y-drag.off-nat}px)`}
+function place(){if(!drag)return;const L=$('list'),rows=dragRows().filter(x=>x!==drag.li),mid=drag.y-drag.off+drag.li.offsetHeight/2;
+  let before=null;for(const x of rows){const top=x.offsetTop-L.scrollTop+drag.K;if(mid<top+x.offsetHeight/2){before=x;break}}
+  const at=before||null;if(at?drag.li.nextElementSibling===at:L.lastElementChild===drag.li)return;
+  const first=new Map(rows.map(x=>[x,x.offsetTop]));if(at)L.insertBefore(drag.li,at);else L.appendChild(drag.li);
+  rows.forEach(x=>{const dy=first.get(x)-x.offsetTop;if(!dy)return;x.style.transition='none';x.style.transform=`translateY(${dy}px)`;x.getBoundingClientRect();x.style.transition='transform .16s ease-out';x.style.transform=''});follow()}
+$('list').addEventListener('pointermove',e=>{if(!drag)return;drag.y=e.clientY;place();follow()});
+function endDrag(){if(!drag)return;cancelAnimationFrame(drag.raf);drag.li.classList.remove('dragging');document.body.classList.remove('dragging');dragRows().forEach(x=>{x.style.transform='';x.style.transition=''});
   const p=plOf(curPl);if(p){const C=cutsOf(p),it=[],cu=[];$('list').querySelectorAll('li[data-id],li.blk').forEach(x=>{if(x.dataset.blk!=null){const c=C[+x.dataset.blk];if(c)cu.push(Object.assign({},c,{i:it.length}))}else it.push(x.dataset.id)});p.items=it;if(cu.length)p.cuts=cu;else delete p.cuts;save()}drag=null;drawList()}
 $('list').addEventListener('pointerup',endDrag);$('list').addEventListener('pointercancel',endDrag);
 
@@ -901,7 +922,10 @@ $('tBib').addEventListener('click',()=>{if(view==='pl')leavePl();view='bib';draw
 $('tPls').addEventListener('click',()=>{if(view==='pl')leavePl();view='pls';drawList();topo()});
 $('tSpo').addEventListener('click',()=>{view='spo';drawList();topo()});
 $('tComp').addEventListener('click',()=>{view='comp';drawList();topo()});
-$('newPl').addEventListener('click',()=>askName('Nova playlist','',name=>{const p={id:uid(),name,items:[]};pls.push(p);save();shotPls(p.id);curPl=p.id;view='pl';drawList();pickSongs()}));
+$('plSecs').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;const k=b.dataset.sec;
+  if(k===(ui.plSec||'a')&&k!=='arq'){askName('Nome da pasta',(ui.secNm&&ui.secNm[k])||(k==='a'?'Shows':'Repertórios'),v=>{ui.secNm=Object.assign({},ui.secNm,{[k]:v});store.set('ui',ui);drawList()},'Ex.: Shows, Repertórios',24);return} /* tocar na pasta já aberta = renomear */
+  ui.plSec=k;store.set('ui',ui);drawList();$('list').scrollTop=0});
+$('newPl').addEventListener('click',()=>askName('Nova playlist','',name=>{const p={id:uid(),name,items:[]};if(ui.plSec==='b')p.sec='b';else if(ui.plSec==='arq'){ui.plSec='a';store.set('ui',ui)}pls.unshift(p);save();shotPls(p.id);curPl=p.id;view='pl';drawList();pickSongs()}));
 let plSnap='',plSnapId=null;
 function leavePl(){const p=plOf(plSnapId);if(p&&!p.arch&&JSON.stringify(p)!==plSnap){const i=pls.indexOf(p);if(i>0){pls.splice(i,1);pls.unshift(p);save()}}plSnapId=null} /* playlist mexida volta para o topo da lista */
 $('plBack').addEventListener('click',()=>{const p=plOf(curPl),t=plShot&&plShot.pl===curPl&&!(p&&JSON.stringify(p)!==plSnap)?plShot.top:0;leavePl(); /* playlist mexida sobe para o topo: volta ao topo para vê-la */view='pls';drawList();$('list').scrollTop=t});
@@ -944,12 +968,13 @@ function novoBloco(p){snap('novo bloco');const C=cutsOf(p);if(!C.some(c=>!c.f)&&
 $('plSg').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
   pickSinger(`Tom de "${p.name}"`,p.singer||'',sg=>{p.singer=sg||undefined;save();drawList();toast(sg?`Ao tocar esta playlist, cada música abre no tom de ${sg}`:'Playlist no seu tom')},null,'Meu tom')});
 $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
-  modal(p.name,`<button class="big" data-a="txt">Compartilhar o set em texto <span>›</span></button>${inFrame?'':'<button class="big" data-a="pdf">Gerar PDF do set <span>›</span></button>'}<button class="big" data-a="dup">Duplicar playlist <span>›</span></button>${window.calistoSpotify?`<button class="big" data-a="spot" style="color:#1ed760">${p.spotify?'Atualizar no Spotify':'Criar no Spotify'} <span>›</span></button>`+(p.spotify?'<button class="big" data-a="spcheck">Conferir músicas no Spotify <span>›</span></button><button class="big" data-a="spdel" style="color:var(--danger)">Apagar do Spotify <span>›</span></button>':''):''}${p.arch?'<button class="big" data-a="arch">Desarquivar (volta para as ativas) <span>›</span></button>':'<button class="big" data-a="arch">Arquivar playlist <span>›</span></button>'}<button class="big" data-a="del" style="color:var(--danger)">Apagar playlist <span>›</span></button>`,
+  modal(p.name,`<button class="big" data-a="txt">Compartilhar o set em texto <span>›</span></button>${inFrame?'':'<button class="big" data-a="pdf">Gerar PDF do set <span>›</span></button>'}<button class="big" data-a="dup">Duplicar playlist <span>›</span></button>${window.calistoSpotify?`<button class="big" data-a="spot" style="color:#1ed760">${p.spotify?'Atualizar no Spotify':'Criar no Spotify'} <span>›</span></button>`+(p.spotify?'<button class="big" data-a="spcheck">Conferir músicas no Spotify <span>›</span></button><button class="big" data-a="spdel" style="color:var(--danger)">Apagar do Spotify <span>›</span></button>':''):''}<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">Mover para</div><div class="row">${[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],['arq','📦 Arquivadas']].map(([k,nm])=>`<button class="${(p.arch?'arq':p.sec==='b'?'b':'a')===k?'on':''}" data-a="mv:${k}" style="flex:1">${h(nm)}</button>`).join('')}</div><button class="big" data-a="del" style="color:var(--danger)">Apagar playlist <span>›</span></button>`,
     e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
       if(k==='txt'){closeModal();shareText(p)}
       else if(k==='pdf'){closeModal();printSet(p)}
       else if(k==='spot'){closeModal();window.calistoSpotify.create(p)}
       else if(k==='spcheck'){closeModal();window.calistoSpotify.conferir(p)}
+      else if(k.startsWith('mv:')){const to=k.slice(3);snap('mover playlist');delete p.arch;delete p.sec;if(to==='arq')p.arch=true;else if(to==='b')p.sec='b';save();view='pls';ui.plSec=to;store.set('ui',ui);closeModal();drawList();$('list').scrollTop=0;toast(`"${p.name}" foi para ${to==='arq'?'as arquivadas':'“'+(((ui.secNm||{})[to])||(to==='a'?'Shows':'Repertórios'))+'”'}`,1)}
       else if(k==='arch'){snap(p.arch?'desarquivar':'arquivar');p.arch=!p.arch;if(!p.arch)delete p.arch;save();view='pls';closeModal();drawList();toast(p.arch?`"${p.name}" foi para as arquivadas`:`"${p.name}" voltou para as ativas`,1)}
       else if(k==='dup'){const c=Object.assign({id:uid(),name:p.name+' (cópia)',items:p.items.slice(),singer:p.singer,tr:Object.assign({},p.tr||{})},p.cuts?{cuts:cutsOf(p)}:{});pls.splice(pls.indexOf(p)+1,0,c);save();curPl=c.id;closeModal();drawList();toast('Cópia criada. Renomeie se quiser')}
       else if(k==='spdel'){closeModal();spApagarJunto(p,true)}
@@ -1034,10 +1059,11 @@ function show(){
   $('kLab').innerHTML=`${h(k)}<small>${h(origView?'original':singer?first(singer):plMode&&ptr!=null?'playlist':mine?'meu tom':'original')}</small>`;$('spd').textContent=speedOf(cur.id);$('cLab').textContent='Capo '+stCapo();
   $('sheet').style.fontSize=ui.font+'px';
   const quem=origView?(tr?`Original ${cur.key}, ajustado agora para ${k} (não fica salvo)`:`Tom original: ${k}`):singer?(hasSg(cur.id,singer)?`Tom de ${singer}: ${k}`:`${first(singer)} sem tom salvo · ${k}`):plMode&&ptr!=null?`Tom da playlist: ${k}`:mine?`Meu tom: ${k}`:`Tom original: ${k}`;
-  const cp=stCapo(),sh=tr-cp; /* capotraste: o tom é o que soa; a cifra mostra as formas (tom − capo) */
+  const cp=stCapo(),sh=tr-cp+(cur.capo||0); /* 05/12: a cifra está escrita nas formas do original (tom original − capo do original) */ /* capotraste: o tom é o que soa; a cifra mostra as formas (tom − capo) */
   const meta=[cur.key?quem+(!origView&&trKey(cur.key,tr)!==cur.key?` · original ${cur.key}`:''):'',cur.dur?mmss(cur.dur):''].filter(Boolean).join(' · ');
-  const capoTxt=cp?`Capo ${cp}${singer&&!origView&&hasCapoSg(cur.id,singer)?` de ${first(singer)}`:''}${cur.key?` · formas de ${trKey(cur.key,sh)}`:''}`:'';
+  const capoTxt=cp?`Capo ${cp}${singer&&!origView&&hasCapoSg(cur.id,singer)?` de ${first(singer)}`:''}${cur.key?` · formas de ${trKey(cur.key,tr-cp)}`:''}`:'';
   const pq=curPlay&&plOf(curPlay),pi=pq?pq.items.indexOf(cur.id):-1,antes=pi>=0?cutsOf(pq).filter(c=>c.i===pi):[];
+  {const bk=antes.filter(c=>!c.f).pop();if(bk&&shownId!==cur.id+'|'+qi){const fl=$('blkFlash');clearTimeout(fl._t1);clearTimeout(fl._t2);fl.textContent=bk.n;fl.classList.remove('out');fl.hidden=false;fl._t1=setTimeout(()=>fl.classList.add('out'),1600);fl._t2=setTimeout(()=>{fl.hidden=true},2000)}shownId=cur.id+'|'+qi}
   const avisos=antes.map(c=>c.f?`<div class="stfala">💬 ${h(c.n)}</div>`:`<div class="stblk">${h(c.n)}</div>`).join(''); /* 05/12: bloco e fala que vêm antes desta música */
   $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
   toggleChrome(false);padTop();
@@ -1063,7 +1089,7 @@ $('kLab').addEventListener('click',()=>{stopScroll();
     sg=>sg==='__orig'?(cur.key||'—'):sg==='__pl'?(()=>{const pl=plOf(curPlay);return pl&&pl.tr&&pl.tr[cur.id]!=null?trKey(cur.key,pl.tr[cur.id]):'—'})():!sg?(prefs[cur.id]&&prefs[cur.id].tr!=null?trKey(cur.key,prefs[cur.id].tr)||'—':'—'):hasSg(cur.id,sg)?trKey(cur.key,getTr(cur.id,sg))||'—':'—',null,true,null)});
 $('fUp').addEventListener('click',()=>{ui.font=Math.min(48,ui.font+2);save();$('sheet').style.fontSize=ui.font+'px'});
 $('fDn').addEventListener('click',()=>{ui.font=Math.max(12,ui.font-2);save();$('sheet').style.fontSize=ui.font+'px'});
-$('back').addEventListener('click',()=>{stopScroll();clearTimeout(plTimer);$('stage').hidden=true;$('lib').hidden=false;releaseWake();drawList()});
+$('back').addEventListener('click',()=>{shownId='';$('blkFlash').hidden=true;stopScroll();clearTimeout(plTimer);$('stage').hidden=true;$('lib').hidden=false;releaseWake();drawList()});
 $('next').addEventListener('click',()=>go(1));$('prev').addEventListener('click',()=>go(-1));
 function go(d){const n=qi+d;if(n<0||n>=queue.length)return;qi=n;origView=false;show()}
 // rolagem automática: cada nível é ~20% mais rápido que o anterior (1 ≈ 14 px/s · 10 ≈ 84 px/s, na letra padrão).
@@ -1139,10 +1165,11 @@ function lineMenu(el){stopScroll();const at=+el.dataset.at;const li=el.dataset.l
   draw()}
 /* 21/11: mover o capo no palco: o tom que soa fica igual, as formas mudam (tom − capo). Fica salvo na música */
 /* capo que vale agora no palco: o do artista escolhido (se salvo), senão o da música */
-function stCapo(){return cur?(singer&&!origView?getCapo(cur,singer):(cur.capo||0)):0}
+function stCapo(){return cur?(origView?(cur.capo||0):getCapo(cur,singer||'')):0}
 function moveCapo(d){if(!cur)return;const c0=stCapo(),n=Math.max(0,Math.min(11,c0+d));if(n===c0)return;
   if(singer&&!origView){const p=prefs[cur.id]=prefs[cur.id]||{};p.vc=Object.assign({},p.vc,{[singer]:n})} /* com artista: fica salvo para ele */
-  else cur.capo=n;save();const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;const quem=singer&&!origView?` (salvo para ${first(singer)})`:'';toast(n?`Capo ${n}${cur.key?` · formas de ${trKey(cur.key,tr-n)}`:''}${quem}`:`Sem capo${quem}`)}
+  else if(!origView){const p=prefs[cur.id]=prefs[cur.id]||{};p.c=n} /* 05/12: no meu tom: fica salvo junto com o meu tom */
+  else cur.capo=n; /* vendo o original: é o capo do original */save();const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;const quem=origView?' (original)':singer?` (salvo para ${first(singer)})`:' (meu tom)';toast(n?`Capo ${n}${cur.key?` · formas de ${trKey(cur.key,tr-n)}`:''}${quem}`:`Sem capo${quem}`)}
 function setSpeed(v){v=Math.max(1,Math.min(10,v));prefs[cur.id]=Object.assign(prefs[cur.id]||{},{speed:v});ui.speed=v;$('spd').textContent=v;save()}
 $('sUp').addEventListener('click',()=>setSpeed(speedOf(cur.id)+1));
 $('cUp').addEventListener('click',()=>moveCapo(1));$('cDn').addEventListener('click',()=>moveCapo(-1));
