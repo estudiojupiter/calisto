@@ -489,7 +489,7 @@ html{-webkit-tap-highlight-color:transparent}
         <label>Capo<input class="f" id="eC" type="number" min="0" max="12" inputmode="numeric" placeholder="0"></label>
         <label hidden>Duração<input class="f" id="eD" maxlength="6" inputmode="numeric" placeholder="3:45"></label>
       </div>
-      <div class="row" id="eOrigRow" hidden style="margin-top:8px"><button class="mini" id="eOrig">Restaurar a cifra como foi importada</button></div>
+      <div class="row" id="eOrigRow" hidden style="margin-top:8px"><button class="mini" id="eOrig">Restaurar a cifra como foi importada</button><button class="mini" id="eAntes" hidden>Voltar à versão de antes do Botão</button></div>
     </details>
     <p class="enote" id="eNote"></p>
     <div id="eRec" hidden><div class="rrow"><button class="recb" id="rBtn"><span class="rdot"></span><span id="rLab">Gravar</span></button><span class="rtime" id="rTime"></span><span class="rlvl" id="rLvl" hidden><i></i></span><button class="mini" id="dBtn">🎙 Ditar letra</button></div><div class="rlist" id="rList"></div></div>
@@ -1210,7 +1210,7 @@ $('more').addEventListener('click',()=>{stopScroll();const pl=()=>isPlayed(cur.i
 // editar a cifra na hora (ensaio): muda o texto salvo da música; a transposição continua guardada à parte
 $('edit').addEventListener('click',()=>{stopScroll();edFrom='';$('eRec').hidden=!(cur.recs&&cur.recs.length);if(!$('eRec').hidden){drawRecs();recUi();dictUi()}$('eTtl').textContent='Editar cifra';$('eT').value=cur.title;$('eA').value=cur.artist;$('eK').value=cur.key;$('eC').value=cur.capo||'';$('eD').value=cur.dur?mmss(cur.dur):'';$('eX').value=cur.text;
   $('eNote').textContent=[tr?`No palco você está em ${trKey(cur.key,tr)}; aqui a cifra aparece no tom original (${cur.key||'—'}). Edite no original: a transposição continua valendo.`:'',cur.capo?`Escreva os acordes no tom que soa: com capo ${cur.capo}, o palco mostra as formas.`:''].filter(Boolean).join(' ');
-  $('eOrigRow').hidden=!cur.orig;$('eMeta').open=window.innerWidth>560;eSummary();edReset();edPrev=$('eX').value;$('editor').hidden=false;$('eX').scrollTop=0;placeChords();drawChords();fitEditor()}); // no celular os dados ficam recolhidos e a cifra ocupa a tela
+  $('eOrigRow').hidden=!cur.orig&&!cur.antes;$('eOrig').hidden=!cur.orig;$('eAntes').hidden=!cur.antes;$('eMeta').open=window.innerWidth>560;eSummary();edReset();edPrev=$('eX').value;$('editor').hidden=false;$('eX').scrollTop=0;placeChords();drawChords();fitEditor()}); // no celular os dados ficam recolhidos e a cifra ocupa a tela
 // sugestões de acorde: campo harmônico do tom + acordes de fora que já aparecem na música (empréstimo modal etc.)
 function campo(key){const m=String(key||'').trim().match(/^([A-G][#b]?)(m(?!aj))?/);if(!m||IDX[m[1]]==null)return[];const r=IDX[m[1]],fl=useFlats(key);const N=i=>(fl?NOTES_F:NOTES_S)[(r+i)%12];
   return m[2]?[N(0)+'m',N(2)+'°',N(3),N(5)+'m',N(7)+'m',N(8),N(10),N(7),N(7)+'7']:[N(0),N(2)+'m',N(4)+'m',N(5),N(7),N(9)+'m',N(11)+'°',N(7)+'7']}
@@ -1271,6 +1271,7 @@ $('eSave').addEventListener('click',()=>{const fromComp=edFrom==='comp';snap(fro
   cur.capo=Math.max(0,Math.min(12,parseInt($('eC').value,10)||0));cur.dur=parseDur($('eD').value);
   if(cur.orig!=null&&x===cur.orig)delete cur.orig;
   if(fromComp)cur.mt=Date.now();delete cur.fresh;save();closeEditor();if(fromComp){drawList();toast('Ideia salva',1);return}const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;toast('Cifra salva',1)});
+let antesArm=0;$('eAntes').addEventListener('click',()=>{if(!cur||!cur.antes)return;if(Date.now()-antesArm<3000){edSnap(true);$('eX').value=cur.antes.text;toast('Versão de antes de volta. Toque em Salvar para confirmar')}else{antesArm=Date.now();toast('Toque de novo para voltar à versão de antes')}});
 let origArm=0;$('eOrig').addEventListener('click',()=>{if(Date.now()-origArm<3000){edSnap(true);$('eX').value=cur.orig;toast('Texto original de volta. Toque em Salvar para confirmar')}else{origArm=Date.now();toast('Toque de novo para restaurar')}});
 // teclado do computador: ← → trocam de música, Esc volta à lista
 document.addEventListener('keydown',e=>{if($('stage').hidden||!$('editor').hidden||!$('modal').hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
@@ -1648,6 +1649,23 @@ function receber(){try{history.replaceState(null,'',location.pathname)}catch(e){
     if(d.tipo==='calisto-import'&&!got){got=true;clearInterval(oi);try{recebido(d,op)}catch(x){console.warn('Botão Calisto',x);toast('Não deu para ler o que chegou.')}}})}
 const raizIdx=k=>{const m=String(k||'').match(/^([A-G][#b]?)/);return m?IDX[m[1]]:null};
 const passo=(de,para)=>{const a=raizIdx(de),b=raizIdx(para);if(a==null||b==null)return 0;let n=((b-a)%12+12)%12;return n>6?n-12:n};
+/* 05/12: o Botão completa a música que você já tem quando ela está SEM CIFRA (vazia ou só letra), com travas:
+   nunca mexe em música que já tem acordes; o nome tem de bater; o artista tem de bater (ou estar vazio/escrito quase igual);
+   se a sua já tem letra, a letra que chega tem de ser a mesma música; a versão antiga fica guardada (editor → "Voltar à versão de antes"). */
+const bxAc=t=>{let n=(String(t||'').match(/\[[A-G][^\]\s]{0,8}\]/g)||[]).length;for(const l of String(t||'').split('\n'))if(isChordLine(l))n++;return n};
+const bxPal=t=>String(t||'').split('\n').filter(l=>!isChordLine(l)).join(' ').replace(/\[[^\]]*\]/g,' ').split(/\s+/).map(w=>norm(w).replace(/[^a-z0-9]/g,'')).filter(w=>w.length>=3);
+const bxT=t=>norm(t).replace(/\((part|feat|ft|ao vivo|live|acustic|ac[uú]stic|vers)[^)]*\)/g,'').replace(/[^a-z0-9]/g,'');
+const bxA=a=>norm(a).replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const bxLev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+function bxCompleta(p,tituloVindo){
+  if(!bxAc(p.text))return null; /* só completa com cifra de verdade */
+  const ta=bxT(p.title),aa=bxA(p.artist),tv=norm(tituloVindo||'');
+  const cands=songs.filter(s=>!s.comp&&bxT(s.title)===ta&&bxAc(s.text)<4).filter(s=>{const sa=bxA(s.artist);
+    return !sa||sa===aa||(sa.length>3&&aa.length>3&&bxLev(sa,aa)<=2)||(sa.length>3&&tv.includes(norm(s.artist)))});
+  if(cands.length!==1)return null; /* duas ou mais com o mesmo nome: não adivinha */
+  const ex=cands[0],velhas=bxPal(ex.text);
+  if(velhas.length>=3){const novas=new Set(bxPal(p.text)),bate=velhas.filter(w=>novas.has(w)).length/velhas.length;if(bate<0.6)return null} /* letra diferente = outra música */
+  return ex}
 function recebido(d,op){
   const str=(x,n)=>String(x==null?'':x).slice(0,n);
   const vindas=(Array.isArray(d.songs)?d.songs:[]).slice(0,300).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&x.text.length<80000).map(x=>{
@@ -1656,8 +1674,9 @@ function recebido(d,op){
     const title=str(x.title,120).trim(),artist=str(x.artist,120).trim();
     const raw=(title?title+'\n':'')+(title&&artist?artist+'\n':'')+(key?`Tom: ${key}\n`:'')+(capo?`Capo: ${capo}\n`:'')+'\n'+str(x.text,80000);
     const c=cleanPaste(raw),p=parse(c.text,'');if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
-    const ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));
-    return {p,ex,tomLista:str(x.tomLista,4),soLetra:!!x.soLetra,selecao:!!x.selecao}});
+    let ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));
+    const ex0=ex,cp=(!ex||bxAc(ex.text)<4)?bxCompleta(p,title):null;if(cp)ex=cp;
+    return {p,ex,ex0,cp:!!cp,on:!!cp,tomLista:str(x.tomLista,4),soLetra:!!x.soLetra,selecao:!!x.selecao}});
   if(!vindas.length){modal('Botão Calisto','<p class="spnote">Não chegou nenhuma cifra. Volte à página e tente de novo (ou selecione a cifra com o mouse antes de clicar).</p>',null,null,'Fechar');return}
   const lista=d.lista&&typeof d.lista==='object'?{nome:str(d.lista.nome,80).trim()||'Lista do Cifra Club'}:null;
   const temTomLista=!!lista&&vindas.some(v=>v.tomLista&&passo(v.p.key,v.tomLista));
@@ -1666,8 +1685,9 @@ function recebido(d,op){
   const KEYS=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
   const html=()=>{const v0=vindas[0],menor=/m$/.test(v0.p.key||'');
     return `<p class="spnote">Do ${h(str(d.site,40)||'site')}${lista?` · lista “${h(lista.nome)}”`:''}: ${nMus(vindas.length)}${(d.falhou||[]).length?` · não deu para ler: ${h((d.falhou||[]).slice(0,10).map(x=>str(x,60)).join(', '))}`:''}</p>
-    <ul class="list" style="max-height:30vh;overflow:auto;margin-bottom:10px">${vindas.slice(0,60).map(v=>`<li><div class="open"><div class="t">${h(v.p.title)}${v.ex?' <span class="badge">já tem</span>':''}</div><div class="a">${h(v.p.artist)}${v.soLetra?' · só a letra (sem acordes)':''}</div></div><span class="key">${h((v.tomLista&&st.tom==='lista'?v.tomLista:v.p.key)||'—')}</span></li>`).join('')}</ul>
-    ${vindas.some(v=>v.ex)?'<p class="spnote">As que você já tem não são trocadas; só entram na playlist.</p>':''}
+    <ul class="list" style="max-height:30vh;overflow:auto;margin-bottom:10px">${vindas.slice(0,60).map((v,i)=>`<li><div class="open"><div class="t">${h(v.p.title)}${v.cp?` <button class="mini${v.on?' on':''}" data-o="cp:${i}" style="padding:1px 8px;min-height:0">${v.on?'✓ completa a sua (sem cifra)':'não mexer na sua'}</button>`:v.ex?' <span class="badge">já tem</span>':''}</div><div class="a">${h(v.p.artist)}${v.cp&&v.ex.artist&&norm(v.ex.artist)!==norm(v.p.artist)?` · na sua: ${h(v.ex.artist)}`:''}${v.soLetra?' · só a letra (sem acordes)':''}</div></div><span class="key">${h((v.tomLista&&st.tom==='lista'?v.tomLista:v.p.key)||'—')}</span></li>`).join('')}</ul>
+    ${vindas.some(v=>v.ex&&!v.cp)?'<p class="spnote">As que você já tem (com cifra) não são trocadas; só entram na playlist.</p>':''}
+    ${vindas.some(v=>v.cp)?'<p class="spnote"><b>Completa a sua:</b> a que você tem está sem cifra e a letra bate. Ficam o tom, o capo, os tons das artistas e as playlists; a versão antiga fica guardada (no editor: “Voltar à versão de antes”). Toque para não mexer.</p>':''}
     ${vindas.some(v=>v.p.key)?`<div class="mlab">Tom</div><div class="chips"><button class="mini${st.tom==='manter'?' on':''}" data-o="tom:manter">Manter o original</button>${temTomLista?`<button class="mini${st.tom==='lista'?' on':''}" data-o="tom:lista">Tom da lista</button>`:''}${vindas.length===1?`<button class="mini${st.tom==='para'?' on':''}" data-o="tom:para">Transpor</button>`:''}</div>
       ${st.tom==='para'?`<div class="chips" style="margin-top:6px">${KEYS.map(k=>k+(menor?'m':'')).map(k=>`<button class="mini${st.para===k?' on':''}" data-o="para:${k}">${k}</button>`).join('')}</div>`:''}`:''}
     <div class="mlab">Entra em</div><div class="chips"><button class="mini${st.pl===''?' on':''}" data-o="pl:">Só na biblioteca</button>${lista?`<button class="mini${st.pl==='nova'?' on':''}" data-o="pl:nova">Nova playlist “${h(lista.nome)}”</button>`:''}${pls.filter(p=>!p.arch).slice(0,6).map(p=>`<button class="mini${st.pl===p.id?' on':''}" data-o="pl:${p.id}">${h(p.name)}</button>`).join('')}</div>
@@ -1677,10 +1697,19 @@ function recebido(d,op){
     if(k==='tom'){st.tom=v;$('mBody').innerHTML=html();return}
     if(k==='para'){st.para=v;$('mBody').innerHTML=html();return}
     if(k==='pl'){st.pl=v||'';$('mBody').innerHTML=html();return}
+    if(k==='cp'){const x=vindas[+v];if(x&&x.cp){x.on=!x.on;$('mBody').innerHTML=html()}return}
     if(k==='entrar'){closeModal();$('cloudBtn').click();return}
     if(k!=='ok')return;
     snap('Botão Calisto');const ids=[];let novas=0;
-    for(const x of vindas){let s=x.ex;if(!s){s=Object.assign({id:uid()},x.p);songs.push(s);novas++}ids.push(s.id);x.id=s.id;x.s=s}
+    let completas=0;
+    for(const x of vindas){if(x.cp&&!x.on){x.ex=x.ex0;x.cp=false} /* pediu para não mexer: a sua fica como está (se o nome e o artista são iguais, só entra na playlist; senão, a que chegou entra como nova) */
+      let s=x.ex;if(!s){s=Object.assign({id:uid()},x.p);songs.push(s);novas++}
+      else if(x.cp){const ko=s.key||'',co=s.capo||0,kn=x.p.key||'',cn=x.p.capo||0;let txt=x.p.text;
+        if(!s.antes)s.antes={text:s.text||'',title:s.title,artist:s.artist||'',key:ko,capo:co,em:Date.now()};
+        if(ko&&kn){const n=((passo(kn,ko)-co+cn)%12+12)%12;txt=trText(txt,n>6?n-12:n,useFlats(trKey(ko,-co)))} /* fica no seu tom: tons das artistas e da playlist continuam valendo */
+        else{s.key=kn;s.capo=cn}
+        s.text=txt;if(!s.artist)s.artist=x.p.artist;if(!s.dur&&x.p.dur)s.dur=x.p.dur;delete s.orig;completas++}
+      ids.push(s.id);x.id=s.id;x.s=s}
     let pl=null;if(st.pl==='nova'&&lista){pl={id:uid(),name:lista.nome,items:[]};pls.unshift(pl)}else if(st.pl)pl=plOf(st.pl);
     if(pl){for(const id of ids)if(!pl.items.includes(id))pl.items.push(id)}
     for(const x of vindas){let n=0;if(st.tom==='lista'&&x.tomLista)n=passo(x.s.key,x.tomLista);else if(st.tom==='para'&&vindas.length===1)n=passo(x.s.key,st.para);
@@ -1689,7 +1718,7 @@ function recebido(d,op){
     songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));save();closeModal();
     try{op.postMessage({tipo:'calisto-ok',n:vindas.length},'*')}catch(e){}
     if(pl){curPl=pl.id;view='pl';drawList()}else{view='bib';drawList();if(vindas.length===1)open([ids[0]],0,'')}
-    toast(`${novas} música${novas===1?' nova':'s novas'}${vindas.length-novas?` · ${vindas.length-novas} já tinha`:''}${pl?` · na playlist “${pl.name}”`:''}`,1)},null,'Cancelar')}
+    toast(`${novas} música${novas===1?' nova':'s novas'}${completas?` · ${completas} completada${completas===1?'':'s'}`:''}${vindas.length-novas-completas?` · ${vindas.length-novas-completas} já tinha`:''}${pl?` · na playlist “${pl.name}”`:''}`,1)},null,'Cancelar')}
 /* 21/11: quem chega com a biblioteca vazia ganha uma música de exemplo (letra inventada), para o tour mostrar o palco. Dá para apagar. */
 (()=>{if(songs.length||ui.ex1||ui.ab1||location.hash==='#receber')return;ui.ex1=1;store.set('ui',ui);
   songs.push({id:uid(),title:'Canção de Exemplo',artist:'Estúdio Júpiter',key:'G',capo:0,dur:0,text:'Primeira parte:\nG              D\n  Essa é uma canção de exemplo\nEm             C\n  pra você conhecer o Calisto\n>> Segure numa linha para criar um lembrete como este\n\nRefrão:\nC        D        G\n  Toque na letra para rolar\nC        D        G\n  dois toques mostram os botões\n:\n\nSegunda parte:\nG              D\n  Pode apagar quando quiser\nEm        C       D\n  arrastando a linha pro lado'});save();drawList()})(); // só no 1º uso deste aparelho
