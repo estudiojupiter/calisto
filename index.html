@@ -1083,7 +1083,7 @@ function show(){
   const pq=curPlay&&plOf(curPlay),pi=pq?pq.items.indexOf(cur.id):-1,antes=pi>=0?cutsOf(pq).filter(c=>c.i===pi):[];
   {const bk=antes.filter(c=>!c.f).pop();if(bk&&shownId!==cur.id+'|'+qi){const fl=$('blkFlash');clearTimeout(fl._t1);clearTimeout(fl._t2);fl.textContent=bk.n;fl.classList.remove('out');fl.hidden=false;fl._t1=setTimeout(()=>fl.classList.add('out'),1600);fl._t2=setTimeout(()=>{fl.hidden=true},2000)}shownId=cur.id+'|'+qi}
   const avisos=antes.map(c=>c.f?`<div class="stfala">💬 ${h(c.n)}</div>`:`<div class="stblk">${h(c.n)}</div>`).join(''); /* 05/12: bloco e fala que vêm antes desta música */
-  $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;applyFs();{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
+  $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}${cur.afin?`<div class="capo">Afinação ${['','½ tom','1 tom','1 tom e ½'][cur.afin]||cur.afin+' semitons'} abaixo${cur.key?` · soa em ${trKey(cur.key,tr-cur.afin)}`:''}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;applyFs();{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
   toggleChrome(false);padTop();
   $('sheet').scrollTop=0;$('prev').disabled=qi===0;$('next').disabled=qi>=queue.length-1;
   const nmOf=i=>{const s=songs.find(x=>x.id===queue[i]);return s?s.title:''};
@@ -1671,14 +1671,15 @@ function recebido(d,op){
   const str=(x,n)=>String(x==null?'':x).slice(0,n);
   const vindas=(Array.isArray(d.songs)?d.songs:[]).slice(0,300).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&x.text.length<80000).map(x=>{
     let key=str(x.key,8).trim(),capo=Math.max(0,Math.min(11,parseInt(x.capo,10)||0));
-    let afBaixa=false;if(x.forma&&key){const c=passo(x.forma,key);if(c<0&&c>=-3){afBaixa=true;capo=c+12}else capo=c<0?c+12:c} /* Cifra Club "Tom: Db (com forma de C)" = capo 1 nas formas de C. 05/12: forma ACIMA do tom ("Tom: A, forma de Bb") = afinação meio tom abaixo, não capo 11: a cifra vai para o tom que soa, sem capo */
+    let afin=0;if(x.forma&&key){const c=passo(x.forma,key);if(c<0&&c>=-3){afin=-c;key=str(x.forma,8).trim();capo=0}else capo=c<0?c+12:c} /* Cifra Club "Tom: Db (com forma de C)" = capo 1 nas formas de C. 05/12 (pedido do Gui): forma ACIMA do tom ("Tom: A, forma de Bb") = afinação meio tom abaixo: fica a digitação do Cifra Club (tom = forma) e um aviso; o músico decide se afina ou usa o ◀ */
+    else{const m=String(x.afinacao||'').match(/(\d)?\s*(?:(1\/2|½|meio)\s*)?tom\S*\s*abaixo/i);if(m)afin=(+(m[1]||0))*2+(m[2]?1:0)||0;if(afin>3)afin=0}
     const title=str(x.title,120).trim();let artist=str(x.artist,120).trim();
     if(!artist||/^\(.*\)$/.test(artist)){ /* 05/12: favorito antigo lia o selo "(Cifra verificada)" como artista: pega o artista do endereço (/diogo-nogueira/pe-na-areia/) */
       const sl=(String(x.url||'').match(/cifraclub\.com\.br\/([a-z0-9-]+)\//)||[])[1]||'',sn=sl.replace(/-/g,'');
       const conhecido=sn&&songs.find(s=>s.artist&&norm(s.artist).replace(/[^a-z0-9]/g,'')===sn);
       artist=conhecido?conhecido.artist:sl.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')}
     const raw=(title?title+'\n':'')+(title&&artist?artist+'\n':'')+(key?`Tom: ${key}\n`:'')+(capo?`Capo: ${capo}\n`:'')+'\n'+str(x.text,80000);
-    const c=cleanPaste(raw),p=parse(c.text,'');if(afBaixa){p.text=trText(p.text,capo-12,useFlats(key));p.capo=0} /* a cifra veio nas formas (meio tom acima): desce para o tom que soa */if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
+    const c=cleanPaste(raw),p=parse(c.text,'');if(afin)p.afin=afin;if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
     let ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));
     const ex0=ex,cp=(!ex||bxEsb(ex.text))?bxCompleta(p,title):null;if(cp)ex=cp;
     return {p,ex,ex0,cp:!!cp,on:!!cp,tomLista:str(x.tomLista,4),soLetra:!!x.soLetra,selecao:!!x.selecao}});
@@ -1713,7 +1714,7 @@ function recebido(d,op){
         if(!s.antes)s.antes={text:s.text||'',title:s.title,artist:s.artist||'',key:ko,capo:co,em:Date.now()};
         if(ko&&kn){const n=((passo(kn,ko)-co+cn)%12+12)%12;txt=trText(txt,n>6?n-12:n,useFlats(trKey(ko,-co)))} /* fica no seu tom: tons das artistas e da playlist continuam valendo */
         else{s.key=kn;s.capo=cn}
-        s.text=txt;if(!s.artist)s.artist=x.p.artist;if(!s.dur&&x.p.dur)s.dur=x.p.dur;delete s.orig;completas++}
+        s.text=txt;if(x.p.afin)s.afin=x.p.afin;else delete s.afin;if(!s.artist)s.artist=x.p.artist;if(!s.dur&&x.p.dur)s.dur=x.p.dur;delete s.orig;completas++}
       ids.push(s.id);x.id=s.id;x.s=s}
     let pl=null;if(st.pl==='nova'&&lista){pl={id:uid(),name:lista.nome,items:[]};pls.unshift(pl)}else if(st.pl)pl=plOf(st.pl);
     if(pl){for(const id of ids)if(!pl.items.includes(id))pl.items.push(id)}
