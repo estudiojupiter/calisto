@@ -184,6 +184,10 @@ body.banda #kLab{pointer-events:none}
 #cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:32vmin;font-weight:800;color:var(--accent);pointer-events:none;z-index:15;text-shadow:0 0 30px rgba(0,0,0,.8)}
 /* playlists */
 .plhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+/* 06/12: barra da playlist numa linha só, com nomes curtos e inteiros */
+#vPl .plbar{flex-wrap:nowrap;gap:6px}#vPl .plbar button{white-space:nowrap;padding-left:12px;padding-right:12px}#vPl .plbar #plMore{flex:0 0 auto;min-width:44px;font-size:1.1rem;padding:0 10px}
+#vPl .plbar #plSg{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+@media (max-width:560px){#vPl .plbar{gap:4px}#vPl .plbar button{flex:1 0 auto;padding-left:4px;padding-right:4px;font-size:.86rem}#vPl .plbar #plSg{flex:1 1 auto}#vPl .plbar #plMore{flex:0 0 38px;min-width:38px}} /* só o nome da artista encurta (…) se faltar espaço */
 .plhead h2{flex:1;min-width:0;margin:0;font-size:1.15rem;overflow-wrap:anywhere}
 .plmeta{color:var(--muted);font-size:.85rem;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -456,13 +460,13 @@ html{-webkit-tap-highlight-color:transparent}
   <div id="vPl" hidden>
     <div class="plhead"><button id="plBack" aria-label="Voltar às playlists">←</button><h2 id="plName"></h2><button class="mini" id="plRen">Renomear</button></div>
     <div class="plmeta" id="plMeta"></div>
-    <div class="row">
+    <div class="row plbar">
       <button class="primary" id="plPlay" hidden>▶ Tocar</button>
-      <button id="plAdd">+ Músicas</button>
-      <button id="plBlk">+ Bloco/fala</button>
-      <button id="plSg">🎤 <span id="plSgL">Artista</span></button>
-      <button id="plInf" hidden>📋 Informações</button>
-      <button id="plMore">⋯ Mais</button>
+      <button id="plAdd" aria-label="Adicionar músicas">+ Música</button>
+      <button id="plBlk" aria-label="Adicionar bloco ou fala">+ Bloco</button>
+      <button id="plSg" aria-label="Artista da playlist">🎤 <span id="plSgL">Artista</span></button>
+      <button id="plInf" hidden aria-label="Informações do show">📋 Infos</button>
+      <button id="plMore" aria-label="Mais opções">⋯</button>
     </div>
   </div>
   <ul class="list" id="list"></ul>
@@ -862,13 +866,13 @@ function drawList(){
       :`<li class="empty"><div class="vazio">${qq?`<svg width="18" height="28" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg><b>Nada com essa busca</b>`:`<svg width="29" height="44" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg><b>A primeira ideia começa aqui</b><span>Toque em <b>Gravar agora</b> para registrar uma melodia, ou em <b>+ Nova ideia</b> para começar pela letra.</span>`}</div></li>`;
   }else if(view==='spo'){
     const sp=window.calistoSpotify;const withL=pls.filter(p=>p.spotify&&p.spotify.url&&plMatch(p));
-    $('spNote').innerHTML=!sp?'O Spotify funciona na versão instalada do Calisto.':(sp.connected()?'Conectado ao Spotify. Para criar ou atualizar: abra uma playlist → <b>⋯ Mais</b> → <b>Criar no Spotify</b>. <button class="mini" id="spOut">Desconectar</button>':'Para criar playlists no Spotify: abra uma playlist → <b>⋯ Mais</b> → <b>Criar no Spotify</b>. Na primeira vez ele pede para entrar na sua conta do Spotify. Enquanto o Calisto está em teste, o Gui precisa liberar o seu Spotify: coloque o e-mail dele em <b>☁︎ › Sobre você</b>.');
+    $('spNote').innerHTML=!sp?'O Spotify funciona na versão instalada do Calisto.':(sp.connected()?'Conectado ao Spotify. Para criar ou atualizar: abra uma playlist → <b>⋯</b> → <b>Criar no Spotify</b>. <button class="mini" id="spOut">Desconectar</button>':'Para criar playlists no Spotify: abra uma playlist → <b>⋯</b> → <b>Criar no Spotify</b>. Na primeira vez ele pede para entrar na sua conta do Spotify. Enquanto o Calisto está em teste, o Gui precisa liberar o seu Spotify: coloque o e-mail dele em <b>☁︎ › Sobre você</b>.');
     $('list').innerHTML=withL.length?withL.map(p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${p.spotify.n||0} de ${p.items.length} no Spotify${p.spotify.miss&&p.spotify.miss.length?` · faltou ${p.spotify.miss.length}`:''}</div></div><a class="mini sp" href="${h(p.spotify.url)}" target="_blank" rel="noopener">Abrir</a><button class="mini" data-spshare="${p.id}">Link</button><button class="swdel" data-del="spl:${p.id}">Apagar do Spotify</button></li>`).join('')
-      :'<li class="empty"><div class="vazio"><img src="img/lua-240.png" alt="A lua Calisto" class="luav"><b>Nenhuma playlist no Spotify ainda</b><span>Abra uma playlist, toque em <b>⋯ Mais</b> e depois em <b>Criar no Spotify</b>.</span></div></li>';
+      :'<li class="empty"><div class="vazio"><img src="img/lua-240.png" alt="A lua Calisto" class="luav"><b>Nenhuma playlist no Spotify ainda</b><span>Abra uma playlist, toque em <b>⋯</b> e depois em <b>Criar no Spotify</b>.</span></div></li>';
   }else if(view==='pls'){
     {const temBd=!!window.calistoBanda||pls.some(p=>p.banda);const SEC=[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Listas'],...(temBd?[['bd','🎸 Banda']]:[]),['arq','📦 Arquivadas']],secOf=p=>p.arch?'arq':p.banda?'bd':p.sec==='b'?'b':'a',cs=(ui.plSec==='bd'&&!temBd)?'a':ui.plSec||'a';
       $('plSecs').innerHTML=SEC.map(([k,nm])=>`<button class="${k===cs?'on':''}${k==='arq'?' arq':''}" data-sec="${k}" role="tab" aria-label="${h(k==='arq'?'Arquivadas':k==='bd'?'Banda':nm)}" title="${h(k==='arq'?'Arquivadas':k==='bd'?'Sets de banda':nm)}">${k==='arq'?'📦':k==='bd'?'🎸':h(nm)}<small>${pls.filter(p=>secOf(p)===k).length}</small></button>`).join('');
-      const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const vis=pls.filter(p=>plMatch(p)&&(qq||secOf(p)===cs));$('list').innerHTML=pls.length?(vis.length?vis.map(plRow).join(''):`<li class="empty">${cs==='arq'?'Nenhuma playlist arquivada.':cs==='bd'?'Nenhum set de banda ainda. Abra uma playlist › <b>⋯ Mais</b> › <b>🎸 Modo banda</b> e mande o link para a banda.':'Pasta vazia. Para trazer uma playlist: abra ela › <b>⋯ Mais</b> › <b>Mover para</b>.'}</li>`)
+      const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const vis=pls.filter(p=>plMatch(p)&&(qq||secOf(p)===cs));$('list').innerHTML=pls.length?(vis.length?vis.map(plRow).join(''):`<li class="empty">${cs==='arq'?'Nenhuma playlist arquivada.':cs==='bd'?'Nenhum set de banda ainda. Abra uma playlist › <b>⋯</b> › <b>🎸 Modo banda</b> e mande o link para a banda.':'Pasta vazia. Para trazer uma playlist: abra ela › <b>⋯</b> › <b>Mover para</b>.'}</li>`)
       :'<li class="empty">Nenhuma playlist ainda. Toque em <b>+ Nova playlist</b>, dê um nome (por exemplo, "Casamento 20/11") e escolha as músicas no catálogo.</li>';}
   }else{
     const p=plOf(curPl);if(!p){view='pls';return drawList()}
@@ -880,7 +884,7 @@ function drawList(){
       $('list').innerHTML=`<li class="sec">Nesta playlist · ${inP.length}</li>`+(inP.length?inP.map(([id,i])=>{const s=by[id];return `<li class="${isPlayed(id)?'done':''}"><div class="open" data-play="${i}"><div class="t">${i+1}. ${h(s.title)}${tag(id)}</div><div class="a">${h(s.artist)}${s.dur?' · '+mmss(s.dur):''}</div></div><span class="key">${h(ktPl(s,p))}</span><span></span><button class="swdel" data-del="item:${i}">Tirar</button></li>`}).join(''):'<li class="empty">Nenhuma música desta playlist com essa busca.</li>')
         +`<li class="sec">Na biblioteca · ${out.length}</li>`+(out.length?out.map(s=>`<li class="${isPlayed(s.id)?'done':''}"><div class="open" data-open="${s.id}"><div class="t">${h(s.title)}${tag(s.id)}</div><div class="a">${h(s.artist)}</div></div><span class="key">${h(kt(s,p.singer||''))}</span><button class="mini" data-addto="${s.id}" aria-label="Playlists desta música">+ lista</button></li>`).join(''):'<li class="empty">Nada na biblioteca com essa busca.</li>');return}
     $('list').innerHTML=(p.items.length||C.length)?p.items.map((id,i)=>{const s=by[id];if(!s)return cut(i);return cut(i)+`<li class="dr${isPlayed(id)?' done':''}" data-id="${id}"><button class="hd" aria-label="Arrastar para mudar a ordem">⠿</button><div class="open" data-play="${i}"><div class="t">${i+1}. ${h(s.title)}${tag(id)}</div><div class="a">${h(s.artist)}${s.dur?' · '+mmss(s.dur):''}</div></div><span class="key">${h(ktPl(s,p))}</span><span style="display:flex;gap:4px"><button class="mini" data-up="${i}" aria-label="Subir">↑</button></span><button class="swdel" data-del="item:${i}">Tirar</button></li>`}).join('')+cut(p.items.length)
-      :'<li class="empty">Playlist vazia. Toque em <b>+ Músicas</b> e escolha no catálogo.</li>';
+      :'<li class="empty">Playlist vazia. Toque em <b>+ Música</b> e escolha no catálogo.</li>';
   }
 }
 function h(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -944,7 +948,7 @@ $('list').addEventListener('click',e=>{const sh=e.target.closest('[data-spshare]
       else{$('list').querySelectorAll('[data-rm][data-arm]').forEach(x=>{delete x.dataset.arm;x.textContent='✕';x.classList.remove('arm')});
         t.dataset.arm='1';t.textContent='🗑';t.classList.add('arm');t.setAttribute('aria-label','Tocar de novo para tirar');
         setTimeout(()=>{if(t.isConnected&&t.dataset.arm){delete t.dataset.arm;t.textContent='✕';t.classList.remove('arm');t.setAttribute('aria-label','Tirar da playlist')}},3000)}}}});
-/* 20/11: playlist que também está no Spotify: ao apagar no Calisto, pergunta se apaga lá também (ou só lá, pelo ⋯ Mais) */
+/* 20/11: playlist que também está no Spotify: ao apagar no Calisto, pergunta se apaga lá também (ou só lá, pelo ⋯) */
 function spApagarJunto(p,soSpotify){const sp=window.calistoSpotify;if(!p||!p.spotify||!p.spotify.id||!sp)return;const alvo={id:p.spotify.id,nome:p.name};
   setTimeout(()=>modal('Também no Spotify',`<p class="spnote">“${h(p.name)}” ${soSpotify?'está':'também está'} no Spotify. ${soSpotify?'Apagar a playlist de lá? Aqui no Calisto ela continua.':'Quer apagar de lá também?'}</p><button class="big" data-a="sim" style="color:var(--danger)"><span>Apagar no Spotify</span><span></span></button>`,
     async e=>{const b=e.target.closest('[data-a="sim"]');if(!b)return;b.firstChild.textContent='Apagando…';try{if(!(await sp.pronto(null)))return;const r=await sp.apagarCalisto([alvo]);closeModal();if(soSpotify){delete p.spotify;save();drawList()}toast(r.n?'Apagada no Spotify':'Não deu para apagar no Spotify agora')}catch(x){closeModal();toast('Não deu para falar com o Spotify agora.')}},null,soSpotify?'Cancelar':'Deixar no Spotify'),soSpotify?0:400)}
@@ -1021,7 +1025,7 @@ dragH($('lib'),{ok:e=>view==='pl'&&!$('q').value.trim()&&!pd&&!drag&&$('stage').
 $('plRen').addEventListener('click',()=>{const p=plOf(curPl);if(p)askName('Renomear playlist',p.name,name=>{p.name=name;save();drawList()})});
 $('plPlay').addEventListener('click',()=>playPl(curPl,0));
 $('plAdd').addEventListener('click',()=>pickSongs());
-/* 05/12: + Bloco/fala: escolhe entre um bloco novo ou uma fala (texto curto entre as músicas, para lembrar o que dizer no show) */
+/* 05/12: + Bloco: escolhe entre um bloco novo ou uma fala (texto curto entre as músicas, para lembrar o que dizer no show) */
 function askText(title,init,cb){modal(title,`<form id="txF"><textarea class="f" id="txI" maxlength="300" style="min-height:96px;width:100%" placeholder="Ex.: agradecer os noivos, chamar a pista, anunciar o parabéns">${h(init)}</textarea><button class="primary" style="width:100%;margin-top:8px">Salvar</button></form>`,null,null,'Cancelar');
   $('txF').addEventListener('submit',e=>{e.preventDefault();const v=$('txI').value.trim();if(!v){$('txI').focus();return}closeModal();cb(v)});setTimeout(()=>{const i=$('txI');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},60)}
 $('plBlk').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
@@ -1576,7 +1580,7 @@ const PARTES=[
  {el:'#fileBtn',t:'Adicionar músicas',x:'Cole a cifra copiada de qualquer site (Cifra Club, Cifras, Ultimate Guitar), escreva do zero ou importe arquivos do OnSong.',go:()=>toLib('bib')},
  {el:'#fileBtn',t:'Do Cifra Club, em 2 toques',x:'<b>No iPhone:</b> instale o atalho <b>Mandar pro Calisto</b> (no <b>?</b> › Botão Calisto). No Safari, abra a cifra e toque em <b>Compartilhar › Mandar pro Calisto</b>. <b>No computador:</b> o <b>Botão Calisto</b> traz músicas e listas inteiras do Cifra Club de uma vez.',go:()=>toLib('bib')},
  {el:'#plSecs',t:'Playlists e pastas',x:'Um set para cada show. As pastas: <b>Shows</b>, <b>Listas</b>, <b>🎸</b> (sets de banda) e <b>📦</b> (arquivadas). Toque na pasta aberta para trocar o nome dela. A playlist que você mexe sobe para o topo.',go:()=>toLib('pls')},
- {el:'#plAdd',el2:'#plMore',t:'Dentro da playlist',x:'<b>+ Músicas</b> traz da biblioteca. <b>+ Bloco/fala</b> divide o show em blocos e anota o que falar entre as músicas. <b>🎤 Artista</b> abre cada música no tom de quem canta. <b>⋯ Mais</b>: texto, PDF, Spotify e modo banda.',go:toPl,need:()=>pls.length},
+ {el:'#plAdd',el2:'#plMore',t:'Dentro da playlist',x:'<b>+ Música</b> traz da biblioteca. <b>+ Bloco</b> divide o show em blocos e anota o que falar entre as músicas. <b>🎤 Artista</b> abre cada música no tom de quem canta. <b>⋯</b>: texto, PDF, Spotify e modo banda.',go:toPl,need:()=>pls.length},
  {el:'#list li.blk',el2:()=>document.querySelector('#list li.blk.fala')?'#list li.blk.fala':null,t:'Blocos e falas',x:'Tocar no bloco começa o show por ele. A fala (💬) lembra o que dizer entre as músicas. Para mudar a ordem, arraste pela <b>⠿</b>.',go:toPl,need:()=>pls.some(p=>(p.cuts||[]).length)},
  {el:'#sheet',t:'No palco',x:'Toque na letra para começar a rolar. Rolando, <b>um toque</b> pausa e <b>dois toques</b> mostram os botões (a faixa de cima também mostra). Segure numa linha para criar um lembrete ou um marca-texto.',go:toStage,need:firstSong},
  {el:'#stAv',t:'Bloco e fala no palco',x:'O bloco e a fala aparecem em cima da música, na hora certa do show. <b>esconder</b> recolhe a fala; <b>💬 mostrar</b> traz de volta.',go:toFala,need:()=>!!plFala()},
@@ -1588,15 +1592,15 @@ const PARTES=[
  {el:'#cloudBtn',t:'Sua conta',x:'<b>☁︎ › Entrar com Google</b> (ou e-mail e senha): tudo fica salvo na nuvem do Calisto e aparece em todos os seus aparelhos. No mesmo ☁︎: <b>Sobre você</b>, <b>Sincronizar agora</b> e <b>Baixar backup</b>. Dica: no computador, em <b>estudiojupiter.github.io/calisto</b>, organizar fica mais fácil.',go:()=>toLib('bib'),need:()=>!$('cloudBtn').hidden},
  {el:null,t:'O ícone na tela',x:'<b>iPhone e iPad:</b> no Safari, <b>Compartilhar › Adicionar à Tela de Início</b>.<br><b>Android:</b> no Chrome, <b>⋮ › Instalar app</b>.<br><b>Mac e Windows:</b> no Chrome, o ícone de instalar na barra de endereço.',go:()=>toLib('bib')}]},
  {k:'banda',n:'🎸 Modo banda',d:'o set no celular de cada músico, por um link',steps:[
- {el:'#plMore',t:'Criar o set de banda',x:'Em <b>⋯ Mais › 🎸 Modo banda</b>. Cada músico abre por um link no celular, <b>sem baixar nada e sem criar conta</b>, e vê a setlist com tom, capo, cifras, blocos e falas. Para criar, entre na sua conta (☁︎).',go:toPl,need:()=>pls.length},
- {el:()=>$('plInf')&&!$('plInf').hidden?'#plInf':'#plMore',t:'Informações do show',x:'Data, horários, encontro, endereço, figurino, contato e o link do grupo do WhatsApp. Com o set criado, o botão <b>📋 Informações</b> aparece nesta barra.',go:toPl,need:()=>pls.length},
+ {el:'#plMore',t:'Criar o set de banda',x:'Em <b>⋯ › 🎸 Modo banda</b>. Cada músico abre por um link no celular, <b>sem baixar nada e sem criar conta</b>, e vê a setlist com tom, capo, cifras, blocos e falas. Para criar, entre na sua conta (☁︎).',go:toPl,need:()=>pls.length},
+ {el:()=>$('plInf')&&!$('plInf').hidden?'#plInf':'#plMore',t:'Informações do show',x:'Data, horários, encontro, endereço, figurino, contato e o link do grupo do WhatsApp. Com o set criado, o botão <b>📋 Infos</b> aparece nesta barra.',go:toPl,need:()=>pls.length},
  {el:null,t:'Mandar o link',x:'Na aba <b>Banda</b>: <b>Copiar link</b> ou <b>Mandar no WhatsApp</b>. O que você mudar na playlist chega sozinho para todos. Ali também aparece <b>quem abriu</b>, e você pode parar de compartilhar ou apagar o set.',go:toPl},
  {el:null,t:'No celular do músico',x:'Cada um ajusta só o seu: capo, tamanho, velocidade e <b>modo de ver</b> (cifra completa, só acordes ou só letra). No <b>⋯</b> da música tem <b>+ Anotação</b>, só para si ou para a banda toda. Depois de aberto, funciona sem internet.',go:toPl},
- {el:null,t:'Admin: alguém que ajuda a montar o set',x:'1. A pessoa abre o link e toca em <b>Entrar com Google</b>, no fim da página.<br>2. Você vai em <b>⋯ Mais › 🎸 Modo banda › Banda</b> e toca em <b>Tornar admin</b> ao lado do nome dela.<br>Pronto: ela muda a ordem, os tons e tira músicas pelo link, e a mudança aparece na sua playlist.',go:toPl},
+ {el:null,t:'Admin: alguém que ajuda a montar o set',x:'1. A pessoa abre o link e toca em <b>Entrar com Google</b>, no fim da página.<br>2. Você vai em <b>⋯ › 🎸 Modo banda › Banda</b> e toca em <b>Tornar admin</b> ao lado do nome dela.<br>Pronto: ela muda a ordem, os tons e tira músicas pelo link, e a mudança aparece na sua playlist.',go:toPl},
  {el:()=>document.querySelector('#plSecs [data-sec="bd"]')?'#plSecs [data-sec="bd"]':'#plSecs',t:'A pasta 🎸',x:'Os sets de banda ficam juntos na pasta <b>🎸</b>.',go:()=>toLib('pls')}]},
  {k:'spo',n:'🟢 Spotify',d:'suas playlists viram playlists no Spotify',steps:[
  {el:'#tSpo',t:'Spotify',x:'Mande qualquer playlist para o Spotify e atualize sem mudar o link. Em <b>Conferir</b>, troque a versão de cada música. Enquanto o Calisto está em teste, o Gui precisa liberar o seu Spotify: coloque o e-mail dele em <b>☁︎ › Sobre você</b>.',go:()=>toLib('spo')},
- {el:'#plMore',t:'Em cada playlist',x:'Dentro da playlist: <b>⋯ Mais › Criar no Spotify</b>. Mexeu no set? <b>Atualizar no Spotify</b> mantém o mesmo link.',go:toPl,need:()=>pls.length&&window.calistoSpotify}]},
+ {el:'#plMore',t:'Em cada playlist',x:'Dentro da playlist: <b>⋯ › Criar no Spotify</b>. Mexeu no set? <b>Atualizar no Spotify</b> mantém o mesmo link.',go:toPl,need:()=>pls.length&&window.calistoSpotify}]},
  {k:'comp',n:'✏️ Composição',d:'gravar ideias e escrever letras',steps:[
  {el:'#recIdea',t:'Gravar agora',x:'Grava uma melodia na hora, sem procurar o gravador do celular. Cada gravação vira uma ideia nesta lista.',go:()=>toLib('comp')},
  {el:'#newIdea',t:'Nova ideia',x:'Abre uma página para escrever a música, com gravador e ditado. Vou abrir uma de exemplo.',go:()=>toLib('comp')},
