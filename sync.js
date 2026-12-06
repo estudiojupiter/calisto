@@ -2,13 +2,14 @@
 // Modelo: users/{uid}/songs/{id} = {j: JSON da música, u: hora do servidor, del?: true}
 //         users/{uid}/meta/state  = {j: JSON {pls, prefs, singers}, u}
 // O aparelho continua guardando tudo (funciona sem internet); a nuvem só junta Mac e celular.
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp,
   Timestamp, onSnapshot, setDoc, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const fb = initializeApp({
+const fb = getApps().length ? getApp() : initializeApp({ // 06/12: o banda.js usa o mesmo app (mesmo login)
   apiKey: 'AIzaSyBuAc6ADu1qf5RIIGPdY_oB_jHRGCB5WXs',
   authDomain: 'calisto-15d91.firebaseapp.com',
   projectId: 'calisto-15d91',
@@ -184,11 +185,32 @@ window.calistoSync = { changed() { if (!user) return; clearTimeout(timer); timer
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 addEventListener('online', () => sync());
 
+// ---------- 06/12: entrar com Google (um toque, sem senha nova; os dados continuam na mesma nuvem) ----------
+const gProv = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+const gErr = c => ({ 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/user-cancelled': '',
+  'auth/network-request-failed': 'Sem internet agora.', 'auth/operation-not-allowed': 'O login com Google ainda não foi ligado.',
+  'auth/unauthorized-domain': 'Este endereço ainda não foi liberado para o login com Google.',
+  'auth/credential-already-in-use': 'Essa conta Google já tem outro Calisto. Para usar aquele, saia desta conta e entre com o Google.',
+  'auth/provider-already-linked': 'Esta conta já está ligada a um Google.' }[c] ?? 'Não deu certo (' + c + ').');
+const temGoogle = () => !!(user && user.providerData.some(p => p.providerId === 'google.com'));
+async function google(ligar) {
+  try { // a janela do Google precisa abrir direto do toque: nada de espera antes
+    if (ligar) { await linkWithPopup(user, gProv()); app.toast('Pronto: da próxima vez, é só tocar em Entrar com Google.'); return; }
+    await signInWithPopup(auth, gProv()); app.close();
+  } catch (x) {
+    if (!ligar && /popup-blocked|operation-not-supported/.test(x.code || '')) { try { await signInWithRedirect(auth, gProv()); return; } catch (y) { x = y; } }
+    const m = gErr(x.code); if (m) { if (ligar) app.toast(m); else loginBox(m); }
+  }
+}
+getRedirectResult(auth).catch(e => { console.warn('Calisto Google', e); const m = gErr(e.code); if (m) loginBox(m); }); // volta do Google pelo caminho sem janela
+
 // ---------- telas ----------
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function loginBox(msg) {
   app.modal('Entrar no Calisto', `
     <p style="color:var(--muted);margin:0 0 10px">Com o login, as cifras e playlists ficam iguais no Mac e no celular. Sem login, tudo continua salvo só neste aparelho.</p>
+    <button data-a="g" style="width:100%;min-height:50px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600"><b style="font-size:1.15rem;color:#4285f4">G</b> Entrar com Google</button>
+    <p style="text-align:center;color:var(--muted);margin:0 0 8px;font-size:.85rem">ou com e-mail e senha</p>
     <input id="cEmail" type="email" autocomplete="username" placeholder="E-mail" style="width:100%;margin-bottom:8px">
     <input id="cPass" type="password" autocomplete="current-password" placeholder="Senha (6 caracteres ou mais)" style="width:100%;margin-bottom:10px">
     ${msg ? `<p style="color:var(--danger);margin:0 0 10px">${esc(msg)}</p>` : ''}
@@ -199,6 +221,7 @@ function loginBox(msg) {
     <button data-a="reset" style="margin-top:8px;width:100%;background:none;border:none;color:var(--muted)">Esqueci a senha</button>`,
   async e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'g') return google(false);
     const em = document.getElementById('cEmail').value.trim(), pw = document.getElementById('cPass').value;
     const err = c => ({ 'auth/invalid-credential': 'E-mail ou senha não conferem.', 'auth/wrong-password': 'Senha errada.',
       'auth/user-not-found': 'Não achei conta com esse e-mail. Toque em Criar conta.', 'auth/email-already-in-use': 'Esse e-mail já tem conta. Toque em Entrar.',
@@ -217,13 +240,17 @@ function accountBox() {
   const t = lastOk ? new Date(lastOk).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
   app.modal('Conta', `
     <p style="margin:0 0 4px">${esc(user.email)}</p>
-    <p style="color:var(--muted);margin:0 0 12px">${{ ok: 'Sincronizado', sync: 'Sincronizando…', off: 'Sem internet: salvo no aparelho' }[status] || ''} · última vez às ${t}</p>
-    <button class="big" data-a="now">Sincronizar agora <span>›</span></button>
+    <p style="color:var(--muted);margin:0 0 ${temGoogle() ? 12 : 4}px">${{ ok: 'Sincronizado', sync: 'Sincronizando…', off: 'Sem internet: salvo no aparelho' }[status] || ''} · última vez às ${t}</p>
+    ${temGoogle() ? '' : '<button data-a="g" style="background:none;border:none;color:var(--accent);padding:4px 0 10px;font-weight:600">Ligar ao Google (entrar sem senha) ›</button>'}
     <button class="big" data-a="perfil">Sobre você <span>›</span></button>
+    <button class="big" data-a="now">Sincronizar agora <span>›</span></button>
+    <button class="big" data-a="bkp">Baixar backup <span>›</span></button>
     <button class="big" data-a="out">Sair desta conta <span>›</span></button>
-    <p style="color:var(--muted);margin:10px 0 0;font-size:.85rem">Fica salvo nesta conta: músicas, playlists, tons, capos e letras. Entrou em outro aparelho, volta tudo. Os áudios das composições ficam só no aparelho em que foram gravados: para guardar, abra a gravação › Compartilhar ou salvar o áudio (Arquivos, Google Drive, WhatsApp).</p>`,
+    <p style="color:var(--muted);margin:10px 0 0;font-size:.85rem">Fica salvo nesta conta, na nuvem do Calisto (Firebase, do Google): músicas, playlists, tons, capos e letras. Entrou em outro aparelho, volta tudo. Os áudios das composições ficam só no aparelho em que foram gravados: para guardar, abra a gravação › Compartilhar ou salvar o áudio (Arquivos, Google Drive, WhatsApp).</p>`,
   async e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'g') { app.close(); google(true); }
+    if (a.dataset.a === 'bkp') { app.close(); if (app.backup) app.backup(); }
     if (a.dataset.a === 'now') { app.close(); sync(true); }
     if (a.dataset.a === 'perfil') { app.close(); setTimeout(perfilBox, 300); }
     if (a.dataset.a === 'out') { app.close(); await signOut(auth); app.toast('Saiu. As cifras continuam neste aparelho.'); }
@@ -276,4 +303,4 @@ async function perfilPrimeiraVez() {
   const tenta = (n) => { if (!user) return; if (document.getElementById('modal').hidden && document.getElementById('editor').hidden && (!document.getElementById('coach') || document.getElementById('coach').hidden)) perfilBox(); else if (n < 20) setTimeout(() => tenta(n + 1), 3000); };
   setTimeout(() => tenta(0), 2500);
 }
-onAuthStateChanged(auth, u => { user = u; perfilAtual = null; listen(); if (u) { sync(); perfilPrimeiraVez(); } else show('out'); });
+onAuthStateChanged(auth, u => { user = u && !u.isAnonymous ? u : null; /* 06/12: login invisível (modo banda) nunca vira conta */ perfilAtual = null; listen(); if (user) { sync(); perfilPrimeiraVez(); } else show('out'); });

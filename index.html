@@ -127,12 +127,25 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .chart .sg .l{white-space:pre}
 .chart .c{color:var(--chord);font-weight:800;font-size:var(--chs,1em)} /* 06/12: tamanho do acorde por música */
 .chart .cl{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.15em}
+/* 06/12: modo de ver. Só acordes: some a letra. Só letra: somem os acordes e as tablaturas */
+.chart.vm-ac .ly,.chart.vm-ac .sg .l,.chart.vm-ac .sg .c:empty{display:none}.chart.vm-ac .sg .c{padding-right:1.1em}
+.chart.vm-le .cl,.chart.vm-le .sg .c,.chart.vm-le .tab{display:none}
 .chart .cl .c.fx{color:var(--muted);font-weight:500} /* 05/12: (2x), |, % na linha de acordes: discretos */
 .chart .ly{white-space:pre-wrap}
 .chart .tab{font-family:var(--f-mono);font-size:.8em;white-space:pre;overflow-x:auto}
 .chart .gap{height:.7em}
 .chart .vz{height:1.25em} /* 05/12: 1 linha em branco = espaço da linha de acordes (sem risco) */
 .blkflash{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;background:rgba(18,10,7,.88);border:1px solid var(--accent);color:var(--accent);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(1.4rem,7vw,2.4rem);padding:.5em 1em;border-radius:16px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s ease}.blkflash.out{opacity:0} /* 05/12: nome do bloco por 2 s */
+.head .stbox{position:relative;margin:0 0 .2em}.head .stbox::after{content:'';display:block;clear:both}
+.stbox>summary{list-style:none;cursor:pointer}.stbox>summary::-webkit-details-marker{display:none}.ntog .o{display:none}.stbox[open] .ntog .o{display:inline}.stbox[open] .ntog .c{display:none}
+.ntog{display:block;width:fit-content;margin:0 0 .3em auto;min-height:40px;padding:6px 14px;font-size:14px;border:1px dashed var(--line);background:var(--panel);color:var(--muted);border-radius:10px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.stbox:not([open]) .ntog{border:1px solid var(--accent);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.head .stnota{position:relative;font-size:.72em;border-left:3px solid #7fb8a4;background:rgba(127,184,164,.08);padding:.25em 2em .3em .55em;border-radius:0 10px 10px 0;margin:.1em 0 .45em;white-space:pre-wrap}
+.head .stnota.me{border-left-color:var(--accent);background:rgba(232,180,106,.08)}.head .stnota small{display:block;font-size:.75em;color:var(--muted)}
+.head .ndel{position:absolute;right:.2em;top:.15em;border:0;background:none;color:var(--muted);font-size:1.1em;min-width:34px;min-height:34px;touch-action:none}
+/* 06/12: aparelho do músico (link da banda): só tocar. Sem biblioteca, sem editar a cifra, sem mudar o tom do show */
+body.banda #lib,body.banda #edit,body.banda #tDn,body.banda #tUp,body.banda #mBody [data-a="ed"],body.banda #mBody [data-a="pl"],body.banda #mBody [data-a="rmpl"]{display:none!important}
+body.banda #kLab{pointer-events:none}
 .head .stblk{font-size:.62em;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:.2em}.head .stfala{font-size:.72em;font-style:italic;color:var(--ink);opacity:.85;border-left:2px solid var(--accent);padding:.15em 0 .15em .5em;margin:.1em 0 .45em;white-space:pre-wrap}
 .chart .sep.lb{height:auto;background:none;display:flex;align-items:center;gap:.6em;margin:.8em 0 .3em;font-size:.56em;line-height:1.2;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;opacity:.8}.chart .sep.lb::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(184,154,128,.28),transparent)} /* 05/12: nome da parte, bem pequeno */
 .chart .sep{height:1px;margin:.75em 0 .6em;background:linear-gradient(90deg,rgba(184,154,128,.28),rgba(184,154,128,.08) 70%,transparent);border-radius:1px} /* 21/11: troca de parte = linha fina e apagada, sem nome */
@@ -299,6 +312,7 @@ input.f,textarea.f{background:var(--panel);border:1px solid var(--line);border-r
 #cTtl .cLogo{height:1.25em;width:auto;vertical-align:-.3em;margin-left:.25em;overflow:visible}
 .cdots{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}.cdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.cdots i.on{background:var(--accent)}
 .cnav{display:flex;gap:6px;align-items:center}.cnav .primary{min-height:38px}
+.cidx{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}.cidx button{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:50px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;gap:8px}.cidx button small{display:block;color:var(--muted);font-weight:500;font-size:.8rem}.cidx button::after{content:'›';color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.chole,.ccard{transition:none}.chole::after{animation:none}}
 /* ---- tutorial ---- */
 .tour p{margin:0 0 12px;line-height:1.55}.tour .dots{display:flex;gap:5px;margin:4px 0 14px}.tour .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tour .dots i.on{background:var(--accent)}
@@ -330,6 +344,7 @@ input.f,textarea.f{background:var(--panel);border:1px solid var(--line);border-r
 #tnCents{color:var(--muted);min-height:1.4em;text-align:center}
 .tnstr{display:flex;gap:8px}.tnstr span{min-width:42px;padding:8px 0;text-align:center;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-weight:700}
 .tnstr span.on{border-color:#1ed760;color:#1ed760}
+body:has(#modal:not([hidden])) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))} /* 06/12: com janela aberta, o aviso não cobre os botões */
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:.9rem;z-index:45;max-width:90vw;text-align:center}
 #print{display:none}
 
@@ -446,6 +461,7 @@ html{-webkit-tap-highlight-color:transparent}
       <button id="plAdd">+ Músicas</button>
       <button id="plBlk">+ Bloco/fala</button>
       <button id="plSg">🎤 <span id="plSgL">Artista</span></button>
+      <button id="plInf" hidden>📋 Informações</button>
       <button id="plMore">⋯ Mais</button>
     </div>
   </div>
@@ -469,6 +485,7 @@ html{-webkit-tap-highlight-color:transparent}
     <div class="grp spdg"><button id="sDn" aria-label="Mais devagar">−</button><span class="spdn" id="spd"></span><button id="sUp" aria-label="Mais rápido">+</button><button id="sc" hidden aria-label="Rolagem automática">▶︎</button></div>
     <div class="grp desk"><button id="cDn" aria-label="Capo uma casa abaixo">−</button><span class="spdn" id="cLab" title="Capo">Capo 0</span><button id="cUp" aria-label="Capo uma casa acima">+</button></div><button id="edit" class="desk" aria-label="Editar cifra">✎ Editar</button>
     <button id="cols" class="desk wide" aria-label="Uma ou duas colunas" title="Uma ou duas colunas">⫼</button>
+    <button id="vmBtn" class="desk" aria-label="Modo de ver: cifra completa, só acordes ou só letra" title="Modo de ver">Cifra</button>
     <div class="grp desk"><button id="fDn" aria-label="Diminuir letra">A−</button><button id="fUp" aria-label="Aumentar letra">A+</button></div>
     <button id="more" class="mob" aria-label="Mais opções">⋯</button>
   </div>
@@ -532,32 +549,35 @@ window.calistoReady=new Promise(ok=>window.__calistoOk=ok); /* sync.js e spotify
 (async function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('palco.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('palco.'+k,JSON.stringify(v))}catch(e){toast('Sem espaço para salvar no navegador')}}};
+/* 06/12 (modo banda): link ?banda=CÓDIGO abre o set num espaço próprio do aparelho (outra gaveta no navegador). A biblioteca de quem abriu fica intocada */
+const BANDA=(new URLSearchParams(location.search).get('banda')||'').replace(/[^\w-]/g,'').slice(0,40);window.calistoBandaCod=BANDA;if(BANDA)document.body.classList.add('banda');
+const P_='palco.'+(BANDA?'banda.'+BANDA+'.':'');
+const store={get(k,d){try{const v=localStorage.getItem(P_+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(P_+k,JSON.stringify(v))}catch(e){toast('Sem espaço para salvar no navegador')}}};
 /* 20/11: músicas, playlists e tons ficam no IndexedDB do aparelho (o localStorage tem só ~5 MB e a biblioteca já passava de 2,5 MB).
    Regras: se existir cópia no localStorage, ela é a mais nova (só é escrita quando o IndexedDB falha) e vai para o IndexedDB.
    Depois que a biblioteca mudou para o IndexedDB (marca palco.idb), o app nunca começa com a biblioteca vazia por erro de leitura. */
 const BIG=['songs','playlists','prefs'];
 const KV={db:null,
-  open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('calisto-dados',1)}catch(e){no(e);return}const t=setTimeout(()=>no(new Error('demorou')),4000);
+  open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open(BANDA?'calisto-banda-'+BANDA:'calisto-dados',1)}catch(e){no(e);return}const t=setTimeout(()=>no(new Error('demorou')),4000);
     r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{clearTimeout(t);const d=r.result;d.onclose=()=>{if(KV.db===d)KV.db=null};ok(d)};r.onerror=()=>{clearTimeout(t);no(r.error)}})},
   async ready(){if(!this.db)this.db=await this.open();return this.db},
   async tx(mode,fn){const d=await this.ready();return new Promise((ok,no)=>{const t=d.transaction('kv',mode),o=t.objectStore('kv'),res={};fn(o,res);t.oncomplete=()=>ok(res);t.onerror=t.onabort=()=>no(t.error)})},
   getAll(keys){return this.tx('readonly',(o,res)=>keys.forEach(k=>{const q=o.get(k);q.onsuccess=()=>{res[k]=q.result}}))},
   putAll(obj){return this.tx('readwrite',o=>{for(const k in obj)o.put(obj[k],k)})}};
-const hasLS=k=>{try{return localStorage.getItem('palco.'+k)!=null}catch(e){return false}};
+const hasLS=k=>{try{return localStorage.getItem(P_+k)!=null}catch(e){return false}};
 const MEM={};let useIDB=false;
 {const marked=hasLS('idb');let err=null;
   for(let i=0;i<(marked?3:1)&&!useIDB;i++){try{const got=await KV.getAll(BIG);const mig={};
     for(const k of BIG){if(hasLS(k)){mig[k]=MEM[k]=store.get(k,undefined)}else if(got[k]!==undefined)MEM[k]=got[k]}
     if(Object.keys(mig).length){await KV.putAll(mig);const chk=await KV.getAll(Object.keys(mig));
-      if(Object.keys(mig).every(k=>JSON.stringify(chk[k])===JSON.stringify(mig[k]))){try{localStorage.setItem('palco.idb','1');Object.keys(mig).forEach(k=>localStorage.removeItem('palco.'+k))}catch(e){}}}
-    else if(!marked&&Object.keys(got).some(k=>got[k]!==undefined)){try{localStorage.setItem('palco.idb','1')}catch(e){}}
+      if(Object.keys(mig).every(k=>JSON.stringify(chk[k])===JSON.stringify(mig[k]))){try{localStorage.setItem(P_+'idb','1');Object.keys(mig).forEach(k=>localStorage.removeItem(P_+k))}catch(e){}}}
+    else if(!marked&&Object.keys(got).some(k=>got[k]!==undefined)){try{localStorage.setItem(P_+'idb','1')}catch(e){}}
     useIDB=true}catch(e){err=e;KV.db=null;console.warn('Calisto: IndexedDB',e)}}
   if(!useIDB&&marked){document.body.innerHTML='<div style="padding:40px 24px;font:17px/1.5 -apple-system,system-ui,sans-serif;color:#f6e7cb;background:#120a07;min-height:100vh"><b style="font-size:20px">Não consegui abrir a sua biblioteca agora.</b><p>Ela continua guardada no aparelho. Feche o Calisto por completo e abra de novo.</p><button onclick="location.reload()" style="font:inherit;padding:12px 20px;border-radius:12px;border:0;background:#e8b46a;color:#1a0f0a;font-weight:700">Tentar de novo</button></div>';console.warn('Calisto: biblioteca no IndexedDB não abriu',err);return}}
 const bigGet=(k,d)=>useIDB?(MEM[k]!==undefined?MEM[k]:d):store.get(k,d);
 let bigSeq=0;
 function bigSet(o){if(!useIDB){for(const k in o)store.set(k,o[k]);return}const n=++bigSeq;
-  const ok=()=>{try{localStorage.setItem('palco.idb','1');for(const k in o)localStorage.removeItem('palco.'+k)}catch(e){}};
+  const ok=()=>{try{localStorage.setItem(P_+'idb','1');for(const k in o)localStorage.removeItem(P_+k)}catch(e){}};
   KV.putAll(o).then(ok).catch(e=>{console.warn('Calisto: gravar no IndexedDB',e);KV.db=null;if(n!==bigSeq)return; /* já tem gravação mais nova a caminho */
     KV.putAll(o).then(ok).catch(()=>{if(n===bigSeq)for(const k in o)store.set(k,o[k])})})} /* se falhar de novo, guarda no localStorage (vale mais na próxima abertura) */
 let songs=bigGet('songs',[]);
@@ -567,6 +587,7 @@ if(!pls){pls=[];const old=store.get('setlist',[]);if(old.length)pls.push({id:uid
 let prefs=bigGet('prefs',{});           // {[id]:{tr (meu tom), v:{[cantora]:tr}, speed}}
 pls.forEach(p=>{if(/^📦\s*/.test(p.name)){p.name=p.name.replace(/^📦\s*/,'');p.arch=true}}); // vindas do backup com 📦 viram arquivadas
 let ui=store.get('ui',{font:22,speed:4});if(!ui.singers)ui.singers=[];
+if(BANDA)Object.assign(ui,{ab1:1,tour1:1,tour2:1,tour3:1,ex1:1,tip1:1,seed1:1}); /* 06/12: link da banda abre direto no set */
 if(!ui.mig2){songs.forEach(s=>{if(s.fin&&!(s.sp&&s.sp.uri)&&s.dur)delete s.dur});ui.mig2=1;bigSet({songs});store.set('ui',ui)}
 if(!ui.seed1){ui.seed1=1;store.set('ui',ui)} // versão pública: artistas são cadastradas no próprio aparelho
 const first=n=>String(n||'').split(/\s+/)[0];
@@ -711,13 +732,34 @@ function setPlayed(id,on){const ids=playedIds();const i=ids.indexOf(id);if(on&&i
 function uid(){return Math.random().toString(36).slice(2,10)}
 let saveT=0;const saveNow=()=>{clearTimeout(saveT);saveT=0;bigSet({songs,playlists:pls,prefs});store.set('ui',ui)};
 function save(){try{if(view==='pl'&&plSnapId){const p=plOf(plSnapId);if(p&&!p.arch&&pls[0]!==p&&JSON.stringify(p)!==plSnap){pls.splice(pls.indexOf(p),1);pls.unshift(p)}}}catch(e){} /* 05/12: playlist mexida já sobe para o topo (antes só subia ao sair dela pelo ←) */
-  clearTimeout(saveT);saveT=setTimeout(saveNow,300);if(window.calistoSync)calistoSync.changed()} /* 19/11: gravar ~2 MB a cada toque travava o celular; agora junta os toques e grava logo depois */
+  clearTimeout(saveT);saveT=setTimeout(saveNow,300);if(window.calistoSync)calistoSync.changed();if(window.calistoBanda)calistoBanda.changed()} /* 19/11: gravar ~2 MB a cada toque travava o celular; agora junta os toques e grava logo depois */
 const flushSave=()=>{if(saveT)saveNow()};addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 // ponte para a sincronização (sync.js, só na versão oficial): ler o estado e aplicar o que veio da nuvem sem disparar save()
 window.calistoApp={state:()=>({songs,pls,prefs,ui}),
   apply(o){if(o.songs){const old=new Map(songs.map(s=>[s.id,s]));songs=o.songs.map(n=>{const x=old.get(n.id);if(!x||x===n)return x||n;for(const k in x)delete x[k];return Object.assign(x,n)});songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'))}if(o.pls)pls=o.pls;if(o.prefs)prefs=o.prefs;if(o.songs||o.pls||o.prefs)bigSet({songs,playlists:pls,prefs});
     if(o.singers){ui.singers=o.singers;store.set('ui',ui)}if(curPl&&!plOf(curPl)){curPl=null;if(view==='pl')view='pls'}drawList()},
-  modal:(...a)=>modal(...a),close:()=>closeModal(),toast:(m,u)=>toast(m,u),snap:(l,a)=>snap(l,a),save:()=>save(),redraw:()=>drawList(),fmt:s=>fmtTotal(s)};
+  modal:(...a)=>modal(...a),close:()=>closeModal(),toast:(m,u)=>toast(m,u),snap:(l,a)=>snap(l,a),save:()=>save(),redraw:()=>drawList(),fmt:s=>fmtTotal(s),backup:()=>backupFile(),
+  pl:{tr:(p,id)=>plTr(p,id),capo:(p,s)=>plCapo(p,s),cuts:p=>cutsOf(p)},
+  tocar:(ids,i,plid)=>open(ids,i,'',plid),key:(k,n)=>trKey(k,n),avisos:()=>refreshAv(),
+  reshow:()=>{if(!$('stage').hidden&&cur){const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}}}; /* 06/12: banda.js monta o set com o mesmo tom, capo e blocos da playlist */
+/* 06/12: baixar backup (toda a biblioteca num arquivo, sem os áudios) e voltar com ele por Importar arquivos, sem apagar nada do que já existe */
+async function backupFile(){const d=new Date(),dt=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const file=new File([JSON.stringify({calisto:'backup',v:1,data:d.toISOString(),songs,pls,prefs,singers:ui.singers||[]})],`Calisto-backup-${dt}.json`,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Backup do Calisto'});return}catch(e){if(e&&e.name==='AbortError')return}} /* celular: Salvar em Arquivos, Drive, WhatsApp */
+  const url=URL.createObjectURL(file),l=document.createElement('a');l.href=url;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  toast(`Backup baixado: ${songs.length} música${songs.length===1?'':'s'} e ${pls.length} playlist${pls.length===1?'':'s'}`)}
+function restoreBackup(o){const have=new Set(songs.map(s=>s.id)),ta=new Map(songs.map(s=>[(s.title+'|'+(s.artist||'')).toLowerCase(),s.id])),map={};let add=0,same=0,pa=0;
+  for(const x of o.songs||[]){if(!x||!x.id||!x.title)continue;
+    if(have.has(x.id)){map[x.id]=x.id;same++;continue}
+    const t=ta.get((x.title+'|'+(x.artist||'')).toLowerCase());if(t){map[x.id]=t;same++;continue}
+    songs.push(x);have.add(x.id);map[x.id]=x.id;add++;const pf=(o.prefs||{})[x.id];if(pf&&!prefs[x.id])prefs[x.id]=pf}
+  const pid=new Set(pls.map(p=>p.id)),pn=new Set(pls.map(p=>p.name.trim().toLowerCase()));
+  for(const q of o.pls||[]){if(!q||!q.name||pid.has(q.id)||pn.has(q.name.trim().toLowerCase()))continue;
+    const items=(q.items||[]).map(i=>map[i]).filter(Boolean),tr={};for(const k in q.tr||{})if(map[k])tr[map[k]]=q.tr[k];
+    pls.push(Object.assign({},q,{items,tr}));pa++}
+  for(const a of o.singers||[])if(!ui.singers.includes(a))ui.singers.push(a);store.set('ui',ui);
+  songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));save();drawList();
+  toast(`${o.rotulo?o.rotulo+':':'Backup:'} ${add} música${add===1?'':'s'} nova${add===1?'':'s'}${same?`, ${same} já existia${same===1?'':'m'}`:''} · ${pa} playlist${pa===1?'':'s'}`)}
 // biblioteca convertida do backup do OnSong: músicas + playlists (com o tom de cada set). Não sobrescreve o que já existe.
 function importLib(o){const map={};let add=0,same=0,pa=0;
   for(const x of o.songs||[]){const ex=songs.find(s=>s.title.toLowerCase()===x.title.toLowerCase()&&s.artist.toLowerCase()===(x.artist||'').toLowerCase());
@@ -739,7 +781,7 @@ function importLib(o){const map={};let add=0,same=0,pa=0;
 async function importFiles(files){
   let add=0,upd=0;
   let skip=0;
-  for(const f of files){if(/\.json$/i.test(f.name)&&f.size<30e6){try{const o=JSON.parse(await f.text());if(o&&o.calisto){importLib(o);continue}}catch(e){}skip++;continue} // biblioteca inteira
+  for(const f of files){if(/\.json$/i.test(f.name)&&f.size<30e6){try{const o=JSON.parse(await f.text());if(o&&o.calisto){o.calisto==='backup'?restoreBackup(o):importLib(o);continue}}catch(e){}skip++;continue} // biblioteca inteira
     if(/^(image|video|audio)\//.test(f.type)||f.size>1e6||/\.(pdf|zip|docx?|pages|mp3|m4a|wav)$/i.test(f.name)){skip++;continue} // não é cifra
     const raw=await f.text();const p=parse(raw,f.name);
     const ex=songs.find(s=>s.title.toLowerCase()===p.title.toLowerCase()&&s.artist.toLowerCase()===p.artist.toLowerCase());
@@ -824,13 +866,13 @@ function drawList(){
     $('list').innerHTML=withL.length?withL.map(p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${p.spotify.n||0} de ${p.items.length} no Spotify${p.spotify.miss&&p.spotify.miss.length?` · faltou ${p.spotify.miss.length}`:''}</div></div><a class="mini sp" href="${h(p.spotify.url)}" target="_blank" rel="noopener">Abrir</a><button class="mini" data-spshare="${p.id}">Link</button><button class="swdel" data-del="spl:${p.id}">Apagar do Spotify</button></li>`).join('')
       :'<li class="empty"><div class="vazio"><img src="img/lua-240.png" alt="A lua Calisto" class="luav"><b>Nenhuma playlist no Spotify ainda</b><span>Abra uma playlist, toque em <b>⋯ Mais</b> e depois em <b>Criar no Spotify</b>.</span></div></li>';
   }else if(view==='pls'){
-    {const SEC=[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],['arq','📦 Arquivadas']],secOf=p=>p.arch?'arq':p.sec==='b'?'b':'a',cs=ui.plSec||'a';
+    {const temBd=!!window.calistoBanda||pls.some(p=>p.banda);const SEC=[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],...(temBd?[['bd','🎸 Banda']]:[]),['arq','📦 Arquivadas']],secOf=p=>p.arch?'arq':p.banda?'bd':p.sec==='b'?'b':'a',cs=(ui.plSec==='bd'&&!temBd)?'a':ui.plSec||'a';
       $('plSecs').innerHTML=SEC.map(([k,nm])=>`<button class="${k===cs?'on':''}${k==='arq'?' arq':''}" data-sec="${k}" role="tab" aria-label="${h(k==='arq'?'Arquivadas':nm)}" title="${h(k==='arq'?'Arquivadas':nm)}">${k==='arq'?'📦':h(nm)}<small>${pls.filter(p=>secOf(p)===k).length}</small></button>`).join('');
-      const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const vis=pls.filter(p=>plMatch(p)&&(qq||secOf(p)===cs));$('list').innerHTML=pls.length?(vis.length?vis.map(plRow).join(''):`<li class="empty">${cs==='arq'?'Nenhuma playlist arquivada.':'Pasta vazia. Para trazer uma playlist: abra ela › <b>⋯ Mais</b> › <b>Mover para</b>.'}</li>`)
+      const plRow=p=>`<li><div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}${p.singer?' · 🎤 '+h(p.singer):''}</div></div><span></span><button class="mini" data-plplay="${p.id}" aria-label="Tocar ${h(p.name)}">▶</button><button class="swdel" data-del="pl:${p.id}">Apagar</button></li>`;const vis=pls.filter(p=>plMatch(p)&&(qq||secOf(p)===cs));$('list').innerHTML=pls.length?(vis.length?vis.map(plRow).join(''):`<li class="empty">${cs==='arq'?'Nenhuma playlist arquivada.':cs==='bd'?'Nenhum set de banda ainda. Abra uma playlist › <b>⋯ Mais</b> › <b>🎸 Modo banda</b> e mande o link para a banda.':'Pasta vazia. Para trazer uma playlist: abra ela › <b>⋯ Mais</b> › <b>Mover para</b>.'}</li>`)
       :'<li class="empty">Nenhuma playlist ainda. Toque em <b>+ Nova playlist</b>, dê um nome (por exemplo, "Casamento 20/11") e escolha as músicas no catálogo.</li>';}
   }else{
     const p=plOf(curPl);if(!p){view='pls';return drawList()}
-    $('plName').textContent=p.name;$('plSgL').textContent=p.singer||'Artista';$('plSg').classList.toggle('on',!!p.singer);
+    $('plName').textContent=p.name;$('plSgL').textContent=p.singer||'Artista';$('plSg').classList.toggle('on',!!p.singer);$('plInf').hidden=!(p.banda&&window.calistoBanda); /* 06/12: Informações do show na barra */
     const td=totalDur(p.items);const np=p.items.filter(isPlayed).length;
     $('plMeta').innerHTML=p.items.length?`<span>${nMus(p.items.length)} · ≈ ${fmtTotal(td.sum)}${td.miss?` <span title="Músicas sem duração entram pela média">(${td.miss} sem duração)</span>`:''}</span>${np?`<span>· ${np} tocada${np>1?'s':''} hoje</span>`:''}`:'';
     const C=cutsOf(p),blk=(c,k)=>{if(c.f)return `<li class="blk fala" data-blk="${k}"><button class="hd" aria-label="Arrastar a fala">⠿</button><div class="open" data-blkren="${k}"><div class="t">💬 ${h(c.n)}</div></div><button class="mini" data-blkmenu="${k}" aria-label="Opções da fala">⋯</button><button class="swdel" data-del="blk:${k}">Apagar fala</button></li>`;const nb=C.slice(k+1).find(x=>!x.f),nx=nb?nb.i:p.items.length,ids=p.items.slice(c.i,nx).filter(id=>by[id]);return `<li class="blk" data-blk="${k}"><button class="hd" aria-label="Arrastar o bloco">⠿</button><div class="open" data-blkplay="${k}"><div class="t">▶ ${h(c.n)}</div><div class="a">${ids.length?nMus(ids.length)+' · ≈ '+fmtTotal(totalDur(ids).sum):'vazio: arraste músicas para cá'}</div></div><button class="mini" data-blkmenu="${k}" aria-label="Opções do bloco">⋯</button><button class="swdel" data-del="blk:${k}">Apagar bloco</button></li>`},cut=i=>C.map((c,k)=>c.i===i?blk(c,k):'').join('');
@@ -989,10 +1031,12 @@ function novoBloco(p){snap('novo bloco');const C=cutsOf(p);if(!C.some(c=>!c.f)&&
   setTimeout(()=>{const L=$('list');L.scrollTop=L.scrollHeight},30);toast(`"${n}" entrou no fim. Arraste pela ⠿ até onde ele começa; toque no nome para renomear`)}
 $('plSg').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
   pickSinger(`Tom de "${p.name}"`,p.singer||'',sg=>{p.singer=sg||undefined;save();drawList();toast(sg?`Ao tocar esta playlist, cada música abre no tom de ${sg}`:'Playlist no seu tom')},null,'Meu tom')});
+$('plInf').addEventListener('click',()=>{const p=plOf(curPl);if(p&&window.calistoBanda)calistoBanda.painel(p,'info')});
 $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
-  modal(p.name,`<button class="big" data-a="txt">Compartilhar o set em texto <span>›</span></button>${inFrame?'':'<button class="big" data-a="pdf">Gerar PDF do set <span>›</span></button>'}<button class="big" data-a="dup">Duplicar playlist <span>›</span></button>${window.calistoSpotify?`<button class="big" data-a="spot" style="color:#1ed760">${p.spotify?'Atualizar no Spotify':'Criar no Spotify'} <span>›</span></button>`+(p.spotify?'<button class="big" data-a="spcheck">Conferir músicas no Spotify <span>›</span></button><button class="big" data-a="spdel" style="color:var(--danger)">Apagar do Spotify <span>›</span></button>':''):''}<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">Mover para</div><div class="row">${[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],['arq','📦 Arquivadas']].map(([k,nm])=>`<button class="${(p.arch?'arq':p.sec==='b'?'b':'a')===k?'on':''}" data-a="mv:${k}" style="flex:1">${h(nm)}</button>`).join('')}</div><button class="big" data-a="del" style="color:var(--danger)">Apagar playlist <span>›</span></button>`,
+  modal(p.name,`${window.calistoBanda?`<button class="big" data-a="banda"><span>🎸 Modo banda${p.banda?` <small style="color:var(--muted)">· ${p.banda.parado?'parado':'link no ar'}</small>`:''}</span><span>›</span></button>`:''}<button class="big" data-a="txt">Compartilhar o set em texto <span>›</span></button>${inFrame?'':'<button class="big" data-a="pdf">Gerar PDF do set <span>›</span></button>'}<button class="big" data-a="dup">Duplicar playlist <span>›</span></button>${window.calistoSpotify?`<button class="big" data-a="spot" style="color:#1ed760">${p.spotify?'Atualizar no Spotify':'Criar no Spotify'} <span>›</span></button>`+(p.spotify?'<button class="big" data-a="spcheck">Conferir músicas no Spotify <span>›</span></button><button class="big" data-a="spdel" style="color:var(--danger)">Apagar do Spotify <span>›</span></button>':''):''}${p.banda?'<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">🎸 Playlist no modo banda</div>':`<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">Mover para</div><div class="row">${[['a',(ui.secNm&&ui.secNm.a)||'Shows'],['b',(ui.secNm&&ui.secNm.b)||'Repertórios'],['arq','📦 Arquivadas']].map(([k,nm])=>`<button class="${(p.arch?'arq':p.sec==='b'?'b':'a')===k?'on':''}" data-a="mv:${k}" style="flex:1">${h(nm)}</button>`).join('')}</div>`}<button class="big" data-a="del" style="color:var(--danger)">Apagar playlist <span>›</span></button>`,
     e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
-      if(k==='txt'){closeModal();shareText(p)}
+      if(k==='banda'){closeModal();setTimeout(()=>window.calistoBanda.painel(p),250)}
+      else if(k==='txt'){closeModal();shareText(p)}
       else if(k==='pdf'){closeModal();printSet(p)}
       else if(k==='spot'){closeModal();window.calistoSpotify.create(p)}
       else if(k==='spcheck'){closeModal();window.calistoSpotify.conferir(p)}
@@ -1005,7 +1049,7 @@ $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
 /* ---------- exportar o set ---------- */
 function setLines(p){const by=Object.fromEntries(songs.map(s=>[s.id,s]));const C=cutsOf(p);let n=0;const out=[];p.items.forEach((id,oi)=>{C.forEach(c=>{if(c.i===oi)out.push(c.f?{fala:c.n}:{blk:c.n})});const s=by[id];if(!s)return;const k=trKey(s.key,plTr(p,id));out.push({n:++n,t:s.title,a:s.artist,k,capo:plCapo(p,s),d:s.dur})});return out}
 function setText(p){const L=setLines(p);const td=totalDur(p.items);
-  return `${p.name}${p.singer?' · '+p.singer:''}\n${nMus(L.filter(x=>x.n).length)} · ≈ ${fmtTotal(td.sum)}\n\n`+L.map(x=>x.fala?`   💬 ${x.fala}`:x.blk?`${x===L[0]?'':'\n'}— ${x.blk} —`:`${x.n}. ${x.t}${x.a?' – '+x.a:''} (${x.k||'—'}${x.capo?', capo '+x.capo:''})`).join('\n')}
+  return `${p.name}${p.singer?' · '+p.singer:''}\n${nMus(L.filter(x=>x.n).length)} · ≈ ${fmtTotal(td.sum)}\n\n`+L.filter(x=>!x.fala).map((x,i)=>x.blk?`${i?'\n':''}— ${x.blk} —`:`${x.n}. ${x.t}${x.a?' – '+x.a:''} (${x.k||'—'}${x.capo?', capo '+x.capo:''})`).join('\n')}
 async function shareText(p){const txt=setText(p);
   try{if(navigator.share){await navigator.share({title:p.name,text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);toast('Set copiado. É só colar no WhatsApp')}catch(e){modal('Set em texto',`<textarea class="f" style="min-height:50vh;font-family:var(--f-mono)" readonly>${h(txt)}</textarea>`,null,null,'Fechar')}}
@@ -1073,6 +1117,9 @@ function open(ids,i,sg,plid){queue=ids.filter(id=>songs.some(s=>s.id===id));if(!
 const speedOf=id=>(prefs[id]&&prefs[id].speed)||ui.speed;
 /* 06/12: tamanho por música. prefs[id].fl = letra (+/− px sobre o tamanho geral), prefs[id].fc = acordes (+/− px sobre a letra). O título não muda */
 const fsOf=id=>{const p=prefs[id]||{},L=Math.max(12,Math.min(64,ui.font+(p.fl||0)));return {L,C:Math.max(10,Math.min(72,L+(p.fc||0))),p}};
+const VM={'':'Cifra completa',ac:'Só acordes',le:'Só letra'},vmOf=id=>(prefs[id]&&VM[prefs[id].vm]!=null&&prefs[id].vm)||'';
+function applyVm(){const c=$('chart');if(!c||!cur)return;const v=vmOf(cur.id);c.classList.toggle('vm-ac',v==='ac');c.classList.toggle('vm-le',v==='le');const b=$('vmBtn');if(b){b.textContent={'':'Cifra',ac:'Acordes',le:'Letra'}[v];b.classList.toggle('on',!!v)}}
+function setVm(v){const p=prefs[cur.id]=prefs[cur.id]||{};if(v)p.vm=v;else delete p.vm;save();applyVm()}
 function applyFs(){const c=$('chart');if(!c||!cur)return;const {L,C}=fsOf(cur.id);c.style.fontSize=L+'px';c.style.setProperty('--chs',C+'px')}
 function moveFs(k,d){const p=prefs[cur.id]=prefs[cur.id]||{};if(k==='fl'){const L=fsOf(cur.id).L;const n=Math.max(12,Math.min(64,L+d));p.fl=n-ui.font}else p.fc=(p.fc||0)+d;
   if(!p.fl)delete p.fl;if(!p.fc)delete p.fc;save();applyFs()}
@@ -1083,22 +1130,29 @@ function show(){
   $('ttl').textContent=(isPlayed(cur.id)?'✓ ':'')+cur.title;$('pos').textContent=queue.length>1?`${qi+1}/${queue.length}`:'';
   const k=trKey(cur.key,tr)||'—';
   const mine=!!(prefs[cur.id]&&prefs[cur.id].tr!=null); // sem tom seu salvo, a música aparece no original
-  $('kLab').innerHTML=`${h(k)}<small>${h(origView?'original':singer?first(singer):plMode&&ptr!=null?'playlist':mine?'meu tom':'original')}</small>`;$('spd').textContent=speedOf(cur.id);$('cLab').textContent='Capo '+stCapo();
+  $('kLab').innerHTML=`${h(k)}<small>${h(origView?'original':singer?first(singer):plMode&&ptr!=null?'playlist':mine?(BANDA?'tom do show':'meu tom'):'original')}</small>`;$('spd').textContent=speedOf(cur.id);$('cLab').textContent='Capo '+stCapo();
   $('sheet').style.fontSize=ui.font+'px';
-  const quem=origView?(tr?`Original ${cur.key}, ajustado agora para ${k} (não fica salvo)`:`Tom original: ${k}`):singer?(hasSg(cur.id,singer)?`Tom de ${singer}: ${k}`:`${first(singer)} sem tom salvo · ${k}`):plMode&&ptr!=null?`Tom da playlist: ${k}`:mine?`Meu tom: ${k}`:`Tom original: ${k}`;
+  const quem=origView?(tr?`Original ${cur.key}, ajustado agora para ${k} (não fica salvo)`:`Tom original: ${k}`):singer?(hasSg(cur.id,singer)?`Tom de ${singer}: ${k}`:`${first(singer)} sem tom salvo · ${k}`):plMode&&ptr!=null?`Tom da playlist: ${k}`:mine?(BANDA?`Tom do show: ${k}`:`Meu tom: ${k}`):`Tom original: ${k}`;
   const cp=stCapo(),sh=tr-cp+(cur.capo||0); /* 05/12: a cifra está escrita nas formas do original (tom original − capo do original) */ /* capotraste: o tom é o que soa; a cifra mostra as formas (tom − capo) */
   const meta=[cur.key?quem+(!origView&&trKey(cur.key,tr)!==cur.key?` · original ${cur.key}`:''):'',cur.dur?mmss(cur.dur):''].filter(Boolean).join(' · ');
   const capoTxt=cp?`Capo ${cp}${singer&&!origView&&hasCapoSg(cur.id,singer)?` de ${first(singer)}`:''}${cur.key?` · formas de ${trKey(cur.key,tr-cp)}`:''}`:'';
   const pq=curPlay&&plOf(curPlay),pi=pq?pq.items.indexOf(cur.id):-1,antes=pi>=0?cutsOf(pq).filter(c=>c.i===pi):[];
   {const bk=antes.filter(c=>!c.f).pop();if(bk&&shownId!==cur.id+'|'+qi){const fl=$('blkFlash');clearTimeout(fl._t1);clearTimeout(fl._t2);fl.textContent=bk.n;fl.classList.remove('out');fl.hidden=false;fl._t1=setTimeout(()=>fl.classList.add('out'),1600);fl._t2=setTimeout(()=>{fl.hidden=true},2000)}shownId=cur.id+'|'+qi}
-  const avisos=antes.map(c=>c.f?`<div class="stfala">💬 ${h(c.n)}</div>`:`<div class="stblk">${h(c.n)}</div>`).join(''); /* 05/12: bloco e fala que vêm antes desta música */
-  $('sheet').innerHTML=`<div class="head">${avisos}<h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}${cur.afin?`<div class="capo">Afinação ${['','½ tom','1 tom','1 tom e ½'][cur.afin]||cur.afin+' semitons'} abaixo${cur.key?` · soa em ${trKey(cur.key,tr-cur.afin)}`:''}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;applyFs();{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
+  stAntes=antes; /* 05/12: bloco e fala que vêm antes desta música · 06/12: e as anotações (minhas e da banda), numa caixa que esconde */
+  $('sheet').innerHTML=`<div class="head"><div id="stAv">${avisosHtml()}</div><h2>${h(cur.title)}</h2><div class="art">${h(cur.artist)}</div><div class="meta${singer&&!origView&&!hasSg(cur.id,singer)?' fraco':''}">${h(meta)}</div>${capoTxt?`<div class="capo">${h(capoTxt)}</div>`:''}${cur.afin?`<div class="capo">Afinação ${['','½ tom','1 tom','1 tom e ½'][cur.afin]||cur.afin+' semitons'} abaixo${cur.key?` · soa em ${trKey(cur.key,tr-cur.afin)}`:''}</div>`:''}</div><div class="chart" id="chart">${safeRender(cur,sh)}</div>`;applyFs();applyVm();{if($('chart').children.length){$('chart').insertAdjacentHTML('beforeend','<div class="fimln"><svg class="fimc" width="9" height="14" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg></div>')}}
   toggleChrome(false);padTop();
   $('sheet').scrollTop=0;$('prev').disabled=qi===0;$('next').disabled=qi>=queue.length-1;
   const nmOf=i=>{const s=songs.find(x=>x.id===queue[i]);return s?s.title:''};
   $('prevNm').textContent=qi>0?nmOf(qi-1):'';$('nextNm').textContent=qi<queue.length-1?nmOf(qi+1):'';
   clearTimeout(plTimer);const id=cur.id;plTimer=setTimeout(()=>{setPlayed(id,true);if(cur&&cur.id===id)$('ttl').textContent='✓ '+cur.title},15000); // aberta por 15 s = tocada
 }
+let stAntes=[];
+function avisosHtml(){if(!cur)return'';const bn=(window.calistoBanda&&calistoBanda.notas)?calistoBanda.notas(cur.id,curPlay):[];
+  const blks=stAntes.filter(c=>!c.f).map(c=>`<div class="stblk">${h(c.n)}</div>`).join('');
+  const nts=stAntes.filter(c=>c.f).map(c=>`<div class="stfala">💬 ${h(c.n)}</div>`).join('')+bn.map(n=>`<div class="stnota${n.meu?' me':''}"><small>${h(n.quem)}</small><span>${h(n.txt)}</span>${n.del?`<button class="ndel" data-ndel="${h(n.id)}" aria-label="Apagar anotação">×</button>`:''}</div>`).join('');
+  if(!nts)return blks;
+  return `${blks}<details class="stbox"${ui.hideN?'':' open'}><summary class="ntog" data-ntog><span class="c">💬 mostrar ▾</span><span class="o">esconder ▴</span></summary><div class="stin">${nts}</div></details>`}
+const refreshAv=()=>{const e=$('stAv');if(e&&cur&&!$('stage').hidden)e.innerHTML=avisosHtml()};
 function safeRender(song,t){try{return render(song,t)}catch(e){console.warn('Calisto: cifra com formato estranho',e);return `<pre style="white-space:pre-wrap;font:inherit">${h(song.text||'')}</pre>`}}
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('stage').hidden)padTop()},150)});
 function setTr(n){tr=((n%12)+12)%12;if(tr>6)tr-=12;const p=prefs[cur.id]=prefs[cur.id]||{};
@@ -1114,6 +1168,7 @@ $('kLab').addEventListener('click',()=>{stopScroll();
       const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y;
       toast((sg==='__orig'?`Tom original: ${cur.key||'—'}`:sg==='__pl'?'Tom da playlist':sg?(hasSg(cur.id,sg)?`Tom de ${sg}`:`${sg} ainda não tem tom nesta música: ajuste no ♭ ♯ que fica salvo`):'Meu tom')+(stCapo()?` · capo ${stCapo()}`:''))},
     sg=>sg==='__orig'?(cur.key||'—'):sg==='__pl'?(()=>{const pl=plOf(curPlay);return pl&&pl.tr&&pl.tr[cur.id]!=null?trKey(cur.key,pl.tr[cur.id]):'—'})():!sg?(prefs[cur.id]&&prefs[cur.id].tr!=null?trKey(cur.key,prefs[cur.id].tr)||'—':'—'):hasSg(cur.id,sg)?trKey(cur.key,getTr(cur.id,sg))||'—':'—',null,true,null)});
+$('vmBtn').addEventListener('click',()=>{const o=['','ac','le'],v=o[(o.indexOf(vmOf(cur.id))+1)%3];setVm(v);toast(VM[v])});
 $('fUp').addEventListener('click',()=>moveFs('fl',2)); /* 06/12: A−/A+ mudam só a letra e os acordes desta música; o título fica igual */
 $('fDn').addEventListener('click',()=>moveFs('fl',-2));
 $('back').addEventListener('click',()=>{shownId='';$('blkFlash').hidden=true;stopScroll();clearTimeout(plTimer);$('stage').hidden=true;$('lib').hidden=false;releaseWake();drawList()});
@@ -1144,7 +1199,7 @@ let pt=null;
 $('sheet').addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest('#chart [data-at]');
   pt={x:e.clientX,y:e.clientY,t:Date.now(),lp:false,el};
   const nt=e.target.closest('#chart .note');if(nt){pt.note=nt;pt.dx0=+nt.dataset.dx||0;pt.dy0=+nt.dataset.dy||0;pt.fs=parseFloat(getComputedStyle(nt).fontSize)||12;try{nt.setPointerCapture(e.pointerId)}catch(_){}}
-  pt.timer=setTimeout(()=>{if(!pt||!pt.el)return;pt.lp=true;pt.el.classList.add('pressed');if(navigator.vibrate)navigator.vibrate(15);
+  pt.timer=setTimeout(()=>{if(!pt||!pt.el||BANDA)return;pt.lp=true;pt.el.classList.add('pressed');if(navigator.vibrate)navigator.vibrate(15);
     const el2=pt.el;setTimeout(()=>el2.classList.remove('pressed'),250);lineMenu(el2)},550)});
 $('sheet').addEventListener('pointermove',e=>{if(!pt)return;const d=Math.hypot(e.clientX-pt.x,e.clientY-pt.y);
   if(pt.note&&!pt.lp&&(pt.dragging||d>6)){ // arrastando o lembrete para onde quiser
@@ -1161,7 +1216,11 @@ $('sheet').addEventListener('pointerup',e=>{if(!pt)return;clearTimeout(pt.timer)
   startScroll()});
 let lastPause=0; // pausou: mostra as barras com as setas // faixa de cima (22% da tela): mostra ou esconde os botões
 $('sheet').addEventListener('pointercancel',()=>{if(pt){clearTimeout(pt.timer);pt=null}});
-$('sheet').addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('#chart [data-at]');if(el&&!(pt&&pt.lp)){if(pt){clearTimeout(pt.timer);pt=null}lineMenu(el)}}); // no Mac: botão direito abre o mesmo menu
+/* 06/12: esconder/mostrar anotações reage no 1º contato do dedo (sem esperar soltar) e não vaza para a cifra: não pausa nem liga a rolagem */
+$('sheet').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('stbox')){ui.hideN=!e.target.open;store.set('ui',ui)}},true);
+$('sheet').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-ntog],[data-ndel]');if(!t)return;e.stopPropagation();pt=null;if(t.dataset.ntog!=null)return;e.preventDefault();
+  if(t.dataset.ndel!=null){if(window.calistoBanda)calistoBanda.apagarNota(t.dataset.ndel)}},true);
+$('sheet').addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('#chart [data-at]');if(el&&!BANDA&&!(pt&&pt.lp)){if(pt){clearTimeout(pt.timer);pt=null}lineMenu(el)}}); // no Mac: botão direito abre o mesmo menu
 function commit(L){if(cur.orig==null)cur.orig=cur.text;cur.text=L.join('\n');if(cur.text===cur.orig)delete cur.orig;save();const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}
 function lineMenu(el){stopScroll();const at=+el.dataset.at;const li=el.dataset.li!=null?+el.dataset.li:null;const ni=el.dataset.note!=null?+el.dataset.note:null;
   if(ni!=null){const L=cur.text.split('\n');const np=noteParts(L[ni]);const txt=np.t;
@@ -1203,9 +1262,11 @@ $('cUp').addEventListener('click',()=>moveCapo(1));$('cDn').addEventListener('cl
 $('sDn').addEventListener('click',()=>setSpeed(speedOf(cur.id)-1));
 // celular: ⋯ junta editar, tamanho da letra e marcar como tocada
 $('more').addEventListener('click',()=>{stopScroll();const pl=()=>isPlayed(cur.id);
-  const html=()=>`<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Letra <small>(só desta música)</small></span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).L}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Acordes <small>(só desta música)</small></span><button data-a="cfd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).C}</span><button data-a="cfu">+</button></div>${(prefs[cur.id]||{}).fl||(prefs[cur.id]||{}).fc?'<button class="mini" data-a="fz" style="margin:0 0 6px auto;display:block">Voltar ao tamanho padrão</button>':''}<div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(${singer&&!origView?'salvo para '+h(first(singer))+'; ':''}o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${stCapo()}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
+  const html=()=>`${window.calistoBanda&&calistoBanda.podeNota(curPlay)?'<button class="big" data-a="nota"><span>+ Anotação</span><span>›</span></button>':''}<button class="big" data-a="ed"><span>✎ Editar cifra</span><span>›</span></button><div class="row" style="align-items:center;flex-wrap:wrap;gap:6px"><span style="color:var(--muted);flex:1 1 100%">Modo de ver <small>(só desta música)</small></span>${Object.keys(VM).map(k=>`<button class="mini${vmOf(cur.id)===k?' on':''}" data-a="vm:${k}" style="flex:1">${VM[k]}</button>`).join('')}</div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Letra <small>(só desta música)</small></span><button data-a="fd">A−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).L}</span><button data-a="fu">A+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Acordes <small>(só desta música)</small></span><button data-a="cfd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${fsOf(cur.id).C}</span><button data-a="cfu">+</button></div><div class="row" style="align-items:center"><span style="color:var(--muted);flex:1">Capo <small>(${singer&&!origView?'salvo para '+h(first(singer))+'; ':''}o tom continua o mesmo)</small></span><button data-a="cd">−</button><span style="min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums">${stCapo()}</span><button data-a="cu">+</button></div><button class="big" data-a="pl"><span>${pl()?'Desmarcar como tocada':'✓ Marcar como tocada'}</span><span></span></button><button class="big" data-a="tun"><span>♮ Afinador</span><span>›</span></button>${curPlay&&plOf(curPlay)?`<button class="big" data-a="rmpl" style="color:var(--danger)"><span>Tirar desta playlist</span><span></span></button>`:''}`;
   modal(cur.title,html(),e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a;
     if(k==='ed'){closeModal();$('edit').click()}
+    else if(k.startsWith('vm:')){setVm(k.slice(3));$('mBody').innerHTML=html()}
+    else if(k==='nota'){closeModal();setTimeout(()=>calistoBanda.novaNota(cur,curPlay),250)}
     else if(k==='tun'){closeModal();tunerOpen()}
     else if(k==='rmpl'){const p=plOf(curPlay);if(!p)return;
       if(!(b.dataset.arm&&Date.now()-b.dataset.arm<3000)){b.dataset.arm=Date.now();b.firstChild.textContent=`Toque de novo para tirar de "${p.name}"`;return}
@@ -1495,8 +1556,11 @@ const firstSong=()=>{const L=songs.filter(s=>!s.comp).sort((a,b)=>a.title.locale
 const toLib=v=>{if(!$('editor').hidden)closeEditor();if(!$('stage').hidden)$('back').click();if(!$('tuner').hidden)tunerClose();if(!$('modal').hidden)closeModal();view=v;drawList();$('list').scrollTop=0;window.scrollTo(0,0)};
 const toStage=()=>{if(!$('modal').hidden)closeModal();const s=firstSong();if(!s)return false;if($('stage').hidden){ui.tip1=1;open([s.id],0,'')}return true};
 const mob=()=>innerWidth<=560;
-const STEPS=[
- {t:'Bem-vindo ao ',x:'Tudo que gira em torno da sua música. Vou abrir as telas de verdade e apontar onde fica cada coisa. Use <b>Próximo</b> e <b>Voltar</b>; dá para sair quando quiser.',go:()=>toLib('bib'),brand:1},
+/* 06/12: tour por partes. Abre num índice (boas-vindas + 5 partes); a pessoa escolhe o que quer ver e volta ao índice no fim de cada parte */
+const plTour=()=>pls.find(p=>p.banda&&!p.arch)||pls.find(p=>!p.arch)||pls[0];
+const toPl=()=>{const p=plTour();if(!p)return toLib('pls');toLib('pls');curPl=p.id;view='pl';plSnapId=p.id;plSnap=JSON.stringify(p);drawList()};
+const PARTES=[
+ {k:'bib',n:'📚 Biblioteca e playlists',d:'músicas, sets, palco, tom e sua conta',steps:[
  {el:'#tBib',t:'Biblioteca',x:'Todas as suas músicas. As abas de baixo levam às outras partes: Playlists, Spotify, Composição e Afinador.',go:()=>toLib('bib')},
  {el:'.qrow',t:'Busca e total',x:'Procure por nome da música ou do artista. Ao lado aparece quantas músicas você tem.',go:()=>toLib('bib')},
  {el:'#list li:not(.empty):not(.letra)',t:'Uma música',x:'Toque para abrir no palco. <b>+ lista</b> coloca em playlists. Arraste a linha para a esquerda para apagar; se errar, toque em <b>Desfazer</b> no aviso de baixo. Música aberta no palco por 15 segundos fica <b>riscada</b> como tocada até o dia seguinte; segure a linha para marcar ou desmarcar.',go:()=>toLib('bib')},
@@ -1509,14 +1573,25 @@ const STEPS=[
  {el:'.spdg',t:'Velocidade',x:'<b>−</b> e <b>+</b> ajustam a velocidade da rolagem. Cada música lembra a sua.',go:toStage,need:firstSong},
  {el:()=>mob()?'#mBody':'#edit',t:'Editar e mais',x:()=>mob()?'Este é o <b>⋯</b> da cifra. <b>✎ Editar cifra</b> corrige na hora (com ↶ desfazer e ↷ refazer). <b>Letra A− A+</b> e <b>Acordes − +</b> mudam o tamanho só desta música (o título fica igual) e ficam salvos nela. <b>Capo</b>: o tom que soa fica igual e os acordes mudam para a casa escolhida; fica salvo junto com o tom da tela (o original, o seu ou o da artista). <b>Marcar como tocada</b>, <b>Afinador</b> e, dentro de uma playlist, <b>Tirar desta playlist</b>.':'Corrija a cifra na hora (com ↶ desfazer e ↷ refazer). Tamanho da letra e <b>capo</b> ficam na barra de cima: o tom que soa fica igual, os acordes mudam para a casa escolhida e o capo fica salvo junto com o tom da tela (o original, o seu ou o da artista).',go:()=>{const ok=toStage();if(ok&&mob())$('more').click();return ok},need:firstSong},
  {el:'#foot',t:'Próxima música',x:'As setas de baixo passam para a anterior ou a próxima do set, com o nome de cada uma.',go:toStage,need:firstSong},
- {el:'#recIdea',t:'Composição',x:'<b>Gravar agora</b> registra uma melodia na hora, sem procurar no gravador do celular. A letra fica na sua conta; os <b>áudios ficam só neste aparelho</b>. Para liberar espaço: abra a gravação › <b>Compartilhar ou salvar o áudio</b> › Salvar em Arquivos ou no Google Drive, e depois <b>Apagar gravação</b>.',go:()=>toLib('comp')},
- {el:'#newIdea',t:'Nova ideia',x:'Tela de escrita com gravador e <b>Ditar letra</b> (o texto aparece enquanto você fala). Com o teclado aberto, as setas andam com o cursor. Quando a música ficar pronta, use <b>✓ Finalizar</b> na lista para mandar para a Biblioteca.',go:()=>toLib('comp')},
- {el:'#tTun',t:'Afinador, metrônomo e diapasão',x:'Três ferramentas na mesma aba. O metrônomo continua tocando na cifra: um toque na bolinha pausa, dois toques desligam.',go:()=>toLib('bib')},
+ {el:'#cloudBtn',t:'Sua conta',x:'Toque em <b>☁︎ › Entrar com Google</b> (ou e-mail e senha): tudo fica salvo na nuvem do Calisto e se atualiza sozinho em todos os aparelhos. No mesmo ☁︎ ficam <b>Sobre você</b>, <b>Sincronizar agora</b> e <b>Baixar backup</b> (a biblioteca inteira num arquivo). Use o <b>computador como aliado</b>: abra <b>estudiojupiter.github.io/calisto</b> lá, entre na mesma conta e organize com teclado e tela grande. Só os áudios das composições ficam no aparelho.',go:()=>toLib('bib'),need:()=>!$('cloudBtn').hidden},
+ {el:null,t:'O ícone em qualquer aparelho',x:'<b>iPhone e iPad:</b> no Safari, <b>Compartilhar › Adicionar à Tela de Início</b>.<br><b>Android:</b> no Chrome, <b>⋮ › Instalar app</b>.<br><b>Mac:</b> no Chrome, o ícone de instalar na barra de endereço (vai para o Dock); no Safari, <b>Arquivo › Adicionar ao Dock</b>. Para a Mesa: no Finder, abra Aplicativos e arraste o Calisto segurando <b>⌥ ⌘</b>.<br><b>Windows:</b> no Chrome ou no Edge, o ícone de instalar na barra de endereço cria o atalho na área de trabalho; com o app aberto, botão direito no ícone da barra de tarefas › <b>Fixar</b>.',go:()=>toLib('bib')}]},
+ {k:'banda',n:'🎸 Modo banda',d:'o set no celular de cada músico, por um link',steps:[
+ {el:'#plMore',t:'Mandar o set para a banda',x:'Dentro de uma playlist: <b>⋯ Mais › 🎸 Modo banda › Criar o set de banda</b>. Os músicos abrem por um link, no celular, <b>sem baixar nada e sem criar conta</b>: setlist na ordem, tom e capo do show, cifras, blocos e falas. Precisa estar com a sua conta entrada (☁︎).',go:toPl,need:()=>pls.length},
+ {el:()=>$('plInf')&&!$('plInf').hidden?'#plInf':'#plMore',t:'Informações do show',x:'Data, horários, encontro, endereço (abre no mapa), formação, figurino, contato e o link do grupo do WhatsApp. Com a playlist no modo banda, o botão <b>📋 Informações</b> aparece aqui na barra. Salva sozinho e chega para a banda.',go:toPl,need:()=>pls.length},
+ {el:null,t:'O link e quem abriu',x:'Na aba <b>Banda</b>: <b>Copiar link</b> ou <b>Mandar no WhatsApp</b>. O que você mudar na playlist (ordem, tons, blocos, músicas) chega sozinho para todos. Ali você vê <b>quem abriu</b> e quando, pode <b>parar de compartilhar</b> ou <b>apagar o set</b> (a playlist continua aqui).',go:toPl},
+ {el:null,t:'No celular do músico',x:'Cada um ajusta o seu, sem mexer no de ninguém: <b>capo</b>, tamanho da letra, velocidade e <b>modo de ver</b> (Cifra completa, Só acordes ou Só letra; bateria já abre em Só letra). <b>+ Anotação</b> no ⋯ da música: <b>só para mim</b> ou <b>para a banda toda</b>; aparece no topo da música, com <b>💬 mostrar / esconder</b>. Depois de aberto, funciona sem internet. E tem <b>➕ Adicionar ao meu Calisto</b>, para levar uma cópia do set.',go:toPl},
+ {el:null,t:'Admins',x:'Quem vai ajudar a montar o set toca em <b>Entrar com Google</b> no fim da página do set. Aí você marca em <b>Modo banda › Banda › Quem abriu › Tornar admin</b>. O admin muda a ordem, o tom e tira músicas pelo link; a mudança chega na sua playlist sozinha, com <b>Desfazer</b>. Informações, admins, parar e apagar são só seus.',go:toPl},
+ {el:'#plSecs',t:'A pasta 🎸 Banda',x:'Nas playlists, os sets de banda ficam juntos na pasta <b>🎸 Banda</b>.',go:()=>{toLib('pls');const p=plTour();if(p&&p.banda){ui.plSec='bd';drawList()}},need:()=>pls.length}]},
+ {k:'spo',n:'🟢 Spotify',d:'suas playlists viram playlists no Spotify',steps:[
  {el:'#tSpo',t:'Spotify',x:'Mande qualquer playlist para o Spotify, sem mudar o link. Em <b>Conferir</b>, troque a versão de cada música, para todas as playlists ou só para uma. Composições suas não ganham faixa inventada. Enquanto o Calisto está em teste, o Gui precisa liberar o seu Spotify: coloque o e-mail dele em <b>☁︎ › Sobre você</b>.',go:()=>toLib('spo')},
- {el:'#cloudBtn',t:'Sua conta',x:'Entre com e-mail e senha: tudo fica salvo na sua conta e se atualiza sozinho em todos os aparelhos. Use o <b>computador como aliado</b>: abra <b>estudiojupiter.github.io/calisto</b> lá, entre na mesma conta e organize cifras e playlists com teclado e tela grande; no celular aparece em segundos. Músicas, playlists, tons, capos e letras ficam na conta; só os áudios das composições ficam no aparelho.',go:()=>toLib('bib'),need:()=>!$('cloudBtn').hidden},
- {el:null,t:'O ícone em qualquer aparelho',x:'<b>iPhone e iPad:</b> no Safari, <b>Compartilhar › Adicionar à Tela de Início</b>.<br><b>Android:</b> no Chrome, <b>⋮ › Instalar app</b>.<br><b>Mac:</b> no Chrome, o ícone de instalar na barra de endereço (vai para o Dock); no Safari, <b>Arquivo › Adicionar ao Dock</b>. Para a Mesa: no Finder, abra Aplicativos e arraste o Calisto segurando <b>⌥ ⌘</b>.<br><b>Windows:</b> no Chrome ou no Edge, o ícone de instalar na barra de endereço cria o atalho na área de trabalho; com o app aberto, botão direito no ícone da barra de tarefas › <b>Fixar</b>.',go:()=>toLib('bib')},
- {el:'#helpBtn',t:'Pronto!',x:'No <b>?</b> ficam este tour, o <b>Mandar sugestão</b> (fale direto com o Gui) e o Botão Calisto. O app se atualiza sozinho: quando aparecer o aviso de versão nova, é só fechar e abrir.',go:()=>toLib('bib'),end:1}];
-let cI=0,cList=[];
+ {el:'#plMore',t:'Em cada playlist',x:'Dentro da playlist: <b>⋯ Mais › Criar no Spotify</b>. Mexeu no set? <b>Atualizar no Spotify</b> mantém o mesmo link. <b>Conferir músicas</b> mostra a versão escolhida de cada uma.',go:toPl,need:()=>pls.length&&window.calistoSpotify}]},
+ {k:'comp',n:'✏️ Composição',d:'gravar ideias e escrever letras',steps:[
+ {el:'#recIdea',t:'Composição',x:'<b>Gravar agora</b> registra uma melodia na hora, sem procurar no gravador do celular. A letra fica na sua conta; os <b>áudios ficam só neste aparelho</b>. Para liberar espaço: abra a gravação › <b>Compartilhar ou salvar o áudio</b> › Salvar em Arquivos ou no Google Drive, e depois <b>Apagar gravação</b>.',go:()=>toLib('comp')},
+ {el:'#newIdea',t:'Nova ideia',x:'Tela de escrita com gravador e <b>Ditar letra</b> (o texto aparece enquanto você fala). Com o teclado aberto, as setas andam com o cursor. Quando a música ficar pronta, use <b>✓ Finalizar</b> na lista para mandar para a Biblioteca.',go:()=>toLib('comp')}]},
+ {k:'tun',n:'🎚️ Afinador',d:'afinador, metrônomo e diapasão',steps:[
+ {el:'#tTun',t:'Afinador, metrônomo e diapasão',x:'Três ferramentas na mesma aba. O metrônomo continua tocando na cifra: um toque na bolinha pausa, dois toques desligam.',go:()=>toLib('bib')}]}];
+const TOUR_IDX={idx:1,t:'Bem-vindo ao ',x:'Tudo que gira em torno da sua música. Escolha o que quer conhecer: eu abro as telas de verdade e aponto onde fica cada coisa. Dá para ver só uma parte e sair quando quiser.',go:()=>toLib('bib'),brand:1};
+let cI=0,cList=[],cParte=null;
 const pick=sel=>{sel=typeof sel==='function'?sel():sel;if(!sel)return null;const el=document.querySelector(sel);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?r:null};
 function cPlace(){const st=cList[cI];if(!st)return;let r=pick(st.el);if(r&&st.el2){const r2=pick(st.el2);if(r2){const L=Math.min(r.left,r2.left),T=Math.min(r.top,r2.top),R=Math.max(r.right,r2.right),B=Math.max(r.bottom,r2.bottom);r={left:L,top:T,right:R,bottom:B,width:R-L,height:B-T}}}
   const H=$('cHole'),C=$('cCard'),P=$('cPath'),W=innerWidth,VH=innerHeight,pad=6;
@@ -1534,12 +1609,14 @@ let cTok=0;
 async function cShow(i){const tok=++cTok;cI=Math.max(0,Math.min(cList.length-1,i));const st=cList[cI];coach.classList.add('busy');
   try{if(st.go)await st.go()}catch(e){}await wait(260);if(tok!==cTok)return;
   const e1=typeof st.el==='function'?st.el():st.el;const el=e1&&document.querySelector(e1);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});await wait(60);if(tok!==cTok)return;
-  if(st.brand){$('cTtl').innerHTML=h(st.t)+'<svg class="lg cLogo" aria-label="Calisto"></svg>';logo($('cTtl').querySelector('svg'))}else $('cTtl').textContent=st.t;$('cTtl').classList.toggle('brand',!!st.brand);$('cCard').classList.toggle('comLua',!!st.brand);$('cTxt').innerHTML=(typeof st.x==='function'?st.x():st.x)+(st.brand?'<span class="csig"><svg width="8" height="12" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg>Estúdio Júpiter</span>':'');$('cDots').innerHTML=cList.map((_,k)=>`<i class="${k===cI?'on':''}"></i>`).join('');
-  $('cPrev').hidden=!cI;$('cNext').textContent=cI===cList.length-1?'Começar a usar':'Próximo';coach.classList.remove('busy');cPlace();setTimeout(()=>{if(tok===cTok)cPlace()},320)}
-function tour(){stopScroll();cList=STEPS.filter(s=>!s.need||s.need());coach.hidden=false;cShow(0)}
+  if(st.brand){$('cTtl').innerHTML=h(st.t)+'<svg class="lg cLogo" aria-label="Calisto"></svg>';logo($('cTtl').querySelector('svg'))}else $('cTtl').textContent=st.t;$('cTtl').classList.toggle('brand',!!st.brand);$('cCard').classList.toggle('comLua',!!st.brand);$('cTxt').innerHTML=(typeof st.x==='function'?st.x():st.x)+(st.idx?`<span class="cidx">${PARTES.filter(q=>q.steps.some(x=>!x.need||x.need())).map(q=>`<button data-parte="${q.k}"><span>${q.n}<small>${q.d}</small></span></button>`).join('')}</span>`:'')+(st.brand?'<span class="csig"><svg width="8" height="12" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg>Estúdio Júpiter</span>':'');$('cDots').innerHTML=st.idx?'':cList.map((_,k)=>`<i class="${k===cI?'on':''}"></i>`).join('');
+  $('cPrev').hidden=!!st.idx;$('cPrev').textContent=cI===0?'Índice':'Voltar';$('cNext').hidden=!!st.idx;$('cNext').textContent=st.end?'Começar a usar':cI===cList.length-1?'Ver outra parte':'Próximo';coach.classList.remove('busy');cPlace();setTimeout(()=>{if(tok===cTok)cPlace()},320)}
+function tour(){stopScroll();cParte=null;cList=[TOUR_IDX];coach.hidden=false;cShow(0)}
+function tourParte(k){const q=PARTES.find(x=>x.k===k);if(!q)return;cParte=k;cList=q.steps.filter(s=>!s.need||s.need());if(!cList.length)return tour();cShow(0)}
+$('cTxt').addEventListener('click',e=>{const b=e.target.closest('[data-parte]');if(b&&!coach.classList.contains('busy'))tourParte(b.dataset.parte)});
 function tourEnd(){cTok++;coach.hidden=true;coach.classList.remove('busy');toLib('bib')}
-$('cNext').addEventListener('click',()=>{if(coach.classList.contains('busy'))return;cI===cList.length-1?tourEnd():cShow(cI+1)});
-$('cPrev').addEventListener('click',()=>{if(coach.classList.contains('busy'))return;cShow(cI-1)});$('cSkip').addEventListener('click',tourEnd);
+$('cNext').addEventListener('click',()=>{if(coach.classList.contains('busy'))return;const st=cList[cI];if(st&&st.end)return tourEnd();cI===cList.length-1?tour():cShow(cI+1)});
+$('cPrev').addEventListener('click',()=>{if(coach.classList.contains('busy'))return;cI===0&&cParte?tour():cShow(cI-1)});$('cSkip').addEventListener('click',tourEnd);
 addEventListener('resize',()=>{if(!coach.hidden)cPlace()});
 document.addEventListener('keydown',e=>{if(coach.hidden)return;e.stopPropagation();if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();$('cNext').click()}else if(e.key==='ArrowLeft')$('cPrev').click();else if(e.key==='Escape')tourEnd()},true);
 $('helpBtn').addEventListener('click',ajuda);
@@ -1561,9 +1638,9 @@ function sugestao(){const sy=window.calistoSync;let tipo='ideia';
     b.disabled=true;b.textContent='Enviando…';
     try{await sy.sugestao({tipo,texto,tela,versao:(document.querySelector('script[src^="sync."]')||{}).src||''});$('mBody').innerHTML=`<div class="vazio"><svg width="22" height="34" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg><b>Recebido, valeu!</b><span>O Gui lê tudo. Se precisar, ele te chama.</span></div>`}
     catch(x){b.disabled=false;b.textContent='Enviar';toast(navigator.onLine?'Não deu para enviar agora. Tenta de novo daqui a pouco.':'Sem internet: tenta de novo quando conectar.')}},null,'Fechar');setTimeout(()=>{const t=$('sgT');if(t)t.focus()},80)}
-function offerTour(n){if(ui.tour2)return;n=n||0;setTimeout(()=>{if(ui.tour2)return;if(!$('modal').hidden||!$('editor').hidden||!$('abertura').hidden||!coach.hidden){if(n<40)offerTour(n+1);return} /* 21/11: espera o login e o "sobre você" terminarem */
-  const volta=!!ui.tour1;ui.tour1=ui.tour2=1;store.set('ui',ui);
-  modal(volta?'Tour novo do calisto':'Primeira vez no calisto?','<p style="margin:0 0 12px;color:var(--muted)">Um tour de 1 minuto abre as telas e mostra onde fica cada coisa. Ele fica guardado no <b>?</b> do topo, para quando quiser.</p><button class="primary" data-t="go" style="width:100%;min-height:48px">Fazer o tour</button>',
+function offerTour(n){if(ui.tour3)return;n=n||0;setTimeout(()=>{if(ui.tour3)return;if(!$('modal').hidden||!$('editor').hidden||!$('abertura').hidden||!coach.hidden){if(n<40)offerTour(n+1);return} /* 21/11: espera o login e o "sobre você" terminarem */
+  const volta=!!(ui.tour1||ui.tour2);ui.tour1=ui.tour2=ui.tour3=1;store.set('ui',ui);
+  modal(volta?'Tour novo do calisto':'Primeira vez no calisto?','<p style="margin:0 0 12px;color:var(--muted)">'+(volta?'Agora por partes: Biblioteca e playlists, <b>Modo banda</b>, Spotify, Composição e Afinador. Veja só o que quiser.':'Escolha o que quer conhecer: Biblioteca e playlists, Modo banda, Spotify, Composição e Afinador. Ele abre as telas e mostra onde fica cada coisa.')+' Fica guardado no <b>?</b> do topo.</p><button class="primary" data-t="go" style="width:100%;min-height:48px">Fazer o tour</button>',
   e=>{if(e.target.closest('[data-t]')){closeModal();tour()}},null,'Agora não')},n?2500:1500)}
 /* ---------- desfazer: guarda uma foto do catálogo antes das ações que mudam coisas (até 10) ---------- */
 const undoSt=[];
@@ -1747,11 +1824,14 @@ function recebido(d,op){
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;aviso('<b>Instale o Calisto</b> para abrir como app e usar sem internet.',async()=>{pedido.prompt();try{await pedido.userChoice}catch(x){}$('instalar').hidden=true})});
   addEventListener('appinstalled',()=>{const d=$('instalar');if(d)d.hidden=true})}
 const hashGo=()=>{if(location.hash==='#limpeza')setTimeout(limpeza,300);else if(location.hash==='#receber')setTimeout(receber,200)};addEventListener('hashchange',hashGo);hashGo();
+/* 06/12: "Adicionar ao meu Calisto" na página da banda deixa o set aqui e abre o Calisto; entra sem apagar nada (como o backup) */
+if(!BANDA){try{const r=localStorage.getItem('calisto.receber');if(r){localStorage.removeItem('calisto.receber');const o=JSON.parse(r);if(o&&o.calisto==='backup')setTimeout(()=>{restoreBackup(o);view='pls';ui.plSec='a';store.set('ui',ui);drawList()},600)}}catch(e){}}
 window.__calistoOk(window.calistoApp);
 })();
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const t=document.getElementById('toast');if(t){t.textContent='Calisto atualizado. Feche e abra para usar a versão nova.';t.hidden=false;setTimeout(()=>t.hidden=true,5000)}}})})}).catch(()=>{})})}</script>
-<script type="module" src="sync.ca486d54.js"></script>
-<script type="module" src="spotify.e70c24b6.js"></script>
+<script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./sync.5bf20e2f.js')</script>
+<script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./spotify.e70c24b6.js')</script>
+<script type="module" src="banda.0985f8f6.js"></script>
 </body>
 </html>
