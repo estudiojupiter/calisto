@@ -228,7 +228,7 @@ async function visita(cod) {
       <p class="spnote">A cópia não muda quando a banda mexer no set. Se você usa o Calisto instalado na tela de início, entre na sua conta nele para a cópia chegar lá também.</p>
       <button class="big primary" data-a="ok">Adicionar e abrir meu Calisto <span>›</span></button>`, e => {
       if (!e.target.closest('[data-a="ok"]')) return;
-      por('calisto.receber', { calisto: 'backup', v: 1, rotulo: nome, songs, pls: [{ id: 'bd' + Date.now().toString(36), name: nome, items: ids, cuts }], prefs, singers: [] });
+      por('calisto.receber', { calisto: 'backup', v: 1, rotulo: nome, songs, pls: [Object.assign({ id: 'bd' + Date.now().toString(36), name: nome, items: ids, cuts }, https(D.info && D.info.spotify) ? { spotify: { url: https(D.info.spotify), alheia: 1 } } : {})] /* 07/12: o Spotify do set vem junto, marcado como de outra pessoa */, prefs, singers: [] });
       app.close(); window.open(base(), '_blank');
     }, null, 'Cancelar');
   }
