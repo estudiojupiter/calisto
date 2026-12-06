@@ -1389,6 +1389,13 @@ const ADB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{const r=in
   async tx(mode,fn){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('rec',mode);const q=fn(t.objectStore('rec'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})},
   put(k,v){return this.tx('readwrite',o=>o.put(v,k))},get(k){return this.tx('readonly',o=>o.get(k))},del(k){return this.tx('readwrite',o=>o.delete(k))}};
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+/* 06/12 (bug do Fauze): depois do ditado o microfone ainda está preso por um instante. Pedir o microfone na hora falhava ("Sem acesso")
+   e o áudio podia ficar "interrompido" para sempre: o gravador travava (recReq preso) e o afinador não voltava. Agora: espera o ditado soltar,
+   tenta o microfone de novo uma vez e não fica esperando o áudio para sempre */
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const MIC={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};
+async function pedeMic(){try{return await navigator.mediaDevices.getUserMedia(MIC)}catch(e){if(e&&/NotReadable|Abort|TrackStart|NotFound/.test(e.name||'')){await espera(700);return await navigator.mediaDevices.getUserMedia(MIC)}throw e}}
+async function acLiga(ac){try{await Promise.race([ac.resume(),espera(1500)])}catch(e){}return ac.state==='running'}
 function newIdea(rec){const d=new Date(),p=n=>String(n).padStart(2,'0');const s={id:uid(),title:`Ideia ${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`,artist:'',key:'',text:'',comp:true,mt:Date.now()};
   songs.push(s);save();openIdea(s.id,rec)}
 function openIdea(id,rec){const s=songs.find(x=>x.id===id);if(!s)return;cur=s;edFrom='comp';tr=0;
@@ -1400,8 +1407,9 @@ let rec=null,recReq=null;const REC_GAIN=5; /* +14 dB depois do compressor; o lim
 async function recStart(){if(rec||recReq)return; /* 20/11: enquanto o microfone está sendo pedido, um 2º toque ou fechar o editor não deixa gravação fantasma com o microfone aberto */const AC=window.AudioContext||window.webkitAudioContext;if(!navigator.mediaDevices||!AC){toast('Este navegador não grava áudio.');return}
   dictStop();setSession('play-and-record');
   const rac=new AC(); /* criado no toque: o iPhone exige */const q=recReq={};let st=null;const drop=()=>{if(st)st.getTracks().forEach(t=>t.stop());try{rac.state!=='closed'&&rac.close().catch(()=>{})}catch(_){}};
-  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    if(q.off){drop();return}await rac.resume();if(q.off){drop();return}recReq=null;
+  try{if(dictSolta){await dictSolta;dictSolta=null}st=await pedeMic();
+    if(q.off){drop();return}if(!(await acLiga(rac)))throw new Error('áudio interrompido');if(q.off){drop();return}recReq=null;
+    st.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(rec&&rec.st===st){recStop();toast('O microfone foi usado por outro app. O que já estava gravado ficou salvo.')}}));
     /* 19/11: grava o som cru do microfone em WAV, direto do áudio do aparelho. O caminho antigo (MediaRecorder) saía picotado ou vazio no iPhone */
     const src=rac.createMediaStreamSource(st),cp=rac.createDynamicsCompressor(),g=rac.createGain(),lim=rac.createDynamicsCompressor(),sp=rac.createScriptProcessor(4096,1,1),mute=rac.createGain();
     cp.threshold.value=-34;cp.knee.value=10;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.25;g.gain.value=REC_GAIN;
@@ -1412,7 +1420,7 @@ async function recStart(){if(rec||recReq)return; /* 20/11: enquanto o microfone 
       for(let i=0;i<d.length;i++){let v=d[i];v=v>1?1:v<-1?-1:v;c[i]=v<0?v*32768:v*32767;const x=v<0?-v:v;if(x>pk)pk=x}
       r.bufs.push(c);r.len+=c.length;r.lvl=Math.max(pk,r.lvl*.8)};
     rec=r;r.timer=setInterval(recUi,100);recUi()}
-  catch(e){console.warn('gravar',e);drop();if(recReq===q)recReq=null;if(q.off)return;toast('Sem acesso ao microfone. Libere o microfone para o Calisto e tente de novo.')}}
+  catch(e){console.warn('gravar',e);drop();if(recReq===q)recReq=null;if(q.off)return;toast(e&&e.name==='NotAllowedError'?'Sem acesso ao microfone. Libere o microfone para o Calisto e tente de novo.':'O microfone ainda está ocupado (ditado ou outro app). Toque em gravar de novo.')}}
 function recStop(){if(recReq){recReq.off=1;recReq=null}if(!rec)return;const r=rec;rec=null;clearInterval(r.timer);try{r.sp.onaudioprocess=null;r.sp.disconnect()}catch(e){}r.st.getTracks().forEach(t=>t.stop());try{r.rac.state!=='closed'&&r.rac.close().catch(()=>{})}catch(_){}recUi();recSave(r)}
 function toWav(r){const n=r.len,b=new ArrayBuffer(44+n*2),v=new DataView(b),W=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
   W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r.sr,true);v.setUint32(28,r.sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
@@ -1442,7 +1450,8 @@ async function recMenu(s,r){let blob=null;try{blob=await ADB.get(r.id)}catch(e){
 // ditado ao vivo (reconhecimento de fala do aparelho, quando existe)
 let dict=null;
 function dictUi(){$('dBtn').classList.toggle('on',!!dict);$('dBtn').textContent=dict?'■ Parar ditado':'🎙 Ditar letra'}
-function dictStop(){if(!dict)return;const d=dict;dict=null;ds=null;try{d.stop()}catch(e){}dictUi()}
+function dictStop(){if(!dict)return;const d=dict;dict=null;ds=null;dictSolta=new Promise(ok=>{const t=setTimeout(ok,900);try{d.addEventListener('end',()=>{clearTimeout(t);setTimeout(ok,150)},{once:true})}catch(e){}});try{d.stop()}catch(e){}dictUi()}
+let dictSolta=null; /* 06/12: o microfone só fica livre depois que o ditado termina de verdade */
 // o texto aparece enquanto você fala; cada pausa vira uma linha; dá para editar junto (o ditado continua de onde está o cursor)
 // comandos falados: "nova linha", "nova estrofe", "vírgula", "ponto final", "interrogação", "exclamação"
 let ds=null;
@@ -1706,11 +1715,14 @@ function yin(b,sr){const W=b.length>>1,minL=Math.floor(sr/1100),maxL=Math.min(W-
 async function micStart(){if(tn)return;setSession('play-and-record');
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC||!navigator.mediaDevices){$('tnCents').textContent='Este navegador não deixa usar o microfone.';return}
   const ac=new AC();tn={ac,hist:[],last:0,quiet:0};
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  try{if(dictSolta){await dictSolta;dictSolta=null}const st=await pedeMic();
     if(!tn||tn.ac!==ac){st.getTracks().forEach(t=>t.stop());return}
-    await ac.resume();const an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(st).connect(an);Object.assign(tn,{st,an,buf:new Float32Array(an.fftSize)});
+    tn.st=st;if(!(await acLiga(ac)))throw Object.assign(new Error('áudio interrompido'),{name:'Interrompido'});if(!tn||tn.ac!==ac)return;
+    st.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(tn&&tn.st===st){micStop();if(!$('tuner').hidden&&ui.tp==='tn')setTimeout(micStart,500)}})); /* outro app pegou o microfone: volta sozinho */
+   const an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(st).connect(an);Object.assign(tn,{st,an,buf:new Float32Array(an.fftSize)});
     $('tnCents').textContent='Toque uma corda';tunerLoop()}
-  catch(e){$('tnCents').textContent='Sem acesso ao microfone. Libere o microfone para o Calisto (no iPhone: Ajustes › Safari › Microfone) e abra de novo.';try{ac.state!=='closed'&&ac.close().catch(()=>{})}catch(_){}tn=null}}
+  catch(e){$('tnCents').textContent=e&&e.name==='NotAllowedError'?'Sem acesso ao microfone. Libere o microfone para o Calisto (no iPhone: Ajustes › Safari › Microfone) e abra de novo.':'O microfone está ocupado (ditado ou outro app). Toque aqui para tentar de novo.';if(tn&&tn.st)tn.st.getTracks().forEach(t=>t.stop());try{ac.state!=='closed'&&ac.close().catch(()=>{})}catch(_){}tn=null}}
+$('tnCents').addEventListener('click',()=>{if(!tn&&!$('tuner').hidden&&ui.tp==='tn')micStart()}); /* 06/12: microfone ocupado: um toque tenta de novo */
 function micStop(){if(!tn)return;cancelAnimationFrame(tn.raf);tn.st&&tn.st.getTracks().forEach(t=>t.stop());try{tn.ac.state!=='closed'&&tn.ac.close().catch(()=>{})}catch(_){}tn=null}
 function tunerLoop(){if(!tn)return;tn.raf=requestAnimationFrame(tunerLoop);const now=performance.now();if(now-tn.last<55)return;tn.last=now;
   tn.an.getFloatTimeDomainData(tn.buf);const f=yin(tn.buf,tn.ac.sampleRate),T=$('tuner');
