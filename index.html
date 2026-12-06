@@ -127,6 +127,7 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .chart .sg .l{white-space:pre}
 .chart .c{color:var(--chord);font-weight:800;font-size:var(--chs,1em)} /* 06/12: tamanho do acorde por música */
 .chart .cl{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.15em}
+.chart .cl .c.fx{color:var(--muted);font-weight:500} /* 05/12: (2x), |, % na linha de acordes: discretos */
 .chart .ly{white-space:pre-wrap}
 .chart .tab{font-family:var(--f-mono);font-size:.8em;white-space:pre;overflow-x:auto}
 .chart .gap{height:.7em}
@@ -578,9 +579,11 @@ const NOTES_S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const NOTES_F=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const IDX={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,F:5,'E#':5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
 const CHORD=/^\(?([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|m|M|°|º|ø|\+|-|\d|\(|\)|b|#|,|\.)*)(?:\/([A-G])([#b]?)|\/(\d+))?\)?$/; // aceita (Bm  ·  A)  ·  F#m7/9
-const FILL=/^(\||\|\||x\d+|\(x\d+\)|\(|\)|%|\/|-+|\.+|N\.C\.?)$/i;
+const FILL=/^(\||\|\||\(?x\s?\d+\)?|\(?\d+\s?x\)?|\(|\)|%|\/|-+|\.+|N\.C\.?)$/i; /* 05/12: (2x) e 2x também */
+const LABEL=/^\[?(intro|introdu[cç][aã]o|solo|final|outro|riff|ponte|bridge|interl[uú]dio|instrumental|base|refr[aãâ]o|pr[eé]-?refr[aãâ]o|verso|parte)(\s?\d)?\]?:?$/i; /* 05/12: "Intro: A D E" é linha de acordes com nome na frente */
 function isChord(t){return CHORD.test(t)}
-function isChordLine(line){const tk=line.trim().split(/\s+/).filter(Boolean);if(!tk.length)return false;let n=0;for(const t of tk){if(isChord(t))n++;else if(!FILL.test(t))return false}return n>0}
+function isChordLine(line){const tk=line.trim().split(/\s+/).filter(Boolean);if(!tk.length)return false;let n=0;for(let k=0;k<tk.length;k++){const t=tk[k];if(isChord(t))n++;else if(k===0&&LABEL.test(t)&&/:|\]$/.test(t))continue;else if(!FILL.test(t))return false}return n>0}
+const lineLabel=line=>{const t=line.trim().split(/\s+/)[0]||'';return LABEL.test(t)&&/:|\]$/.test(t)&&!isChord(t)?t.replace(/^\[|\]?:?$/g,''):''};
 function isHeader(line){const t=line.trim();return /^[^\s].{0,28}:\s*$/.test(t)&&!/[.!?]/.test(t)}
 function isTab(line){const t=line.trim();return /^[eBGDAEbgda]\s*[|:]/.test(t)&&/-{3,}/.test(t)}
 function useFlats(k){if(!k)return false;const m=k.match(/^([A-G][#b]?)(m?)/);if(!m)return false;const i=IDX[m[1]];if(i==null)return false;return m[2]?[5,7,0,10,3,8].includes(i)||m[1].includes('b'):[5,10,3,8,1,6].includes(i)||m[1].includes('b')}
@@ -651,7 +654,13 @@ function render(song,n){
   /* 21/11: linha em branco ou nome de parte ([Primeira Parte], Refrão:) = uma linha fina entre as partes; várias seguidas viram uma só; nada no começo */
   const sep=a=>{while(out[out.length-1]==='<div class="vz"></div>')out.pop();const z=out[out.length-1];if(!out.length||(z&&(z.startsWith('<div class="sep')||z==='<div class="rep">')))return;out.push(`<div class="sep"${a}></div>`)};
   const toks=line=>{const r=[];const re=/\S+/g;let m;while((m=re.exec(line)))r.push({col:m.index,t:isChord(m[0])?trChord(m[0],n,fl):m[0]});return r};
+  const lab=(nm,i)=>{while(out[out.length-1]==='<div class="vz"></div>')out.pop();const z=out[out.length-1];if(z&&z.startsWith('<div class="sep"')&&!z.startsWith('<div class="sep lb"'))out.pop();out.push(`<div class="sep lb" data-at="${i}"><span>${esc(nm)}</span></div>`)};
+  /* 05/12 (pedido do Gui): acordes sozinhos logo no começo, antes de qualquer letra ou parte = Intro; quando a letra começa, uma linha separa */
+  let introAuto=0;{const k=L.findIndex(x=>x.trim());if(k>=0&&isChordLine(L[k])&&!lineLabel(L[k])&&!(L[k+1]&&L[k+1].trim()&&!isChordLine(L[k+1])&&!isHeader(L[k+1])&&!isTab(L[k+1])))introAuto=1}
   for(let i=0;i<L.length;i++){const line=L[i];
+    if(introAuto===1&&line.trim()){lab('Intro',i);introAuto=2}
+    else if(introAuto===2&&line.trim()&&!isTab(line)&&(!isChordLine(line)||(L[i+1]&&L[i+1].trim()&&!isChordLine(L[i+1])&&!isHeader(L[i+1])&&!isTab(L[i+1])&&!isNote(L[i+1])))){introAuto=3;if(!isHeader(line))sep('')}
+    if(isChordLine(line)&&lineLabel(line)){lab(lineLabel(line),i);const cs=toks(line).slice(1);out.push(`<div class="cl" data-at="${i}">`+cs.map(c=>`<span class="c${FILL.test(c.t)&&!isChord(c.t)?' fx':''}">${esc(c.t)}</span>`).join('')+'</div>');continue}
     if(isNote(line)){const np=noteParts(line);const mv=np.dx||np.dy;const nd=`<div class="note${mv?' fl':''}" data-note="${i}" data-at="${i}" data-dx="${np.dx}" data-dy="${np.dy}" style="transform:translate(${np.dx}em,${np.dy}em)">📝 ${esc(np.t)}</div>`;
       out.push(mv?`<div class="nw">${nd}</div>`:nd);continue}
     if(/\[[^\]]+\]/.test(line)&&!isChordLine(line)){ // ChordPro: [G]palavra
@@ -663,7 +672,7 @@ function render(song,n){
         if(cs[0].col>0)seg('',0,Math.min(cs[0].col,T.length));
         cs.forEach((c,k)=>seg(c.t,Math.min(c.col,T.length),k+1<cs.length?Math.min(cs[k+1].col,T.length):T.length));
         out.push(pair(segs,` data-at="${i}" data-li="${i+1}"`));i++;continue}
-      out.push(`<div class="cl" data-at="${i}">`+cs.map(c=>`<span class="c">${esc(c.t)}</span>`).join('')+'</div>');continue}
+      out.push(`<div class="cl" data-at="${i}">`+cs.map(c=>`<span class="c${!isChord(c.t)?' fx':''}">${esc(c.t)}</span>`).join('')+'</div>');continue}
     if(isTab(line)){out.push(`<div class="tab" data-at="${i}">${esc(line)}</div>`);continue}
     const t=line.trim();
     if(t===':'){if(inRep){out.push('</div>');inRep=false;repEnd=-1}continue} // ":" sozinho fecha o refrão e não aparece no palco
