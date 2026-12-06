@@ -1678,7 +1678,7 @@ function recebido(d,op){
       const conhecido=sn&&songs.find(s=>s.artist&&norm(s.artist).replace(/[^a-z0-9]/g,'')===sn);
       artist=conhecido?conhecido.artist:sl.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')}
     const raw=(title?title+'\n':'')+(title&&artist?artist+'\n':'')+(key?`Tom: ${key}\n`:'')+(capo?`Capo: ${capo}\n`:'')+'\n'+str(x.text,80000);
-    const c=cleanPaste(raw),p=parse(c.text,'');if(afBaixa)p.capo=0;if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
+    const c=cleanPaste(raw),p=parse(c.text,'');if(afBaixa){p.text=trText(p.text,capo-12,useFlats(key));p.capo=0} /* a cifra veio nas formas (meio tom acima): desce para o tom que soa */if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
     let ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));
     const ex0=ex,cp=(!ex||bxEsb(ex.text))?bxCompleta(p,title):null;if(cp)ex=cp;
     return {p,ex,ex0,cp:!!cp,on:!!cp,tomLista:str(x.tomLista,4),soLetra:!!x.soLetra,selecao:!!x.selecao}});
