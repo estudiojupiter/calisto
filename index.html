@@ -1656,11 +1656,12 @@ const bxAc=t=>{let n=(String(t||'').match(/\[[A-G][^\]\s]{0,8}\]/g)||[]).length;
 const bxPal=t=>String(t||'').split('\n').filter(l=>!isChordLine(l)).join(' ').replace(/\[[^\]]*\]/g,' ').split(/\s+/).map(w=>norm(w).replace(/[^a-z0-9]/g,'')).filter(w=>w.length>=3);
 const bxT=t=>norm(t).replace(/\((part|feat|ft|ao vivo|live|acustic|ac[uú]stic|vers)[^)]*\)/g,'').replace(/[^a-z0-9]/g,'');
 const bxA=a=>norm(a).replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const bxEsb=t=>bxAc(t)<4||bxPal(t).length<12; /* 05/12: sem cifra, ou só um rascunho de acordes sem letra (Odara, Toxic) */
 const bxLev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
 function bxCompleta(p,tituloVindo){
   if(!bxAc(p.text))return null; /* só completa com cifra de verdade */
   const ta=bxT(p.title),aa=bxA(p.artist),tv=norm(tituloVindo||'');
-  const cands=songs.filter(s=>!s.comp&&bxT(s.title)===ta&&bxAc(s.text)<4).filter(s=>{const sa=bxA(s.artist);
+  const cands=songs.filter(s=>!s.comp&&bxT(s.title)===ta&&bxEsb(s.text)).filter(s=>{const sa=bxA(s.artist);
     return !sa||sa===aa||(sa.length>3&&aa.length>3&&bxLev(sa,aa)<=2)||(sa.length>3&&tv.includes(norm(s.artist)))});
   if(cands.length!==1)return null; /* duas ou mais com o mesmo nome: não adivinha */
   const ex=cands[0],velhas=bxPal(ex.text);
@@ -1670,16 +1671,16 @@ function recebido(d,op){
   const str=(x,n)=>String(x==null?'':x).slice(0,n);
   const vindas=(Array.isArray(d.songs)?d.songs:[]).slice(0,300).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&x.text.length<80000).map(x=>{
     let key=str(x.key,8).trim(),capo=Math.max(0,Math.min(11,parseInt(x.capo,10)||0));
-    if(x.forma&&key){const c=passo(x.forma,key);capo=c<0?c+12:c} /* Cifra Club "Tom: Db (com forma de C)" = capo 1 nas formas de C */
+    let afBaixa=false;if(x.forma&&key){const c=passo(x.forma,key);if(c<0&&c>=-3){afBaixa=true;capo=c+12}else capo=c<0?c+12:c} /* Cifra Club "Tom: Db (com forma de C)" = capo 1 nas formas de C. 05/12: forma ACIMA do tom ("Tom: A, forma de Bb") = afinação meio tom abaixo, não capo 11: a cifra vai para o tom que soa, sem capo */
     const title=str(x.title,120).trim();let artist=str(x.artist,120).trim();
     if(!artist||/^\(.*\)$/.test(artist)){ /* 05/12: favorito antigo lia o selo "(Cifra verificada)" como artista: pega o artista do endereço (/diogo-nogueira/pe-na-areia/) */
       const sl=(String(x.url||'').match(/cifraclub\.com\.br\/([a-z0-9-]+)\//)||[])[1]||'',sn=sl.replace(/-/g,'');
       const conhecido=sn&&songs.find(s=>s.artist&&norm(s.artist).replace(/[^a-z0-9]/g,'')===sn);
       artist=conhecido?conhecido.artist:sl.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')}
     const raw=(title?title+'\n':'')+(title&&artist?artist+'\n':'')+(key?`Tom: ${key}\n`:'')+(capo?`Capo: ${capo}\n`:'')+'\n'+str(x.text,80000);
-    const c=cleanPaste(raw),p=parse(c.text,'');if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
+    const c=cleanPaste(raw),p=parse(c.text,'');if(afBaixa)p.capo=0;if(title)p.title=title;if(artist)p.artist=artist;if(!p.title)p.title='Nova música';
     let ex=songs.find(s=>!s.comp&&norm(s.title)===norm(p.title)&&norm(s.artist)===norm(p.artist));
-    const ex0=ex,cp=(!ex||bxAc(ex.text)<4)?bxCompleta(p,title):null;if(cp)ex=cp;
+    const ex0=ex,cp=(!ex||bxEsb(ex.text))?bxCompleta(p,title):null;if(cp)ex=cp;
     return {p,ex,ex0,cp:!!cp,on:!!cp,tomLista:str(x.tomLista,4),soLetra:!!x.soLetra,selecao:!!x.selecao}});
   if(!vindas.length){modal('Botão Calisto','<p class="spnote">Não chegou nenhuma cifra. Volte à página e tente de novo (ou selecione a cifra com o mouse antes de clicar).</p>',null,null,'Fechar');return}
   const lista=d.lista&&typeof d.lista==='object'?{nome:str(d.lista.nome,80).trim()||'Lista do Cifra Club'}:null;
@@ -1689,7 +1690,7 @@ function recebido(d,op){
   const KEYS=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
   const html=()=>{const v0=vindas[0],menor=/m$/.test(v0.p.key||'');
     return `<p class="spnote">Do ${h(str(d.site,40)||'site')}${lista?` · lista “${h(lista.nome)}”`:''}: ${nMus(vindas.length)}${(d.falhou||[]).length?` · não deu para ler: ${h((d.falhou||[]).slice(0,10).map(x=>str(x,60)).join(', '))}`:''}</p>
-    <ul class="list" style="max-height:30vh;overflow:auto;margin-bottom:10px">${vindas.slice(0,60).map((v,i)=>`<li><div class="open"><div class="t">${h(v.p.title)}${v.cp?` <button class="mini${v.on?' on':''}" data-o="cp:${i}" style="padding:1px 8px;min-height:0">${v.on?'✓ completa a sua (sem cifra)':'não mexer na sua'}</button>`:v.ex?' <span class="badge">já tem</span>':''}</div><div class="a">${h(v.p.artist)}${v.cp&&v.ex.artist&&norm(v.ex.artist)!==norm(v.p.artist)?` · na sua: ${h(v.ex.artist)}`:''}${v.soLetra?' · só a letra (sem acordes)':''}</div></div><span class="key">${h((v.tomLista&&st.tom==='lista'?v.tomLista:v.p.key)||'—')}</span></li>`).join('')}</ul>
+    <ul class="list" style="max-height:30vh;overflow:auto;margin-bottom:10px">${vindas.slice(0,60).map((v,i)=>`<li><div class="open"><div class="t">${h(v.p.title)}${v.cp?` <button class="mini${v.on?' on':''}" data-o="cp:${i}" style="padding:1px 8px;min-height:0">${v.on?'✓ completa a sua (sem cifra ou só rascunho)':'não mexer na sua'}</button>`:v.ex?' <span class="badge">já tem</span>':''}</div><div class="a">${h(v.p.artist)}${v.cp&&v.ex.artist&&norm(v.ex.artist)!==norm(v.p.artist)?` · na sua: ${h(v.ex.artist)}`:''}${v.soLetra?' · só a letra (sem acordes)':''}</div></div><span class="key">${h((v.tomLista&&st.tom==='lista'?v.tomLista:v.p.key)||'—')}</span></li>`).join('')}</ul>
     ${vindas.some(v=>v.ex&&!v.cp)?'<p class="spnote">As que você já tem (com cifra) não são trocadas; só entram na playlist.</p>':''}
     ${vindas.some(v=>v.cp)?'<p class="spnote"><b>Completa a sua:</b> a que você tem está sem cifra e a letra bate. Ficam o tom, o capo, os tons das artistas e as playlists; a versão antiga fica guardada (no editor: “Voltar à versão de antes”). Toque para não mexer.</p>':''}
     ${vindas.some(v=>v.p.key)?`<div class="mlab">Tom</div><div class="chips"><button class="mini${st.tom==='manter'?' on':''}" data-o="tom:manter">Manter o original</button>${temTomLista?`<button class="mini${st.tom==='lista'?' on':''}" data-o="tom:lista">Tom da lista</button>`:''}${vindas.length===1?`<button class="mini${st.tom==='para'?' on':''}" data-o="tom:para">Transpor</button>`:''}</div>
