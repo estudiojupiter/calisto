@@ -367,6 +367,8 @@ button{transition:transform .09s ease,background-color .15s,border-color .15s}}
 #list li{content-visibility:auto;contain-intrinsic-size:auto 60px} /* a lista de 600+ músicas só desenha o que está na tela */
 html{-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+#pdfAv{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,6,10,.72);color:var(--ink);font-size:1.05rem}#pdfAv[hidden]{display:none}
+#pdfAv .spin{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:pdfgira .8s linear infinite}@keyframes pdfgira{to{transform:rotate(360deg)}}
 /* PDF do set: só a lista sai na impressão */
 @media print{
   body{background:#fff;color:#000;padding:0}
@@ -1053,13 +1055,17 @@ $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
 /* ---------- exportar o set ---------- */
 function setLines(p){const by=Object.fromEntries(songs.map(s=>[s.id,s]));const C=cutsOf(p);let n=0;const out=[];p.items.forEach((id,oi)=>{C.forEach(c=>{if(c.i===oi)out.push(c.f?{fala:c.n}:{blk:c.n})});const s=by[id];if(!s)return;const k=trKey(s.key,plTr(p,id));out.push({n:++n,t:s.title,a:s.artist,k,capo:plCapo(p,s),d:s.dur})});return out}
 function setText(p){const L=setLines(p);const td=totalDur(p.items);
-  return `${p.name}${p.singer?' · '+p.singer:''}\n${nMus(L.filter(x=>x.n).length)} · ≈ ${fmtTotal(td.sum)}\n\n`+L.filter(x=>!x.fala).map((x,i)=>x.blk?`${i?'\n':''}— ${x.blk} —`:`${x.n}. ${x.t}${x.a?' – '+x.a:''} (${x.k||'—'}${x.capo?', capo '+x.capo:''})`).join('\n')}
+  return `${p.name}${p.singer?' · '+p.singer:''}\n${nMus(L.filter(x=>x.n).length)} · ≈ ${fmtTotal(td.sum)}\n\n`+L.filter(x=>!x.fala).map((x,i)=>x.blk?`${i?'\n':''}— ${x.blk} —`:`${x.n}. ${x.t}${x.a?' – '+x.a:''} (${x.k||'—'}${x.capo?', capo '+x.capo:''})`).join('\n')+(p.spotify&&p.spotify.url?`\n\n🎧 Spotify: ${p.spotify.url}`:'')} /* 06/12: link da playlist do Spotify no fim, quando existe */
 async function shareText(p){const txt=setText(p);
   try{if(navigator.share){await navigator.share({title:p.name,text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);toast('Set copiado. É só colar no WhatsApp')}catch(e){modal('Set em texto',`<textarea class="f" style="min-height:50vh;font-family:var(--f-mono)" readonly>${h(txt)}</textarea>`,null,null,'Fechar')}}
 function printSet(p){const L=setLines(p);const td=totalDur(p.items);
   $('print').innerHTML=`<h1>${h(p.name)}</h1><p class="sub">${p.singer?'🎤 '+h(p.singer)+' · ':''}${nMus(L.filter(x=>x.n).length)} · ≈ ${fmtTotal(td.sum)}</p><ol>${L.map(x=>x.fala?`<li style="list-style:none;font-style:italic;color:#555">💬 ${h(x.fala)}</li>`:x.blk?`<li class="blk" style="list-style:none;margin:14px 0 4px -1.2em;font-weight:800;text-transform:uppercase">${h(x.blk)}</li>`:`<li value="${x.n}">${h(x.t)} <span class="k">(${h(x.k||'—')}${x.capo?', capo '+x.capo:''})</span>${x.a?` <span class="d">– ${h(x.a)}</span>`:''}</li>`).join('')}</ol>`;
-  setTimeout(()=>window.print(),50)}
+  pdfAviso(true);requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{try{window.print()}finally{if(!matchMedia('(pointer:coarse)').matches)pdfAviso(false)}},30)))}
+/* 06/12: o iPhone demora para abrir a tela do PDF; a rodinha fica só até ela abrir e fechar (some sozinha em 25 s, no máximo) */
+let pdfT=0;function pdfAviso(on){let d=$('pdfAv');if(!d){d=document.createElement('div');d.id='pdfAv';d.innerHTML='<span class="spin"></span><b>Criando o PDF…</b>';document.body.append(d)}
+  d.hidden=!on;clearTimeout(pdfT);if(on)pdfT=setTimeout(()=>pdfAviso(false),25000)}
+addEventListener('afterprint',()=>pdfAviso(false));
 
 /* ---------- janela: nome, catálogo, playlists, cantora ---------- */
 let mHandler=null,mOnClose=null;
