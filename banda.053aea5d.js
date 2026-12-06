@@ -387,6 +387,7 @@ function dono() {
     ['fig', 'Figurino', 'Ex.: preto'], ['contato', 'Contato no local', 'Nome e telefone'], ['obs', 'Observações', '', 1], ['wa', 'Link do grupo do WhatsApp', 'https://chat.whatsapp.com/…']];
 
   async function painel(p, aba) {
+    p = app.state().pls.find(x => x.id === p.id) || p; // 06/12: a sincronização troca a playlist por uma cópia nova; sempre a de agora
     if (p.lig) return ligPainel(p);
     if (!user) {
       app.modal('🎸 Modo banda', `<p class="spnote" style="font-size:1rem">Para mandar o set para a banda, entre na sua conta do Calisto (é ela que guarda o set na nuvem).</p><button class="big primary" data-a="entrar">Entrar <span>›</span></button>`,
@@ -467,7 +468,9 @@ function dono() {
     const body = document.getElementById('mBody');
     if (aba === 'infoEd') {
       let t = 0;
-      body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; B.info = B.info || {}; B.info[k] = e.target.value; if (k === 'nome' && !e.target.value.trim()) delete B.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); });
+      body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return;
+        // 06/12 (teste com o primo): a sincronização troca a playlist no meio do preenchimento; os campos de depois iam para a cópia velha e não subiam. Agora grava na playlist de agora
+        const P = app.state().pls.find(x => x.id === p.id) || p, Bv = P.banda || B; Bv.info = Bv.info || {}; Bv.info[k] = e.target.value; if (k === 'nome' && !e.target.value.trim()) delete Bv.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); });
     } else {
       const L = await quemAbriu(B.cod), el = document.getElementById('bdAbriu'); if (!el) return;
       el.innerHTML = L == null ? 'Não deu para ver agora (sem internet?).' : !L.length ? 'Ninguém abriu ainda.'
