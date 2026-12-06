@@ -865,7 +865,7 @@ function drawList(){document.body.classList.toggle('plLig',view==='pl'&&!!(plOf(
     $('bibN').hidden=!LIB.length;$('bibN').textContent=q?`${r.length} de ${LIB.length}`:`${LIB.length} músicas`;
     let ltr='';const letra=s=>{if(q)return '';const c=norm(s.title).replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();const L=!c?'':/[0-9]/.test(c)?'#':c;if(L===ltr)return '';ltr=L;return L?`<li class="letra" aria-hidden="true">${L}</li>`:''};
     $('list').innerHTML=r.length?r.map(s=>{const n=inPl[s.id]||0;
-      return letra(s)+`<li class="${isPlayed(s.id)?'done':''}"><div class="open" data-open="${s.id}"><div class="t">${h(s.title)}${tag(s.id)}</div><div class="a">${h(s.artist)}</div></div><span class="key">${h(kt(s,''))}</span><button class="mini${n?' on':''}" data-addto="${s.id}" aria-label="Playlists desta música">${n?'✓ '+n:'+ lista'}</button><button class="swdel" data-del="song:${s.id}">Apagar</button></li>`}).join('')
+      return letra(s)+`<li class="${isPlayed(s.id)?'done':''}"><div class="open" data-open="${s.id}"><div class="t">${h(s.title)}${tag(s.id)}</div><div class="a">${h(s.artist)}</div></div><span class="key">${h(kt(s,''))}</span><button class="mini${n?' on':''}" data-addto="${s.id}" aria-label="Playlists desta música">${n?'✓ '+n:'+ lista'}</button><button class="swdel" data-del="song:${s.id}">Apagar</button></li>`}).join('')+(()=>{const n=q?0:lixoLe().length;return n?`<li class="empty" style="text-align:center"><button class="mini" data-lixo>🗑 Lixeira · ${n}</button></li>`:''})()
       :`<li class="empty"><div class="vazio">${songs.length?`<svg width="18" height="28" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg><b>Nada com essa busca</b><span>Tente o nome do artista ou só uma palavra do título.</span>`:`<svg width="22" height="34" viewBox="0 0 18.6 27.6" aria-hidden="true"><use href="#col" width="100%" height="100%"/></svg><b>Sua biblioteca começa aqui</b><span>Toque em <b>+ Música</b> para colar uma cifra de qualquer site, escrever do zero ou importar arquivos do OnSong.</span>`}</div></li>`;
   }else if(view==='comp'){
     const r=songs.filter(s=>s.comp&&(!qq||norm(s.title+' '+(s.text||'')).includes(qq))).sort((a,b)=>(b.mt||0)-(a.mt||0));
@@ -918,13 +918,31 @@ addEventListener('pointerup',()=>{sw=null});
 function cutsOf(p){return (p.cuts||[]).filter(c=>c&&c.n!=null).slice().sort((a,b)=>a.i-b.i)}
 function plSplice(p,at){p.items.splice(at,1);if(p.cuts)p.cuts=cutsOf(p).map(c=>c.i>at?Object.assign({},c,{i:c.i-1}):c)}
 function plKeep(p,ok){if(p.cuts&&p.cuts.length){const old=p.items;p.cuts=cutsOf(p).map(c=>Object.assign({},c,{i:old.slice(0,c.i).filter(ok).length}))}p.items=p.items.filter(ok)}
-function delSong(id){songs=songs.filter(s=>s.id!==id);pls.forEach(p=>{plKeep(p,x=>x!==id);if(p.tr)delete p.tr[id]});delete prefs[id];save();drawList()}
+/* 06/12 (ideia do Fauze): lixeira. Música ou ideia apagada fica 30 dias neste aparelho, com as playlists onde estava; dá para restaurar */
+const LIXO_DIAS=30;
+function lixoLe(){const L=store.get('lixo',[]),lim=Date.now()-LIXO_DIAS*864e5;return Array.isArray(L)?L.filter(x=>x&&x.s&&x.t>lim&&!songs.some(y=>y.id===x.s.id)):[]} /* voltou pelo Desfazer: sai da lixeira */
+function lixoPoe(id){const s=songs.find(x=>x.id===id);if(!s)return;const onde=[];pls.forEach(p=>p.items.forEach((x,i)=>{if(x===id)onde.push({p:p.id,i})}));
+  const L=lixoLe().filter(x=>x.s.id!==id);L.unshift({s:JSON.parse(JSON.stringify(s)),pf:prefs[id]?JSON.parse(JSON.stringify(prefs[id])):null,onde,t:Date.now()});store.set('lixo',L.slice(0,300))}
+function lixoVolta(id){const L=lixoLe(),k=L.findIndex(x=>x.s.id===id);if(k<0)return;const x=L.splice(k,1)[0];store.set('lixo',L);
+  if(!songs.some(s=>s.id===id)){songs.push(x.s);songs.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'pt'))}
+  if(x.pf&&!prefs[id])prefs[id]=x.pf;
+  for(const o of x.onde||[]){const p=plOf(o.p);if(!p||p.items.includes(id))continue;const i=Math.min(o.i,p.items.length);p.items.splice(i,0,id);if(p.cuts)p.cuts=cutsOf(p).map(c=>c.i>i?Object.assign({},c,{i:c.i+1}):c)}
+  save();drawList();toast(`"${x.s.title||'Música'}" voltou${(x.onde||[]).length?' (e para as playlists onde estava)':''}`)}
+function lixeira(){const html=()=>{const L=lixoLe();return L.length?`<p class="spnote" style="margin-top:0">Músicas e ideias apagadas ficam aqui por ${LIXO_DIAS} dias, só neste aparelho. Restaurar devolve também às playlists onde estavam.</p>`+L.map(x=>{const d=Math.floor((Date.now()-x.t)/864e5);return `<div class="row" style="align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0"><b>${h(x.s.title||'Sem título')}</b><br><small style="color:var(--muted)">${h(x.s.artist||(x.s.comp?'Ideia':''))}${x.s.artist||x.s.comp?' · ':''}apagada ${d<1?'hoje':d===1?'ontem':'há '+d+' dias'}</small></span><button class="mini" data-lv="${h(x.s.id)}">↺ Restaurar</button><button class="mini" data-lx="${h(x.s.id)}" style="color:var(--danger)" aria-label="Apagar de vez">✕</button></div>`}).join('')+`<button class="big" data-a="esvazia" style="color:var(--danger);margin-top:12px">Esvaziar a lixeira <span></span></button>`
+    :'<p class="spnote">A lixeira está vazia. Música ou ideia apagada fica aqui por '+LIXO_DIAS+' dias.</p>'};
+  modal('🗑 Lixeira',html(),e=>{const v=e.target.closest('[data-lv]'),x=e.target.closest('[data-lx]'),a=e.target.closest('[data-a="esvazia"]');
+    if(v){lixoVolta(v.dataset.lv);$('mBody').innerHTML=html();return}
+    const arm=b=>{if(b.dataset.arm&&Date.now()-b.dataset.arm<3000)return true;b.dataset.arm=Date.now();if(b.firstChild)b.firstChild.textContent=b.dataset.lx?'Apagar de vez?':'Toque de novo para esvaziar ';return false};
+    if(x){if(!arm(x))return;store.set('lixo',lixoLe().filter(y=>y.s.id!==x.dataset.lx));$('mBody').innerHTML=html();drawList();return}
+    if(a){if(!arm(a))return;store.set('lixo',[]);$('mBody').innerHTML=html();drawList()}},null,'Fechar')}
+$('list').addEventListener('click',e=>{if(e.target.closest('[data-lixo]'))lixeira()});
+function delSong(id){lixoPoe(id);songs=songs.filter(s=>s.id!==id);pls.forEach(p=>{plKeep(p,x=>x!==id);if(p.tr)delete p.tr[id]});delete prefs[id];save();drawList()}
 $('list').addEventListener('click',e=>{const sh=e.target.closest('[data-spshare]');if(sh){const p=plOf(sh.dataset.spshare);if(p&&p.spotify){const u=p.spotify.url;if(navigator.share&&!inFrame)navigator.share({title:p.name,url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>toast('Link copiado'),()=>toast(u))}return}
   const dl=e.target.closest('[data-del]');
   if(dl){e.stopPropagation();const[k,v]=dl.dataset.del.split(':');
     if(k==='song'){const s=songs.find(x=>x.id===v);snap('apagar música');delSong(v);toast(`"${s?s.title:'Música'}" apagada`,1)}
     else if(k==='pl'){const p=plOf(v);snap('apagar playlist');pls=pls.filter(x=>x.id!==v);save();drawList();toast(`Playlist "${p?p.name:''}" apagada (as músicas continuam)`,1);spApagarJunto(p)}
-    else if(k==='comp'){const s=songs.find(x=>x.id===v);snap('apagar ideia');songs=songs.filter(x=>x.id!==v);save();drawList();toast(`Ideia "${s?s.title:''}" apagada`,1)}
+    else if(k==='comp'){const s=songs.find(x=>x.id===v);snap('apagar ideia');lixoPoe(v);songs=songs.filter(x=>x.id!==v);save();drawList();toast(`Ideia "${s?s.title:''}" apagada`,1)}
     else if(k==='spx'){const p=plOf(v);if(p){delete p.spotify;save();drawList();toast('Tirado do seu Calisto. No Spotify a playlist continua com quem criou')}}
     else if(k==='spl'){const p=plOf(v),sp=window.calistoSpotify;if(!p||!p.spotify||!sp)return;const alvo={id:p.spotify.id,nome:p.name};dl.textContent='Apagando…'; /* 21/11: apaga a playlist no Spotify; no Calisto ela continua */
       (async()=>{try{if(!(await sp.pronto(null))){drawList();return}const r=await sp.apagarCalisto([alvo]);toast(r.n?`“${p.name}” apagada do Spotify (no Calisto ela continua)`:'Não deu para apagar no Spotify agora')}catch(x){toast('Não deu para falar com o Spotify agora.')}drawList()})()}
@@ -1895,6 +1913,6 @@ window.__calistoOk(window.calistoApp);
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const t=document.getElementById('toast');if(t){t.textContent='Calisto atualizado. Feche e abra para usar a versão nova.';t.hidden=false;setTimeout(()=>t.hidden=true,5000)}}})})}).catch(()=>{})})}</script>
 <script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./sync.5bf20e2f.js')</script>
 <script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./spotify.e70c24b6.js')</script>
-<script type="module" src="banda.9ed13373.js"></script>
+<script type="module" src="banda.3f0196ab.js"></script>
 </body>
 </html>

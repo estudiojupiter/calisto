@@ -398,20 +398,29 @@ function dono() {
         <p class="spnote">O que você mudar nesta playlist (ordem, tons, blocos, músicas) chega sozinho para eles. Só as músicas deste set vão para o link.</p>
         <button class="big primary" data-a="criar">Criar o set de banda <span>›</span></button>`,
         async e => { const b = e.target.closest('[data-a="criar"]'); if (!b) return; b.disabled = true; b.firstChild.textContent = 'Criando…';
-          try { await criar(p); app.toast('Set de banda criado. Preencha as Informações e mande o link.'); painel(p, 'info'); }
+          try { await criar(p); app.toast('Set de banda criado. Preencha as Informações e mande o link.'); painel(p, 'infoEd'); }
           catch (x) { console.warn('Calisto banda', x); b.disabled = false; b.firstChild.textContent = 'Criar o set de banda '; app.toast(navigator.onLine ? 'Não consegui criar agora. Tente de novo daqui a pouco.' : 'Sem internet agora.'); } }, null, 'Fechar');
       return;
     }
     aba = aba || 'info';
     const B = p.banda, I = B.info || {}, link = linkDe(B.cod);
-    const tabs = `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações do show'], ['banda', 'Banda']].map(([k, n]) => `<button class="${aba === k ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações do show'], ['banda', 'Banda']].map(([k, n]) => `<button class="${aba.startsWith(k) ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
     let corpo = '';
-    if (aba === 'info') {
+    if (aba === 'info') { // 06/12: quem criou o set vê as Informações como o músico vê; ✏️ Editar abre o formulário
+      const J = infoDe(p), wa = https(J.wa), sp = https(J.spotify);
+      const linha = ([k, nm, mapa]) => J[k] ? `<div style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--muted)">${nm}</small><div style="white-space:pre-wrap">${mapa ? `<a href="https://maps.google.com/?q=${encodeURIComponent(J[k])}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(J[k])}</a>` : esc(J[k])}</div></div>` : '';
+      const info = CAMPOV.map(linha).join('');
+      corpo = `<div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">${esc(J.nome || p.name)}</div>${info || '<p class="spnote">Nada preenchido ainda. Toque em ✏️ Editar para escrever data, horários, endereço…</p>'}
+        ${wa || sp ? `<div class="row" style="margin-top:10px">${wa ? `<a class="big" href="${esc(wa)}" target="_blank" rel="noopener" style="flex:1;color:#25d366">💬 Grupo <span>↗</span></a>` : ''}${sp ? `<a class="big" href="${esc(sp)}" target="_blank" rel="noopener" style="flex:1;color:#1ed760">Spotify <span>↗</span></a>` : ''}</div>` : ''}
+        <button class="big primary" data-a="editinfo" style="margin-top:10px">✏️ Editar Informações <span>›</span></button>
+        <p class="spnote">É assim que a banda vê. Só você edita.</p>`;
+    } else if (aba === 'infoEd') {
       corpo = CAMPOS.map(([k, nm, ph, multi]) => `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}</span>${multi
         ? `<textarea class="f" data-f="${k}" rows="2" placeholder="${esc(ph)}">${esc(I[k] || (k === 'nome' ? p.name : ''))}</textarea>`
         : `<input class="f" data-f="${k}" value="${esc(I[k] || (k === 'nome' ? p.name : ''))}" placeholder="${esc(ph)}">`}</label>`).join('')
         + `<p class="spnote">Só você mexe nas Informações. Salva sozinho e chega para a banda.${p.spotify && p.spotify.url ? ' O link do Spotify desta playlist vai junto.' : ''}</p>`
-        + `<p class="spnote">A setlist é esta playlist: ordem, tons, blocos e falas você muda aqui no Calisto, como sempre. Se você marcar um admin, o que ele mudar pelo link chega aqui sozinho.</p>`;
+        + `<p class="spnote">A setlist é esta playlist: ordem, tons, blocos e falas você muda aqui no Calisto, como sempre. Se você marcar um admin, o que ele mudar pelo link chega aqui sozinho.</p>`
+        + `<button class="big primary" data-a="verinfo">✓ Pronto, ver como a banda vê <span>›</span></button>`;
     } else {
       corpo = `<div style="background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;margin-bottom:8px">${esc(link)}</div>
         <div class="row"><button data-a="copiar" style="flex:1">Copiar link</button><button data-a="wa" style="flex:1;color:#25d366">Mandar no WhatsApp</button></div>
@@ -431,6 +440,8 @@ function dono() {
         return;
       }
       const a = t.dataset.a;
+      if (a === 'editinfo') return painel(p, 'infoEd');
+      if (a === 'verinfo') return painel(p, 'info');
       if (a === 'copiar') { try { await navigator.clipboard.writeText(link); app.toast('Link copiado'); } catch (x) { app.toast('Segure no link acima e copie'); } }
       else if (a === 'wa') {
         const hor = String(I.hor || '').split('\n')[0];
@@ -454,7 +465,7 @@ function dono() {
       }
     }, null, 'Pronto');
     const body = document.getElementById('mBody');
-    if (aba === 'info') {
+    if (aba === 'infoEd') {
       let t = 0;
       body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; B.info = B.info || {}; B.info[k] = e.target.value; if (k === 'nome' && !e.target.value.trim()) delete B.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); });
     } else {
