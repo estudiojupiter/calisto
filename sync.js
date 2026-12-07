@@ -7,7 +7,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp,
-  Timestamp, onSnapshot, setDoc, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  Timestamp, onSnapshot, setDoc, addDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const fb = getApps().length ? getApp() : initializeApp({ // 06/12: o banda.js usa o mesmo app (mesmo login)
   apiKey: 'AIzaSyBuAc6ADu1qf5RIIGPdY_oB_jHRGCB5WXs',
@@ -161,6 +161,7 @@ async function sync(manual) {
   try {
     await pull();
     const n = await push();
+    try { await histSync(); } catch (e) { console.warn('Calisto histórico', e); }
     lastOk = Date.now(); show('ok');
     if (manual) app.toast(n ? `Sincronizado (${n} mudança${n > 1 ? 's' : ''} enviada${n > 1 ? 's' : ''})` : 'Tudo sincronizado');
   } catch (e) {
@@ -170,6 +171,24 @@ async function sync(manual) {
   } finally {
     busy = false;
     if (again) { again = false; setTimeout(sync, 300); }
+  }
+}
+
+// 07/12: histórico de tocadas (users/{uid}/hist/{dia} = {d, s: {idDaMúsica: {t, a, k, o, tr, c, pl, pn, n, at}}, u}).
+// Sobe o que foi marcado neste aparelho e traz o dos outros (Mac + celular juntos). Base das métricas de repertório.
+let histPuxado = 0;
+async function histSync() {
+  if (!app.hist) return;
+  const F = app.hist.fila();
+  for (let i = 0; i < F.length; i += 200) {
+    const part = F.slice(i, i + 200), b = writeBatch(db);
+    for (const o of part) b.set(doc(db, 'users', user.uid, 'hist', o.d), o.off ? { d: o.d, s: { [o.id]: deleteField() }, u: serverTimestamp() } : { d: o.d, s: { [o.id]: o.ev }, u: serverTimestamp() }, { merge: true });
+    await b.commit(); app.hist.tira(part.length);
+  }
+  if (F.length || Date.now() - histPuxado > 10 * 60e3) {
+    const q = await getDocs(collection(db, 'users', user.uid, 'hist')), o = {};
+    q.forEach(d => { const v = d.data(); if (v && v.s) o[d.id] = v.s; });
+    app.hist.junta(o); histPuxado = Date.now();
   }
 }
 

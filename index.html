@@ -735,10 +735,35 @@ const ktPl=(s,p)=>trKey(s.key,plTr(p,s.id))+capoTxtOf(plCapo(p,s));
 
 /* ---------- tocadas no show de hoje (o "dia do show" vira às 6h da manhã) ---------- */
 const showDay=()=>new Date(Date.now()-6*3600e3).toISOString().slice(0,10);
-let played=store.get('played',{day:'',ids:[]});
+let played=store.get('played',{day:'',ids:[]});const playedRaw=JSON.parse(JSON.stringify(played)); /* 07/12: cópia para recuperar o último show no histórico */
 function playedIds(){if(played.day!==showDay())played={day:showDay(),ids:[]};return played.ids}
 const isPlayed=id=>playedIds().includes(id);
-function setPlayed(id,on){const ids=playedIds();const i=ids.indexOf(id);if(on&&i<0)ids.push(id);if(!on&&i>=0)ids.splice(i,1);store.set('played',played)}
+function setPlayed(id,on,semHist){const ids=playedIds();const i=ids.indexOf(id);if(on&&i<0){ids.push(id);histMarca(id,true)}if(!on&&i>=0){ids.splice(i,1);if(!semHist)histMarca(id,false)}store.set('played',played)}
+/* 07/12: histórico de tocadas, para as métricas de repertório (como o OnSong fazia) e, no futuro, ajudar a montar setlists.
+   Um registro por música por dia de show (o dia vira às 6h): título, artista, tom tocado, tom original, capo, playlist, ordem e hora.
+   Fica no aparelho (hist), vai junto no backup e sobe para a conta (users/{uid}/hist/{dia}) pela sincronização. Sem tela no app por enquanto. */
+let hist=store.get('hist',{}),histFila=store.get('histFila',[]);
+function histEv(id){const s=songs.find(x=>x.id===id);if(!s)return null;const pl=(curPlay&&plOf(curPlay))||(view==='pl'&&plOf(curPl))||null;const aberto=!!(cur&&cur.id===id&&!$('stage').hidden);
+  const t=aberto?tr:pl?plTr(pl,id):getTr(id,''),c=pl?plCapo(pl,s):getCapo(s,aberto?singer:'');
+  return Object.assign({t:s.title||'',a:s.artist||'',k:trKey(s.key,t)||s.key||'',o:s.key||'',tr:t||0,c:c||0,at:Date.now()},pl?{pl:pl.id,pn:pl.name}:{},aberto&&singer?{sg:singer}:{})}
+function histMarca(id,on,dia,ev){if(BANDA)return;dia=dia||showDay();const D=hist[dia]=hist[dia]||{};
+  if(on){if(D[id])return;ev=ev||histEv(id);if(!ev)return;if(ev.n==null)ev.n=Object.keys(D).length+1;D[id]=ev;histFila.push({d:dia,id,ev})}
+  else{if(!D[id]){if(!Object.keys(D).length)delete hist[dia];return}delete D[id];histFila.push({d:dia,id,off:1})}
+  if(!Object.keys(D).length)delete hist[dia];
+  store.set('hist',hist);store.set('histFila',histFila.slice(-3000));if(window.calistoSync)calistoSync.changed()}
+function histRecupera(){if(BANDA||!playedRaw||!playedRaw.day||!(playedRaw.ids||[]).length)return;const k='histRec_'+playedRaw.day;if(store.get(k,0))return;
+  const ids=playedRaw.ids.filter(id=>songs.some(s=>s.id===id));if(!ids.length)return; /* biblioteca ainda carregando: tenta na próxima abertura */const cand=pls.map(p=>[p,ids.filter(id=>p.items.includes(id)).length]).sort((a,b)=>b[1]-a[1])[0],pl=cand&&cand[1]>=Math.max(2,ids.length/2)?cand[0]:null;
+  ids.forEach((id,i)=>{const s=songs.find(x=>x.id===id),t=pl?plTr(pl,id):getTr(id,'');histMarca(id,true,playedRaw.day,Object.assign({t:s.title||'',a:s.artist||'',k:trKey(s.key,t)||s.key||'',o:s.key||'',tr:t||0,c:(pl?plCapo(pl,s):getCapo(s,''))||0,at:0,n:i+1,rec:1},pl?{pl:pl.id,pn:pl.name}:{}))});
+  store.set(k,1)}
+setTimeout(()=>{try{histRecupera()}catch(e){console.warn('hist',e)}},4000);
+/* 07/12: página escondida para o Gui e o Claude lerem o histórico (abrir o Calisto com #metricas no fim do endereço). Sem botão no app */
+function histPagina(){const dias=Object.keys(hist).sort().reverse(),cont={};dias.forEach(d=>Object.entries(hist[d]).forEach(([id,e])=>{const c=cont[id]=cont[id]||{t:e.t,a:e.a,n:0,ult:d,tons:{}};c.n++;c.tons[e.k]=(c.tons[e.k]||0)+1}));
+  const top=Object.values(cont).sort((a,b)=>b.n-a.n||b.ult.localeCompare(a.ult)).slice(0,30);
+  modal('📊 Histórico de tocadas',`<p class="spnote" style="margin-top:0">${dias.length} dia${dias.length===1?'':'s'} de show · ${Object.keys(cont).length} músicas diferentes. Só para o Gui e o Claude (sem botão no app).</p>`
+    +dias.slice(0,10).map(d=>{const L=Object.values(hist[d]).sort((a,b)=>(a.n||0)-(b.n||0));const pn=[...new Set(L.map(e=>e.pn).filter(Boolean))].join(', ');return `<div style="margin:10px 0 4px;font-weight:700">${h(d.split('-').reverse().join('/'))}${pn?' · '+h(pn):''} · ${L.length}</div>`+L.map(e=>`<div style="font-size:.9rem">${e.n||'·'}. ${h(e.t)} <small style="color:var(--muted)">${h(e.a)} · ${h(e.k)}${e.k!==e.o?' (orig. '+h(e.o)+')':''}${e.c?' · capo '+e.c:''}</small></div>`).join('')}).join('')
+    +(top.length?`<div style="margin:14px 0 4px;font-weight:700">Mais tocadas</div>`+top.map(c=>`<div style="font-size:.9rem">${c.n}× ${h(c.t)} <small style="color:var(--muted)">${h(c.a)}</small></div>`).join(''):'')
+    +`<pre id="histJson" style="white-space:pre-wrap;font-size:10px;opacity:.6;max-height:20vh;overflow:auto">${h(JSON.stringify(hist))}</pre>`,null,null,'Fechar')}
+if(location.hash==='#metricas')setTimeout(()=>{try{window.calistoSync&&calistoSync.now&&calistoSync.now()}catch(e){}setTimeout(histPagina,2500)},3000); /* as tocadas que já estavam marcadas no aparelho (ex.: o show de ontem) entram no histórico uma vez */
 
 /* ---------- biblioteca ---------- */
 function uid(){return Math.random().toString(36).slice(2,10)}
@@ -751,12 +776,13 @@ window.calistoApp={state:()=>({songs,pls,prefs,ui}),
   apply(o){if(o.songs){const old=new Map(songs.map(s=>[s.id,s]));songs=o.songs.map(n=>{const x=old.get(n.id);if(!x||x===n)return x||n;for(const k in x)delete x[k];return Object.assign(x,n)});songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'))}if(o.pls)pls=o.pls;if(o.prefs)prefs=o.prefs;if(o.songs||o.pls||o.prefs)bigSet({songs,playlists:pls,prefs});
     if(o.singers){ui.singers=o.singers;store.set('ui',ui)}if(curPl&&!plOf(curPl)){curPl=null;if(view==='pl')view='pls'}drawList()},
   modal:(...a)=>modal(...a),close:()=>closeModal(),toast:(m,u)=>toast(m,u),snap:(l,a)=>snap(l,a),save:()=>save(),redraw:()=>drawList(),fmt:s=>fmtTotal(s),backup:()=>backupFile(),
+  hist:{fila:()=>histFila.slice(),tira:n=>{histFila.splice(0,n);store.set('histFila',histFila)},junta:o=>{for(const d in o){hist[d]=Object.assign({},o[d],hist[d]||{});if(!Object.keys(hist[d]).length)delete hist[d]}store.set('hist',hist)},dados:()=>hist},
   pl:{tr:(p,id)=>plTr(p,id),capo:(p,s)=>plCapo(p,s),cuts:p=>cutsOf(p)},
   tocar:(ids,i,plid)=>open(ids,i,'',plid),key:(k,n)=>trKey(k,n),avisos:()=>refreshAv(),
   reshow:()=>{if(!$('stage').hidden&&cur){const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}}}; /* 06/12: banda.js monta o set com o mesmo tom, capo e blocos da playlist */
 /* 06/12: baixar backup (toda a biblioteca num arquivo, sem os áudios) e voltar com ele por Importar arquivos, sem apagar nada do que já existe */
 async function backupFile(){const d=new Date(),dt=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const file=new File([JSON.stringify({calisto:'backup',v:1,data:d.toISOString(),songs,pls,prefs,singers:ui.singers||[]})],`Calisto-backup-${dt}.json`,{type:'application/json'});
+  const file=new File([JSON.stringify({calisto:'backup',v:1,data:d.toISOString(),songs,pls,prefs,singers:ui.singers||[],hist})],`Calisto-backup-${dt}.json`,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Backup do Calisto'});return}catch(e){if(e&&e.name==='AbortError')return}} /* celular: Salvar em Arquivos, Drive, WhatsApp */
   const url=URL.createObjectURL(file),l=document.createElement('a');l.href=url;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   toast(`Backup baixado: ${songs.length} música${songs.length===1?'':'s'} e ${pls.length} playlist${pls.length===1?'':'s'}`)}
@@ -770,6 +796,7 @@ function restoreBackup(o){const have=new Set(songs.map(s=>s.id)),ta=new Map(song
     const items=(q.items||[]).map(i=>map[i]).filter(Boolean),tr={};for(const k in q.tr||{})if(map[k])tr[map[k]]=q.tr[k];
     pls.push(Object.assign({},q,{items,tr}));pa++}
   for(const a of o.singers||[])if(!ui.singers.includes(a))ui.singers.push(a);store.set('ui',ui);
+  if(o.hist&&typeof o.hist==='object')for(const dia in o.hist)for(const id in o.hist[dia]){const sid=map[id]||id;if(!(hist[dia]&&hist[dia][sid]))histMarca(sid,true,dia,Object.assign({},o.hist[dia][id]))} /* 07/12: o histórico vem junto no backup */
   songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));save();drawList();
   toast(`${o.rotulo?o.rotulo+':':'Backup:'} ${add} música${add===1?'':'s'} nova${add===1?'':'s'}${same?`, ${same} já existia${same===1?'':'m'}`:''} · ${pa} playlist${pa===1?'':'s'}`)}
 // biblioteca convertida do backup do OnSong: músicas + playlists (com o tom de cada set). Não sobrescreve o que já existe.
@@ -905,7 +932,7 @@ const qxGo=x=>{const i=$(x.dataset.qx);if(!i)return;i.value='';x.hidden=true;i.d
 for(const ev of ['pointerdown','touchstart'])document.addEventListener(ev,e=>{const x=e.target.closest&&e.target.closest('.qx');if(!x)return;e.preventDefault();e.stopPropagation();qxGo(x)},{capture:true,passive:false});
 document.addEventListener('click',e=>{const x=e.target.closest('.qx');if(!x)return;e.stopPropagation();e.preventDefault();qxGo(x)},true);
 $('bibZero').addEventListener('click',()=>{playedIds().splice(0);store.set('played',played);drawList();toast('Tocadas zeradas')});
-$('lib').addEventListener('click',e=>{if(e.target.id==='spOut'&&window.calistoSpotify){calistoSpotify.disconnect();toast('Spotify desconectado neste aparelho');return}if(e.target.id==='plZero'){const p=plOf(curPl);if(p){p.items.forEach(id=>setPlayed(id,false));drawList();toast('Tocadas zeradas')}}});
+$('lib').addEventListener('click',e=>{if(e.target.id==='spOut'&&window.calistoSpotify){calistoSpotify.disconnect();toast('Spotify desconectado neste aparelho');return}if(e.target.id==='plZero'){const p=plOf(curPl);if(p){p.items.forEach(id=>setPlayed(id,false,true)); /* zerar para o próximo show não apaga o histórico */drawList();toast('Tocadas zeradas')}}});
 // arrastar a linha para a esquerda mostra o botão vermelho; tocar nele apaga
 let sw=null,swNoClick=0;
 $('list').addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li||!li.querySelector('.swdel')||e.target.closest('.hd,.swdel'))return;sw={li,x:e.clientX,y:e.clientY,done:false}});
@@ -1911,7 +1938,7 @@ window.__calistoOk(window.calistoApp);
 })();
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const t=document.getElementById('toast');if(t){t.textContent='Calisto atualizado. Feche e abra para usar a versão nova.';t.hidden=false;setTimeout(()=>t.hidden=true,5000)}}})})}).catch(()=>{})})}</script>
-<script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./sync.5bf20e2f.js')</script>
+<script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./sync.17605b8f.js')</script>
 <script type="module">if(!new URLSearchParams(location.search).has('banda'))import('./spotify.e70c24b6.js')</script>
 <script type="module" src="banda.053aea5d.js"></script>
 </body>
