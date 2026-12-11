@@ -139,7 +139,7 @@ function setPalco(seq, so, tr) {
 }
 // equipe do show (cadastros da nuvem) no formato da tela; o dono sempre entra, mesmo sem cadastro
 function equipePalco(EQ, d) {
-  const L = (EQ || []).map(x => ({ id: x.uid, nome: x.nome || 'Sem nome', papel: x.uid === d.dono ? 'dono' : funcsDe(x).includes('Técnico de som') ? 'tecnico' : 'musico', wa: x.wa || '' }));
+  const L = (EQ || []).map(x => ({ id: x.uid, nome: x.nome || 'Sem nome', papel: x.uid === d.dono ? 'dono' : funcsDe(x).includes('Técnico de som') ? 'tecnico' : 'musico', wa: x.wa || '', funcs: funcsDe(x) }));
   if (d.dono && !L.some(x => x.id === d.dono)) L.unshift({ id: d.dono, nome: d.donoNome || 'Quem criou o set', papel: 'dono', wa: '' });
   return L.sort((a, b) => (b.papel === 'dono') - (a.papel === 'dono'));
 }
@@ -205,6 +205,7 @@ function nuvemPalco(F, db, cod, uid, cad) {
     ops = JSON.parse(JSON.stringify(ops));
     const G = {};
     for (const o of ops) { const i = o.k.indexOf('|'), p = o.k.slice(0, i); (G[p] = G[p] || []).push([o.k.slice(i + 1), o.v]); }
+    let falhou = false;
     for (const p in G) {
       const [tipo, id] = p.split(':'), C = G[p];
       try {
@@ -224,8 +225,9 @@ function nuvemPalco(F, db, cod, uid, cad) {
             else if (c === 'vistos' && (v || []).includes(uid)) await F.updateDoc(r, { vistos: F.arrayUnion(uid) });
           }
         }
-      } catch (e) { console.warn('Calisto palco gravar', p, e); manda('erro', { p, code: e && e.code, ks: C.map(x => p + '|' + x[0]) }); } // ks: a tela tenta de novo depois
+      } catch (e) { falhou = true; console.warn('Calisto palco gravar', p, e); manda('erro', { p, code: e && e.code, ks: C.map(x => p + '|' + x[0]) }); } // ks: a tela tenta de novo depois
     }
+    if (!falhou) manda('salvo', {}); // 11/12 (v5.21): a tela mostra "Salvo na nuvem"
   }
   return { ouvir, gravar, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
 }
@@ -627,9 +629,9 @@ async function visita(cod) {
     const pl = e.target.closest('[data-pal]');
     if (pl) {
       const k = pl.dataset.pal;
-      if (k === 'tela') return abrirPalco(cod, { eu: conta() ? u.uid : 'visita', nuvem: conta() ? nuvemPalco(FS, db, cod, u.uid, { nome: quem(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(conta() ? EQ : [], D || {}), set: setPalco(D && D.set && D.set.seq, D && D.songs, D && D.set && D.set.tr), info: { nome: infoToda().nome || (D && D.set && D.set.nome) || '', data: infoToda().data || '' } },
+      // 11/12 (v5.21): a ficha é uma só, a do Modo Banda (a antiga gravava só nome e função e a pessoa achava que tinha preenchido)
+      if (k === 'tela' || k === 'ficha') return abrirPalco(cod, { aba: k === 'ficha' ? 'ficha' : '', eu: conta() ? u.uid : 'visita', nuvem: conta() ? nuvemPalco(FS, db, cod, u.uid, { nome: quem(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(conta() ? EQ : [], D || {}), set: setPalco(D && D.set && D.set.seq, D && D.songs, D && D.set && D.set.tr), info: { nome: infoToda().nome || (D && D.set && D.set.nome) || '', data: infoToda().data || '' } },
         { entrar: entrarConta, tocar: () => { const l = home.querySelector('[data-bdi="0"]'); if (l) l.click(); }, spotify: https(infoToda().spotify) });
-      if (k === 'ficha') return conta() ? abrirFicha({ db, cod, uid: u.uid, EQ }) : entrarConta();
       if (k === 'rider') return app.imprimir(riderHtml(EQ, infoToda(), D && D.donoNome));
       if (k === 'lembrar') return window.open('https://wa.me/?text=' + encodeURIComponent(lembrarMsg(infoToda(), base() + '?banda=' + cod)), '_blank', 'noopener');
     }
@@ -892,8 +894,7 @@ function dono() {
   }
   function palcoAcao(k, cod, I, volta) {
     const EQ = palEQ[cod] || [];
-    if (k === 'tela') { const p = app.state().pls.find(x => (x.banda && x.banda.cod === cod) || x.lig === cod); return abrirPalco(cod, palcoDoApp(cod, EQ, I), { tocar: () => { app.close(); if (p) app.abrirPl(p.id); }, spotify: https(I && I.spotify) }); }
-    if (k === 'ficha') return abrirFicha({ db, cod, uid: user.uid, EQ, depois: volta });
+    if (k === 'tela' || k === 'ficha') { const p = app.state().pls.find(x => (x.banda && x.banda.cod === cod) || x.lig === cod); return abrirPalco(cod, Object.assign(palcoDoApp(cod, EQ, I), { aba: k === 'ficha' ? 'ficha' : '' }), { tocar: () => { app.close(); if (p) app.abrirPl(p.id); }, spotify: https(I && I.spotify) }); }
     if (k === 'rider') { const p = app.state().pls.find(x => (x.banda && x.banda.cod === cod) || x.lig === cod); return app.imprimir(riderHtml(EQ, I, p && p.banda ? quemSou() : ligD[cod] && ligD[cod].donoNome)); }
     if (k === 'lembrar') return window.open('https://wa.me/?text=' + encodeURIComponent(lembrarMsg(I, linkDe(cod))), '_blank', 'noopener');
   }

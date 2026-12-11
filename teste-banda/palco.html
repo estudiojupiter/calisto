@@ -212,6 +212,10 @@ body.fsOn{overflow:hidden}
 .acs{min-width:9.5em;padding:6px 8px;font-size:.85rem}.acped{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:.8rem}
 .voltar{min-width:36px;min-height:30px!important;padding:0 10px!important;margin-right:6px;border-radius:999px;font-size:1.1rem;line-height:1} /* Etapa 3: volta para o Calisto */
 .subst{border-color:var(--accent)}.subl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.subl:last-of-type{border-bottom:0}.subd{display:block;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:.86rem;line-height:1.4}.subd i{display:block;font-style:normal;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.nuvst{font-size:.74rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin-right:6px}.nuvst.ok{color:var(--ok)}.nuvst.w{color:var(--warn);border-color:var(--warn)}.nuvst:empty{display:none}
+.encbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}.encbox .lb small{color:var(--muted);font-weight:400}
+.rotadd{background:var(--soft);border:1px solid var(--accent);border-radius:14px;padding:12px;margin:10px 0}.rotedbox{background:var(--panel2);border:1px dashed var(--accent);border-radius:14px;padding:10px;margin-top:12px}.rotvebox{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:14px;background:var(--bg)}.rothd{font-weight:800;color:var(--accent);margin-bottom:6px}.rothd small{color:var(--muted);font-weight:400}.rotvebox .rothd{color:var(--ink)}.rotedbox .redit:first-of-type{margin-top:4px}
+.blq{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}.blq .lb small{color:var(--muted);font-weight:400}
 .subb{display:flex;gap:6px;flex:none} /* v5.16 */
 .qm.nv{background:var(--accent);color:#fff;position:relative}.qm.nv::after{content:'';position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e5484d;border:2px solid var(--bg,#fff)} /* 11/12 (v5.11): a função mudou e a pessoa ainda não abriu o ? */
 .perm h2{display:flex;align-items:center;gap:8px}.perm ul{margin:8px 0 0;padding-left:20px;line-height:1.5}.perm li{margin:3px 0}.perm .x{margin-left:auto}
@@ -311,7 +315,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.20</span><span style="flex:1"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.21</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -321,7 +325,7 @@ body.cel .rider table{display:table;overflow:visible}
 <script src="palco-nucleo.js"></script>
 <script>
 // 11/12 (Etapa 2): a lógica pura mora no palco-nucleo.js (o mesmo arquivo que vai para o Calisto)
-const {subDetalhe,viuHora,nuvemCampos,nuvemDe,nuvemPoe,nuvemTiraRec,carimbar,substituidos,subResolve,limpaVelho,ocu,icDe,posDe,mapaVale,ACESSO,ACOPLA,camPed,AMB,BATMIC,FUNC_NOME,MAPIC,FONEI,temFone,adminDe,funcDe,BOLT,BX_ASAI,BX_LIN,CALM,CAMS,COLCHEIA,COLN,CORDAS,CORDA_CAP,CRED_CAMPOS,DONO,EV_SUG,FUNCS,GRP,GT_ASAI,GT_LIN,GT_SAI,INST,INSTI,LIBS,MESAS,MIC3,MICPED,OBI_G,OBI_PH,OBS_PH,P,RETN,RETOP,ROT_QUEM,ROT_SUG,ROT_TIPO,TEC_SUG,TOCA,acessoTxt,ambTxt,backline,blocoSet,blocosPl,brl,bxLig,cajMic,camTxt,canEd,carregar,contatosRider,cordaNome,credFalta,credVal,dig,dtxt,edCanais,ehMic,equipTabela,esc,extTxt,fichaDe,fnLab,foneFmt,gtLig,hCheg,hPass,hhmm,instDe,itensFicha,juntar,legenda,libsPdf,ligDe,linhas,listaDe,localCurto,mapaItens,mapaSvg,marcoH,minTom,money,musicos,obsEquipe,obsInst,okF,pdfNome,percDec,percOutras,percPlano,permsDe,plural,primeiro,prodAprov,prodCache,prodPed,prodSt,quemNome,quemRider,regDe,regentes,retDe,riderCab,riderHtml,riderPdf,rotItens,showHor,sisOk,tamBanda,temBaterista,temCajon,tfmt,tmin,toca,tomDe,tomTotal,verChave,verTxt,vozQ,waDe}=PalcoNucleo;
+const {subDetalhe,viuHora,tecAprov,tecPed,ampSim,ampQuem,ampCasa,blAvisos,BL_PROD,nuvemCampos,nuvemDe,nuvemPoe,nuvemTiraRec,carimbar,substituidos,subResolve,limpaVelho,ocu,icDe,posDe,mapaVale,ACESSO,ACOPLA,camPed,AMB,BATMIC,FUNC_NOME,MAPIC,FONEI,temFone,adminDe,funcDe,BOLT,BX_ASAI,BX_LIN,CALM,CAMS,COLCHEIA,COLN,CORDAS,CORDA_CAP,CRED_CAMPOS,DONO,EV_SUG,FUNCS,GRP,GT_ASAI,GT_LIN,GT_SAI,INST,INSTI,LIBS,MESAS,MIC3,MICPED,OBI_G,OBI_PH,OBS_PH,P,RETN,RETOP,ROT_QUEM,ROT_SUG,ROT_TIPO,TEC_SUG,TOCA,acessoTxt,ambTxt,backline,blocoSet,blocosPl,brl,bxLig,cajMic,camTxt,canEd,carregar,contatosRider,cordaNome,credFalta,credVal,dig,dtxt,edCanais,ehMic,equipTabela,esc,extTxt,fichaDe,fnLab,foneFmt,gtLig,hCheg,hPass,hhmm,instDe,itensFicha,juntar,legenda,libsPdf,ligDe,linhas,listaDe,localCurto,mapaItens,mapaSvg,marcoH,minTom,money,musicos,obsEquipe,obsInst,okF,pdfNome,percDec,percOutras,percPlano,permsDe,plural,primeiro,prodAprov,prodCache,prodPed,prodSt,quemNome,quemRider,regDe,regentes,retDe,riderCab,riderHtml,riderPdf,rotItens,showHor,sisOk,tamBanda,temBaterista,temCajon,tfmt,tmin,toca,tomDe,tomTotal,verChave,verTxt,vozQ,waDe}=PalcoNucleo;
 PalcoNucleo.usar({S:()=>S,EQUIPE:()=>EQUIPE,SET:()=>SET});
 "use strict";
 const $=id=>document.getElementById(id);
@@ -335,6 +339,21 @@ const COD=(new URLSearchParams(location.search).get('cod')||'').replace(/[^\w-]/
 const PONTE=(()=>{try{return COD&&window.parent!==window&&parent.calistoPalco?parent.calistoPalco.dados(COD,window.name||''):null}catch(e){return null}})();
 const APP=!!PONTE;
 const CTL=k=>{try{const c=parent.calistoPalco;if(c&&c[k])return c[k]()}catch(e){}}; // fechar · entrar: o app cuida
+// 11/12 (v5.21): exemplos curtos da especificação (até 60 letras)
+const OBC={'Bateria':'Ex.: bumbo com furo na pele','Percussão':'Ex.: congas lado a lado','Voz':'Ex.: canto com o mic na mão','Backing vocal':'Ex.: só em 3 músicas','Guitarra':'Ex.: a pedaleira já sai mixada','Baixo':'Ex.: prefiro a linha do amp','Violão':'Ex.: violão de nylon','Teclado':'Ex.: 2 saídas estéreo','Sopro':'Ex.: sax alto e flauta'};
+// 11/12 (v5.21): momento novo num formulário em cima, com todos os campos; só entra no roteiro quando confirma (e entra no topo)
+const ROT_TN={marco:'Marco (chegada, passagem)',pausa:'Pausa',mom:'Momento do evento'};
+function rotNovoHtml(){const n=S.rotNovo;
+  if(!n)return `<div class="rothd">➕ Acrescentar um momento</div><div class="chips">${ROT_SUG.map(([t,nm],i)=>`<button data-rsug="${i}">+ ${esc(nm)}</button>`).join('')}<button data-x="rotOutro">+ Outro momento</button></div>`;
+  return `<div class="rothd">➕ Momento novo <small>(preencha e confirme)</small></div>
+    <label class="fl"><span>Nome</span><input class="f" data-rn="txt" value="${esc(n.txt)}" placeholder="Ex.: entrada dos noivos, homenagem" style="font-weight:700"></label>
+    <div class="q" style="margin-top:8px"><div class="lb">Tipo</div><div class="chips">${Object.keys(ROT_TN).map(t=>`<button class="${n.t===t?'on':''}" data-rnt="${t}">${ROT_TIPO[t]} ${ROT_TN[t]}</button>`).join('')}</div></div>
+    <div class="rgrid"><label class="fl"><span>Começa (opcional)</span><input class="f" type="time" step="300" data-rn="ini" value="${hhmm(n.ini)}"></label><label class="fl"><span>Termina (opcional)</span><input class="f" type="time" step="300" data-rn="fim" value="${hhmm(n.fim)}"></label>
+      <button class="apx${n.aprox?' on':''}" data-x="rnAprox" title="Horário aproximado">≈ aprox.</button>
+      <label class="fl"><span>Quem puxa</span><select class="f" data-rn="quem"><option value="">—</option>${ROT_QUEM.map(q=>`<option${n.quem===q?' selected':''}>${q}</option>`).join('')}</select></label></div>
+    <input class="f" data-rn="nota" value="${esc(n.nota)}" placeholder="Recado para este momento (opcional). Ex.: microfone de fala ligado">
+    <div class="row2" style="margin-top:10px"><button class="pri" data-x="rnOk">✓ Pôr no roteiro</button><button data-x="rnCancela">Cancelar</button></div>
+    <p class="note">Sem horário, ele entra no topo da lista e você arrasta pelo ☰. Com horário, entra no lugar certo do tempo.</p>`}
 // ---------- equipe deste show ----------
 const EQUIPE=APP?PONTE.equipe:[
   {id:'gui',nome:'Ana Lima',papel:'dono',wa:''},
@@ -407,9 +426,9 @@ if(!S.v52){const sh=S.show,mk=(t,txt,ini,o)=>Object.assign({id:'r'+Math.random()
   (sh.momentos||[]).forEach(m=>{const it=mk(/intervalo|almoço/i.test(m.txt)?'pausa':'mom',m.txt,m.h,{aprox:!!m.h});const [q,bid]=String(m.pos||'').split(':'),j=R.findIndex(r=>r.bid===bid);
     if(j<0)R.push(it);else R.splice(q==='antes'?j:j+1,0,it)});
   sh.rot=R;S.rotAb={};delete sh.momentos;delete sh.cheg;delete sh.pass;delete sh.hor;S.v52=1}
-if(!S.prodOk)S.prodOk={}; // 11/12 (v5.6): produtor só edita depois que o dono aprova
+if(!S.prodOk)S.prodOk={};if(!S.tecOk)S.tecOk={}; // 11/12 (v5.6): produtor só edita depois que o dono aprova
 if(!S.prodCache)S.prodCache={}; // 11/12 (v5.10): na aprovação, o dono escolhe se o produtor mexe nos cachês
-if(APP){S.eu=PONTE.eu;S.simCel=false;const I=PONTE.info||{};if(I.nome)S.show.nome=I.nome;if(I.data)S.show.data=I.data} // no app: quem sou vem da conta
+if(APP){S.eu=PONTE.eu;S.simCel=false;const I=PONTE.info||{};if(I.nome)S.show.nome=I.nome;if(I.data)S.show.data=I.data;if(PONTE.aba==='ficha')S.aba='ficha'} // no app: quem sou vem da conta
 if(!S.admins)S.admins={};if(!S.mapaIc)S.mapaIc={};if(!S.prodDado)S.prodDado={};if(!S.permVisto)S.permVisto={}; // 11/12 (v5.11): admin dado pelo dono/produtor · o ? de permissões avisa quando muda
 // 11/12 (v5.7): a "versão" do rider muda quando muda algo que aparece nele
 const salvar=()=>{carimbar();const k=verChave();if(k!==S.verK){S.verK=k;S.ver=Date.now()}ST.set(JSON.stringify(S));histTrack();nuvemEnvia()};
@@ -421,18 +440,27 @@ function grupoDe(k){const t=k.slice(0,k.indexOf('|')).split(':')[0];return t==='
 function hj(v){const t=JSON.stringify(v===undefined?null:v);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
 function podeGravar(k){const i=k.indexOf('|'),t=grupoDe(k),cp=k.slice(i+1),id=k.slice(0,i).split(':')[1]||'';if(visita())return false;
   if(t==='marca')return chefe();
-  if(t==='prod')return chefe()||(tecnico()&&(S.tecDoc||[]).includes(S.eu)&&campoTec(cp)); // técnico: só depois que a nuvem já o tem como técnico (é o que a regra confere)
+  if(t==='prod')return chefe()||(tecnico()&&tecAprov(S.eu)&&campoTec(cp)); // técnico: aprovado pelo dono (no aparelho dele, tecOk vem da nuvem: é o que a regra confere)
   if(t==='equipe')return id===S.eu;
   if(t==='valores')return eu().papel==='dono'||(chefe()&&!!S.prodCache[S.eu]);
   if(t==='cred')return id===S.eu;
   if(t==='doc')return cp==='admins'?chefe():eu().papel==='dono';
   if(t==='rec'){const r=S.recados.find(x=>x.id===id);if(!r)return false;return cp==='*'?r.de===S.eu:cp==='fix'?chefe():cp==='vistos'?!!(r.vi||{})[S.eu]:false}
   return false}
+// 11/12 (v5.21): o estado da nuvem fica sempre à vista (no teste, a ficha "sumia" sem ninguém saber por quê)
+function nuvSt(){const el=$('nuvSt');if(!el||!APP)return;let t='',c='';
+  if(visita()){t='👀 Sem conta: fica só neste aparelho';c='w'}else if(!NUV){t='⚠ Só neste aparelho';c='w'}else if(!navigator.onLine){t='📴 Sem internet: salva quando voltar';c='w'}
+  else if(NV.falhou){t='⚠ A nuvem recusou uma mudança';c='w'}else if(NV.visto.size<7){t='⏳ Conectando…'}else if(NV.pend){t='⏳ Salvando…'}else{t='☁︎ Salvo na nuvem';c='ok'}
+  el.textContent=t;el.className='nuvst'+(c?' '+c:'')}
+addEventListener('online',()=>nuvSt());addEventListener('offline',()=>nuvSt());
 function nuvemEnvia(){if(!NUV)return;const C=nuvemCampos(),ops=[];
   for(const k in C){if(!NV.visto.has(grupoDe(k)))continue;const h=hj(C[k]);if(NV.ult[k]===h||!podeGravar(k))continue;NV.ult[k]=h;ops.push({k,v:JSON.parse(JSON.stringify(C[k]===undefined?null:C[k]))})}
-  if(!ops.length)return;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NUV.gravar(ops)}
+  if(!ops.length)return;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NV.pend=true;nuvSt();NUV.gravar(ops)}
+// 11/12 (v5.21): a ficha do Modo Banda nasce com as funções que a pessoa marcou no cadastro do link (antes eram duas fichas soltas)
+function preFs(){if(!APP||visita())return false;const f=S.fichas[S.eu];if(f&&(f.ok||(f.fs||[]).length))return false;const fu=(P(S.eu).funcs||[]).filter(x=>FUNCS.includes(x));if(!fu.length)return false;fichaDe(S.eu).fs=fu.slice();return true}
 function nuvemRecebe(parte,d){
-  if(parte==='erro'){((d&&d.ks)||[]).forEach(k=>delete NV.ult[k]); // 11/12: o que a nuvem recusou volta a ser tentado na próxima mudança (ex.: técnico recém-registrado)
+  if(parte==='salvo'){NV.pend=false;NV.falhou=false;nuvSt();return}
+  if(parte==='erro'){((d&&d.ks)||[]).forEach(k=>delete NV.ult[k]);NV.falhou=true;NV.pend=false;nuvSt(); // 11/12: o que a nuvem recusou volta a ser tentado na próxima mudança (ex.: técnico recém-registrado)
     if(!NV.errou++)toast(d&&d.code==='permission-denied'?'A nuvem não deixou salvar uma mudança (sem permissão)':'Não deu para salvar na nuvem agora');return}
   if(parte==='equipe'){const L=(d&&d.lista)||[];if(!L.some(p=>p.id===S.eu)&&P(S.eu).id)L.push(P(S.eu));if(L.length)EQUIPE.splice(0,EQUIPE.length,...L);d=(d&&d.fichas)||{}}
   const R=nuvemDe(parte,d),mud=[];
@@ -440,7 +468,8 @@ function nuvemRecebe(parte,d){
   if(parte==='valores'||parte==='cred'){const tem=d||{},M=S[parte];for(const id of Object.keys(M))if(!(id in tem)&&!podeGravar(parte+':'+id+'|*')){delete M[id];delete NV.ult[parte+':'+id+'|*'];mud.push(parte)}} // o que a pessoa não pode ver sai da tela
   if(parte==='rec'){const tem=new Set((d||[]).map(r=>r.id)),fora=S.recados.filter(r=>NV.ult['rec:'+r.id+'|*']&&!tem.has(r.id)).map(r=>r.id);
     if(fora.length){nuvemTiraRec(fora);fora.forEach(id=>['*','fix','vistos'].forEach(c=>delete NV.ult['rec:'+id+'|'+c]));mud.push('rec')}}
-  const primeira=!NV.visto.has(parte);NV.visto.add(parte);
+  const primeira=!NV.visto.has(parte);NV.visto.add(parte);nuvSt();
+  if(parte==='equipe'&&preFs())mud.push('ficha');
   if(mud.length||parte==='equipe'){carimbar(true);histPatch(mud);S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));redesenha()}
   if(primeira||mud.length)nuvemEnvia()} // o que foi mudado sem internet sobe agora; e o que depende do que chegou (ex.: lista de técnicos) também
 // o que veio de outra pessoa entra também nas fotos do desfazer: o ↶ volta só o que a própria pessoa mudou
@@ -456,11 +485,11 @@ const visita=()=>S.eu==='visita';
 const eu=()=>P(S.eu);
 const chefe=()=>!visita()&&prodAprov(S.eu); // Central do evento: só o dono e os produtores que ele aprovou
 const tecnico=()=>eu().papel==='tecnico';
-const produz=()=>chefe()||tecnico(); // recebem os recados "produção e técnico"
+const produz=()=>chefe()||(tecnico()&&tecAprov(S.eu)); // recebem os recados "produção e técnico"
 // 11/12 (v5.19): o técnico de som da equipe edita a parte técnica do rider (som, backline, retornos, itens do evento, canais e mapa)
-const editaTec=()=>chefe()||tecnico();
+const editaTec=()=>chefe()||(tecnico()&&tecAprov(S.eu)); // v5.21: só o técnico que o dono aprovou
 const TEC_BLOCOS=['som','backline','retorno','evento2','mics','mapa'];
-const TEC_NAO=new Set(['nome','data','banda','publico','local','enc','contato','contatoWa','grupo','cheg','pass','hor','dress','momentos','rot','temCam','camDesc','camPed','alim','todos','prodLevar','credOn','credCampos','credPrazo','credWa','amb','chuva','acesso','acessoObs','palco','carga']); // igual à regra do Firebase
+const TEC_NAO=new Set(['nome','data','banda','publico','local','enc','encH','encObs','contato','contatoWa','grupo','cheg','pass','hor','dress','momentos','rot','temCam','camDesc','camPed','alim','todos','prodLevar','credOn','credCampos','credPrazo','credWa','amb','chuva','acesso','acessoObs','palco','carga']); // igual à regra do Firebase
 const campoTec=cp=>cp.startsWith('show.')?!TEC_NAO.has(cp.slice(5)):['mapa','mapaOculto','mapaExtra','mapaIc','carT'].includes(cp);
 const celular=()=>S.simCel||innerWidth<=600; // 10/12 (v5.4): celular até 600 px; iPad e computador usam as 2 colunas
 const waLink=(num,txt)=>{let d=dig(num);if(d&&d.length<=11)d='55'+d;return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'')};
@@ -533,22 +562,29 @@ function prodCard(p,f){const st=prodSt(p.id),dn=primeiro(DONO().id);
     :f.ok?`<div class="prod">⏳ Aguardando a aprovação de ${esc(dn)}. O pedido já está nos recados de ${esc(dn)}.</div>`:`<p class="note">Quando você salvar a ficha, o pedido vai para ${esc(dn)}.</p>`;
   return `<div class="card"><div class="eye">Função</div><h2>Produtor<small>${st==='dono'?'dono do evento':st==='ok'?'aprovado ✓':st==='nao'?'não aprovado':'aguardando aprovação'}</small></h2>
     ${st==='dono'?'':`<p class="sub">Sujeito à aprovação do dono do evento.${qmBtn()}</p>${prodQbox()}`}${stx}</div>`}
-function pedidoCard(){if(eu().papel!=='dono')return '';const L=prodPed();if(!L.length)return '';
+function pedidoCard(){if(eu().papel!=='dono')return '';const L=prodPed(),T=tecPed();if(!L.length&&!T.length)return '';
+  const tc=T.map(p=>`<p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${esc(p.nome)}</b> marcou Técnico de som na ficha e quer editar a parte técnica (canais, mapa, som e retornos).</p><div class="row2"><button class="pri" data-tecok="${p.id}|ok">Aprovar técnico</button><button data-tecok="${p.id}|nao">Reprovar</button></div>`).join('');
+  if(!L.length)return `<div class="card topcard pedido"><h2>🔑 ${T.length>1?'Pedidos':'Pedido'} de técnico<small class="st-w">precisa de você</small></h2>${tc}</div>`;
   return `<div class="card topcard pedido"><h2>🔑 ${L.length>1?'Pedidos':'Pedido'} de produtor<small class="st-w">precisa de você</small></h2>
     ${L.map(p=>`<p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${esc(p.nome)}</b> marcou Produtor na ficha e quer editar a Central do evento deste show.</p><div class="row2"><button class="pri" data-prodok="${p.id}|ok|0">Aprovar (sem cachês)</button><button class="pri" data-prodok="${p.id}|ok|1">Aprovar (com cachês)</button></div><div class="row2"><button data-prodok="${p.id}|nao">Reprovar solicitação</button></div>`).join('')}
-    <p class="note" style="margin-top:10px">O que o produtor pode editar?${qmBtn()}</p>${prodQbox()}</div>`}
+    ${tc}<p class="note" style="margin-top:10px">O que o produtor pode editar?${qmBtn()}</p>${prodQbox()}</div>`}
 // 11/12 (v5.11): admin é dado (ninguém pede): o dono ou um produtor aprovado escolhe aqui. Mexe na setlist no Calisto
 // 11/12 (v5.13): acesso de cada pessoa na própria tabela da Equipe (pedido do Gui: uma tabela só, sem repetir os nomes)
 // Músico (ou Técnico) · Admin (mexe na setlist) · Produtor sem cachês · Produtor com cachês. Produtor só o dono dá ou tira; admin, o dono ou um produtor
-const acessoDe=id=>prodAprov(id)?(prodCache(id)?'prod1':'prod0'):adminDe(id)?'admin':'base';
-function acessoCel(p){if(p.papel==='dono')return '<b>Dono</b>';const v=acessoDe(p.id),dono=eu().papel==='dono',base=p.papel==='tecnico'?'Técnico':'Músico',ped=prodSt(p.id)==='pend'&&(okF(p.id)?.fs||[]).includes('Produtor');
+const acessoDe=id=>prodAprov(id)?(prodCache(id)?'prod1':'prod0'):tecAprov(id)?'tec':adminDe(id)?'admin':'base';
+function acessoCel(p){if(p.papel==='dono')return '<b>Dono</b>';const v=acessoDe(p.id),dono=eu().papel==='dono',base=p.papel==='tecnico'?'Técnico':'Músico',ped=prodSt(p.id)==='pend'&&(okF(p.id)?.fs||[]).includes('Produtor'),pedT=!(S.tecOk||{})[p.id]&&(okF(p.id)?.fs||[]).includes('Técnico de som');
   if(!dono&&v.startsWith('prod'))return '<b>Produtor</b>';
-  const ops=[['base',base],['admin','Admin'],...(dono?[['prod0','Produtor'],['prod1','Produtor + cachês']]:[])];
-  return `<select class="f acs" data-acesso="${p.id}" aria-label="Acesso de ${esc(primeiro(p.id))}">${ops.map(([k,n])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('')}</select>${ped?`<div class="acped"><span class="st-w">⏳ pediu para ser produtor</span>${dono?`<button class="mini" data-prodok="${p.id}|nao">Reprovar</button>`:''}</div>`:''}`}
+  if(!dono&&v==='tec')return '<b>Técnico</b>';
+  const ops=[['base',base],['admin','Admin'],...(dono?[['tec','Técnico de som'],['prod0','Produtor'],['prod1','Produtor + cachês']]:[])];
+  return `<select class="f acs" data-acesso="${p.id}" aria-label="Acesso de ${esc(primeiro(p.id))}">${ops.map(([k,n])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('')}</select>${ped?`<div class="acped"><span class="st-w">⏳ pediu para ser produtor</span>${dono?`<button class="mini" data-prodok="${p.id}|nao">Reprovar</button>`:''}</div>`:''}${pedT?`<div class="acped"><span class="st-w">⏳ pediu para ser técnico</span>${dono?`<button class="mini" data-tecok="${p.id}|nao">Reprovar</button>`:''}</div>`:''}`}
 function mudaAcesso(id,v){const dono=eu().papel==='dono',dn=DONO().id,era=acessoDe(id);if(!chefe()||P(id).papel==='dono'||v===era)return;
   if((v.startsWith('prod')||era.startsWith('prod'))&&!dono){toast('Produtor: só o dono do evento dá ou tira');return}
+  if((v==='tec'||era==='tec')&&!dono){toast('Técnico: só o dono do evento dá ou tira');return}
+  S.tecOk=S.tecOk||{};if(era==='tec'&&v!=='tec'&&!v.startsWith('prod')){if((okF(id)?.fs||[]).includes('Técnico de som'))S.tecOk[id]='nao';else delete S.tecOk[id]}
+  if(v==='tec'){permAntes(id);if(era.startsWith('prod')){S.prodOk[id]='nao';delete S.prodCache[id];delete S.prodDado[id]}delete S.admins[id];S.tecOk[id]='ok';
+    S.recados.push({id:'r'+Date.now(),de:DONO().id,para:id,txt:'Técnico aprovado ✓ Você já pode editar canais, mapa, som e retornos.',vi:{},h:agora(),auto:'tecr-'+id});toast('Técnico aprovado: '+primeiro(id));return}
   permAntes(id);
-  if(v.startsWith('prod')){S.prodOk[id]='ok';S.prodCache[id]=v==='prod1';if(!(okF(id)?.fs||[]).includes('Produtor'))S.prodDado[id]=true;delete S.admins[id];
+  if(v.startsWith('prod')){if(era==='tec')delete S.tecOk[id];S.prodOk[id]='ok';S.prodCache[id]=v==='prod1';if(!(okF(id)?.fs||[]).includes('Produtor'))S.prodDado[id]=true;delete S.admins[id];
     if(!era.startsWith('prod')){S.recados.forEach(r=>{if(r.auto==='prod-'+id){r.vi=r.vi||{};r.vi[dn]=true}});S.recados.push({id:'r'+Date.now(),de:dn,para:id,txt:'Produtor aprovado ✓',vi:{},h:agora(),auto:'prodr-'+id})}
     toast(era.startsWith('prod')?(v==='prod1'?'Cachês liberados para ':'Cachês tirados de ')+primeiro(id):'Produtor aprovado: '+primeiro(id)+(v==='prod1'?' (com cachês)':' (sem cachês)'))}
   else{if(era.startsWith('prod')){S.prodOk[id]='nao';delete S.prodCache[id];delete S.prodDado[id]}
@@ -572,7 +608,7 @@ function showCard(){const sh=S.show,fix=S.recados.filter(r=>r.fix&&(chefe()||par
   const mapa='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(sh.local.replace(/^[^·]*·\s*/,''));
   return `<div class="card"><h2>📍 O show<small>${esc(sh.data)}</small></h2>
     <div class="hrs">${[['Chegada',hCheg()],['Passagem de som',hPass()],['Show',showHor()]].filter(x=>x[1]).map(([l,v])=>`<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div>
-    <div class="info">${I('Encontro',esc(sh.enc||''))}${I('Local',sh.local?esc(sh.local)+` <a class="btn mini" href="${mapa}" target="_blank" rel="noopener">Mapa</a>`:'')}${I('Carga',esc(sh.carga))}${I('Acesso',esc(acessoTxt()))}${I('Ambiente',esc(ambTxt()))}${I('Dress code','<b>'+esc(sh.dress)+'</b>')}${I('Camarim',esc(camTxt()))}${I('Comida',esc(sh.alim))}</div>
+    <div class="info">${I('Encontro',[sh.encH?'<b>'+esc(sh.encH)+'</b>':'',sh.enc?esc(sh.enc)+` <a class="btn mini" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sh.enc)}" target="_blank" rel="noopener">Mapa</a>`:'',sh.encObs?'<small class="st-n">'+esc(sh.encObs)+'</small>':''].filter(Boolean).join(' · '))}${I('Local',sh.local?esc(sh.local)+` <a class="btn mini" href="${mapa}" target="_blank" rel="noopener">Mapa</a>`:'')}${I('Carga',esc(sh.carga))}${I('Acesso',esc(acessoTxt()))}${I('Ambiente',esc(ambTxt()))}${I('Dress code','<b>'+esc(sh.dress)+'</b>')}${I('Camarim',esc(camTxt()))}${I('Comida',esc(sh.alim))}</div>
     ${fix.length?`<div class="fixos">${fix.map(r=>`<p>📌 ${esc(r.txt)} <small class="st-n">· ${esc(primeiro(r.de))}</small></p>`).join('')}</div>`:''}</div>`}
 function faltaCard(J){
   const L=[...J.faltam.map(id=>`<li class="w"><span>Falta a ficha de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.credF.map(id=>`<li class="w"><span>Falta o credenciamento de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`)];
@@ -580,7 +616,7 @@ function faltaCard(J){
 function tecCard(J){const sh=S.show;
   return `<div class="card"><h2>🎛️ Resumo técnico<small>${J.faltam.length?plural(J.faltam.length,'ficha falta','fichas faltam'):'fichas completas ✓'}</small></h2>
     <div class="kpis"><div><small>Canais</small><b>${J.can.length}/${sh.entradas}</b></div><div><small>Retornos</small><b>${J.vias.length}/${sh.vias}</b></div><div><small>Tomadas</small><b>${J.tomTot}</b></div><div><small>DI · 48V</small><b>${J.n.di} · ${J.n.p48}</b></div></div>
-    <div class="btns" style="margin:8px 0"><button data-ir="prod" data-bl="mics">✎ Editar canais, mapa e som</button></div>
+    ${editaTec()?'<div class="btns" style="margin:8px 0"><button data-ir="prod" data-bl="mics">✎ Editar canais, mapa e som</button></div>':'<p class="note">⏳ Para editar canais, mapa e som, '+esc(primeiro(DONO().id))+' precisa aprovar você como técnico.</p>'}
     ${J.avisos.length?`<ul class="pend">${J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`).join('')}</ul>`:''}
     <div class="btns"><button class="pri" data-ir="rider">Abrir o rider</button><button data-ir="ck">Meu checklist</button></div></div>`}
 function ckResumo(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],ok=tudo.filter(k=>ck[k]).length,falta=tudo.filter(k=>!ck[k]);
@@ -621,7 +657,7 @@ function perguntas(fn,a){let h='';
     else if(q.t==='txt')h+=`<input class="f" data-rt="${esc(fn)}|${q.k}" value="${esc(a[q.k]||'')}" placeholder="${esc(q.ph||'')}">`;
     else h+=chips(q.o,x=>q.t==='many'?(a[q.k]||[]).includes(x):a[q.k]===x,`data-q="${esc(fn)}|${q.k}|${q.t}" data-v`);
     h+='</div>'}
-  h+=`<div class="q"><div class="lb">Observação técnica sobre ${esc(fn.toLowerCase())} <small>(vai para o rider, logo depois da input list)</small></div><textarea class="f" data-rt="${esc(fn)}|ob" rows="2" placeholder="${esc(OBI_PH[fn]||'Pedido, especificação ou detalhe só deste instrumento')}">${esc(a.ob||'')}</textarea></div>`; // 11/12 (v5.5): observação por instrumento
+  h+=`<div class="q"><div class="lb">Especificação curta <small>(vai na input list, coluna Obs.)</small></div><input class="f" data-rt="${esc(fn)}|ob" maxlength="60" placeholder="${esc(OBC[fn]||'Ex.: uso pedal de volume')}" value="${esc(a.ob||'')}"></div>`; // 11/12 (v5.21): curta, só na input list
   return h}
 function abaFicha(){
   const p=eu(),f=fichaDe(p.id),sh=S.show;let h='';
@@ -698,7 +734,7 @@ function abaTec(){
   const pend=J.faltam.length+J.credF.length+J.avisos.length;
   return gaveta('eq','👥','Equipe, contatos e recados',plural(EQUIPE.length,'pessoa','pessoas')+' · '+(nv?'recados novos':'recados em dia'),equipeHtml,nv?plural(nv,'novo','novos'):'')
     +(chefe()?gaveta('prod','🎛️','Central do evento','só dono e produção · '+(pend?plural(pend,'pendência','pendências'):'tudo certo'),()=>subCard()+prodHtml(J))
-      :tecnico()?gaveta('prod','🎛️','Central do evento','técnico de som · som, canais, retornos e mapa',()=>subCard()+prodHtml(J)):'') // 11/12: a Central logo depois da Equipe (pedido do Gui)
+      :editaTec()?gaveta('prod','🎛️','Central do evento','técnico de som · som, canais, retornos e mapa',()=>subCard()+prodHtml(J)):'') // 11/12: a Central logo depois da Equipe (pedido do Gui)
     +gaveta('rider','📄','Rider','o que o técnico e a casa recebem · PDF',()=>abaRider(J))
     +gaveta('ck','🎒','Meu checklist',tudo.length?tudo.filter(k=>ck[k]).length+' de '+tudo.length+' na mochila':'monta sozinho pela ficha',checkHtml)}
 
@@ -736,14 +772,14 @@ function mapFs(){let el=$('mapfs');const on=MFS&&!visita()&&editaTec();document.
     <div class="fsmap">${mapaSvg(J,0,1)}</div><div class="fsbot">${fsBot(J)}</div>`;vzAplica()}
 const fsSvg=()=>{const m=document.querySelector('#mapfs .fsmap');if(!m)return;m.innerHTML=mapaSvg(juntar(),0,1);vzAplica()};
 const BLOCOS=[['evento','📍','Evento e local'],['roteiro','🗒️','Roteiro'],['equipe','👥','Equipe'],['som','🔊','Sistema de som e energia'],['backline','🥁','Backline'],['retorno','🎧','Monitores / Retornos'],['evento2','🎉','Itens do evento'],['mics','🎙️','Microfonação e canais'],['mapa','🗺️','Mapa de palco'],['camarim','🍽️','Camarim e alimentação'],['check','🎒','Checklist da equipe'],['cred','🪪','Credenciamento'],['valores','🔒','Valores'],['marca','🏷️','Sua marca no rider']];
-const blocosVis=()=>BLOCOS.filter(b=>chefe()?!(b[0]==='valores'&&!prodCache(S.eu)):tecnico()&&TEC_BLOCOS.includes(b[0])); // 11/12 (v5.10): Valores só para o dono e o produtor a quem o dono liberou os cachês
+const blocosVis=()=>BLOCOS.filter(b=>chefe()?!(b[0]==='valores'&&!prodCache(S.eu)):editaTec()&&TEC_BLOCOS.includes(b[0])); // 11/12 (v5.10): Valores só para o dono e o produtor a quem o dono liberou os cachês
 function status(k,J){const sh=S.show;
   const ok=t=>({c:'st-ok',t:t||'✓'}),w=t=>({c:'st-w',t}),n=t=>({c:'st-n',t});
   if(k==='evento'){const f=['local','contato','contatoWa','palco','amb','acesso'].filter(x=>!String(sh[x]||'').trim()).length;return f?w('faltam '+f):ok()}
   if(k==='roteiro'){const L=rotItens();return L.some(r=>r.t!=='bloco')?ok(plural(L.length,'item','itens')):n('só os blocos')}
   if(k==='equipe')return J.faltam.length?w(plural(J.faltam.length,'ficha','fichas')):ok();
   if(k==='som'){const f=sh.sis.filter(x=>!sisOk(x)).length+(String(sh.distTom).trim()?0:1)+(/confirmar/i.test(sh.volt)?1:0);return f?w('faltam '+f):ok()}
-  if(k==='backline')return sh.batLocal==='tem'&&!sh.batDesc&&temBaterista()?w('falta bateria'):ok();
+  if(k==='backline'){const A=blAvisos();return A.length?w(A.some(a=>/confirmar/.test(a))?'confirmar com a casa':'falta responder'):sh.batLocal==='tem'&&!sh.batDesc&&temBaterista()?w('falta bateria'):ok()}
   if(k==='retorno'){const f=musicos().filter(p=>!retDe(p.id)).length;return f?w('faltam '+f):ok()}
   if(k==='mics')return ok(J.can.length+' canais');
   if(k==='mapa')return ok();
@@ -772,7 +808,8 @@ const txa=(k,l,ph)=>`<label class="fl"><span>${l}</span><textarea class="f" data
 const quemSel=(attr,q,contr)=>`<select class="f" ${attr}><option value="">a definir</option>${EQUIPE.map(p=>`<option value="${p.id}"${q===p.id?' selected':''}>Produção · ${esc(primeiro(p.id))}</option>`).join('')}<option value="casa"${q==='casa'?' selected':''}>Disponível na casa</option>${contr?`<option value="contratante"${q==='contratante'?' selected':''}>Contratante / cerimonial</option>`:''}</select>`;
 const BLOCO={
   evento:()=>{const sh=S.show;return `<p class="sub">Nome, data e local são os mesmos da playlist no Calisto: mudou aqui, muda lá. Os horários ficam no <button class="mini" data-bloco="roteiro">🗒️ Roteiro</button>.</p>
-    <div class="grid2">${fld('nome','Nome do evento')}${fld('data','Data')}</div>${fld('local','Local (endereço)')}${fld('enc','Ponto de encontro (opcional)','Ex.: a van sai do estúdio às 9h · ou: encontro na porta de serviço')}
+    <div class="grid2">${fld('nome','Nome do evento')}${fld('data','Data')}</div>${fld('local','Local (endereço)')}
+    <div class="encbox"><div class="lb">📌 Ponto de encontro <small>(opcional)</small></div><div class="grid2">${fld('enc','Endereço do encontro','Rua, número, bairro')}${fld('encH','Horário do encontro','Ex.: 9h')}</div>${fld('encObs','Observações do encontro','Ex.: a van sai do estacionamento da frente · quem for de carro, avise')}</div>
     <div class="grid2">${fld('publico','Público esperado','Ex.: 120 pessoas')}${fld('dress','Dress code','Ex.: roupa clara, sem estampa')}</div>
     <div class="grid2">${fld('contato','Contato no local','Nome de quem recebe a banda')}<label class="fl"><span>WhatsApp do contato</span><div class="inwa"><input class="f" data-sh="contatoWa" value="${esc(sh.contatoWa)}" placeholder="DDD e número">${dig(sh.contatoWa)?waBtn(sh.contatoWa):''}</div></label></div>
     <h4>Ambiente</h4><div class="q" style="margin-top:6px">${setChips('amb',Object.entries(AMB))}</div>
@@ -783,18 +820,17 @@ const BLOCO={
     ${fld('acessoObs','Detalhe do acesso','Ex.: 2 lances de escada; elevador de carga até 300 kg')}`},
   roteiro:()=>{const L=rotItens();
     return `<p class="sub">O roteiro do dia: chegada, passagem, blocos, pausas e momentos. <b style="color:var(--ink)">Horário é opcional.</b> Sem horário, arraste pelo ☰ para onde quiser. Com horário, o item fica preso no tempo 🔒: para mover, mude ou apague o horário. Os blocos vêm da playlist (a ordem e as músicas deles mudam lá).</p>
-    <div class="q"><div class="lb">Acrescentar</div><div class="chips">${ROT_SUG.map(([t,n],i)=>`<button data-rsug="${i}">+ ${esc(n)}</button>`).join('')}</div>
-      <div style="display:flex;gap:6px;margin-top:8px"><input class="f" id="novoRot" placeholder="Outro: dê um nome. Ex.: entrada dos noivos, homenagem"><button data-x="addrot">+ Outro</button></div></div>
+    <div class="rotadd">${rotNovoHtml()}</div>
     ${S.rotMsg?`<div class="prod rmsg"><span>⏱️ ${esc(S.rotMsg)}</span><button class="mini" data-x="rotMsgOk">Ok</button></div>`:''}
-    ${L.map(r=>`<div class="redit ${r.t}${r.a!=null?' trav':''}" data-dg="rot|${r.id}"><div class="rtop"><span class="hdl" aria-label="Arrastar">☰</span><span class="mvb"><button class="mv" data-mv="rot|${r.id}|-1" aria-label="Subir">↑</button><button class="mv" data-mv="rot|${r.id}|1" aria-label="Descer">↓</button></span><span class="ic">${ROT_TIPO[r.t]}</span>${r.t==='bloco'?`<b class="bn">${esc(r.nome)}</b><small class="note" style="margin:0">da playlist · ${plural(r.nmus,'música','músicas')}${r.mus?' · ≈'+dtxt(r.mus):''}</small>`:`<input class="f" data-ro="${r.id}|txt" value="${esc(r.txt)}" style="flex:1;font-weight:700">`}${r.a!=null?`<small class="st-n" title="Com horário, fica preso no tempo">🔒 ${tfmt(r.a)}</small>`:''}${r.t!=='bloco'?`<button class="mini" data-rodel="${r.id}" aria-label="Tirar do roteiro">✕</button>`:''}</div>
+    <div class="rotedbox"><div class="rothd">✏️ Editar o roteiro <small>(só a produção vê esta parte)</small></div>${L.map(r=>`<div class="redit ${r.t}${r.a!=null?' trav':''}" data-dg="rot|${r.id}"><div class="rtop"><span class="hdl" aria-label="Arrastar">☰</span><span class="mvb"><button class="mv" data-mv="rot|${r.id}|-1" aria-label="Subir">↑</button><button class="mv" data-mv="rot|${r.id}|1" aria-label="Descer">↓</button></span><span class="ic">${ROT_TIPO[r.t]}</span>${r.t==='bloco'?`<b class="bn">${esc(r.nome)}</b><small class="note" style="margin:0">da playlist · ${plural(r.nmus,'música','músicas')}${r.mus?' · ≈'+dtxt(r.mus):''}</small>`:`<input class="f" data-ro="${r.id}|txt" value="${esc(r.txt)}" style="flex:1;font-weight:700">`}${r.a!=null?`<small class="st-n" title="Com horário, fica preso no tempo">🔒 ${tfmt(r.a)}</small>`:''}${r.t!=='bloco'?`<button class="mini" data-rodel="${r.id}" aria-label="Tirar do roteiro">✕</button>`:''}</div>
       <div class="rgrid"><label class="fl"><span>Começa</span><input class="f" type="time" step="300" data-ro="${r.id}|ini" value="${hhmm(r.ini)}"></label><label class="fl"><span>Termina</span><input class="f" type="time" step="300" data-ro="${r.id}|fim" value="${hhmm(r.fim)}"></label>
         <button class="apx${r.aprox?' on':''}" data-roap="${r.id}" title="Horário aproximado">≈ aprox.</button>
         <label class="fl"><span>Quem puxa</span><select class="f" data-ro="${r.id}|quem"><option value="">—</option>${ROT_QUEM.map(q=>`<option${r.quem===q?' selected':''}>${q}</option>`).join('')}</select></label></div>
-      <input class="f" data-ro="${r.id}|nota" value="${esc(r.nota)}" placeholder="Recado para este momento (opcional). Ex.: microfone de fala ligado"></div>`).join('')}
-    <h4>Como a equipe vê</h4>${rotLista(1)}`},
+      <input class="f" data-ro="${r.id}|nota" value="${esc(r.nota)}" placeholder="Recado para este momento (opcional). Ex.: microfone de fala ligado"></div>`).join('')}</div>
+    <div class="rotvebox"><div class="rothd">👀 Como a equipe vê</div>${rotLista(1)}</div>`},
   equipe:J=>{const sh=S.show;return `<label class="fl"><span>Link do grupo do show no WhatsApp</span><div class="inwa"><input class="f" data-sh="grupo" value="${esc(sh.grupo)}" placeholder="https://chat.whatsapp.com/…">${httpsOk(sh.grupo)?`<a class="btn mini wa" href="${esc(httpsOk(sh.grupo))}" target="_blank" rel="noopener">Abrir grupo</a>`:''}</div></label>
     <table style="margin-top:12px"><tr><th>Pessoa</th><th>Faz</th><th>Acesso${qmBtn()}</th><th>WhatsApp</th><th>Ficha</th></tr>${EQUIPE.map(p=>{const f=okF(p.id);return `<tr><td><b>${esc(p.nome)}</b></td><td>${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'—')}</td><td>${acessoCel(p)}</td><td><div class="inwa"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" placeholder="DDD e número" style="min-width:9em">${dig(waDe(p.id))?waBtn(waDe(p.id)):''}</div></td><td>${f?'<span class="st-ok">✓</span>':'<span class="st-w">falta</span>'}${credFalta(p.id)?'<br><small class="st-w">falta credenciamento</small>':''}</td></tr>`}).join('')}</table>
-    ${prodQbox()}<p class="note">Acesso: <b>Admin</b> mexe na setlist no Calisto. <b>Produtor</b> edita também tudo daqui; <b>Produtor + cachês</b> mexe também nos cachês. Produtor só o dono dá ou tira. Quem pede para ser produtor na ficha aparece com ⏳.</p>${obsEquipe().length?`<h4>Recados das fichas para a produção</h4><p class="note" style="margin-top:0">Não vão para o rider.</p>${obsEquipe().map(([n,o])=>`<p style="margin:4px 0"><b>${esc(n)}:</b> ${esc(o)}</p>`).join('')}`:''}`},
+    ${prodQbox()}<p class="note">Acesso: <b>Admin</b> mexe na setlist no Calisto. <b>Produtor</b> edita também tudo daqui; <b>Produtor + cachês</b> mexe também nos cachês. Produtor só o dono dá ou tira. <b>Técnico de som</b> edita a parte técnica (som, backline, retornos, itens do evento, canais e mapa). Produtor e técnico só o dono dá ou tira. Quem pede na ficha aparece com ⏳.</p>${obsEquipe().length?`<h4>Recados das fichas para a produção</h4><p class="note" style="margin-top:0">Não vão para o rider.</p>${obsEquipe().map(([n,o])=>`<p style="margin:4px 0"><b>${esc(n)}:</b> ${esc(o)}</p>`).join('')}`:''}`},
   som:J=>{const sh=S.show;
     const pede={mics:Object.keys(J.mics).map(k=>k+' ×'+J.mics[k]).join(', '),di:J.n.di?J.n.di+' DI'+(J.n.di>1?'s':''):'',ret:J.chao.length?(J.porPessoa?J.chao.length+' caixa(s) de chão':'caixa de chão dividida'):'',ped:Object.keys(J.ped).map(k=>k.toLowerCase()+' ×'+J.ped[k]).join(', ')};
     return `<p class="sub"><b style="color:var(--ink)">Sistema de som</b> é o que capta, mistura e amplifica para todo mundo. Sabe que tem? Toque em <b>Ok</b> e já está preenchido. Marca, modelo e quem leva deixam o rider mais completo.</p>
@@ -803,11 +839,19 @@ const BLOCO={
     <h4>⚡ Energia</h4><div class="grid3">${fld('volt','Voltagem')}${fld('tomSis','Tomadas do som (P.A., mesa…)','','number')}${fld('distTom','Tomada mais próxima até o palco (m)','Ex.: 15')}</div>
     <p class="note">Hoje são ${J.tomTot} tomadas no palco. A distância entra no rider e no checklist do técnico como extensão.</p>
     ${txa('casa','Estrutura da casa','Ex.: 2 tomadas 220 V atrás do palco, sem som próprio')}`},
-  backline:J=>{const sh=S.show,B=backline().filter(b=>b.n!=='Da casa'&&b.n!=='Da produção');
-    return `<p class="sub"><b style="color:var(--ink)">Backline</b> é o equipamento de palco de cada instrumento. O dos músicos vem das fichas; aqui você diz o que o local e a produção têm.</p>
-    <div class="q"><div class="lb">Bateria no local</div>${setChips('batLocal',[['nao','Não há bateria no local'],['tem','O local tem bateria']])}${sh.batLocal==='tem'?`<input class="f" data-sh="batDesc" value="${esc(sh.batDesc)}" placeholder="O que tem? Ex.: Pearl Export, bumbo 22, 1 tom, 1 surdo, sem pratos" style="margin-top:8px">`:''}</div>
-    <div class="grid2">${txa('blCasa','Backline que a casa tem','Uma coisa por linha. Ex.: amp de baixo Hartke')}${txa('blProd','Backline que a produção leva','Uma coisa por linha')}</div>
-    <h4>Vindo das fichas</h4>${B.length?`<table>${B.map(b=>`<tr><td>${esc(b.n)}</td><td>${esc(b.t)}</td><td>${esc(b.q)}</td></tr>`).join('')}</table>`:'<p class="note">Aparece quando a equipe preencher.</p>'}`},
+  backline:J=>{const sh=S.show,B=backline().filter(b=>b.n!=='Da casa'&&b.n!=='Da produção'),pr=(t,c)=>`<div class="q blq"><div class="lb">${t}</div>${c}</div>`;
+    const sn=(k,sim='A casa tem',nao='Não tem')=>setChips(k,[['tem',sim],['nao',nao],['nsei','Não sei ainda']]);
+    const quem=k=>sh[k]==='nao'?`<div class="lb" style="margin-top:8px">Quem providencia?</div>${setChips(k+'Q',[['prod','A produção leva'],['alugar','Vamos alugar']])}`:sh[k]==='nsei'?'<p class="note">Fica como pendência: confirme com a casa.</p>':'';
+    const nPed=Object.values(J.ped||{}).reduce((a,b)=>a+b,0),Q=[];
+    if(temBaterista())Q.push(pr('🥁 O local tem bateria?',`${setChips('batLocal',[['tem','Tem'],['nao','Não tem: o baterista leva'],['nsei','Não sei ainda']])}${sh.batLocal==='tem'?`<input class="f" data-sh="batDesc" value="${esc(sh.batDesc)}" placeholder="O que tem? Ex.: Pearl Export, bumbo 22, 1 tom, 1 surdo, sem pratos" style="margin-top:8px"><div class="lb" style="margin-top:8px">A banda usa a do local?</div>${setChips('batUsa',[['local','Usa a do local'],['meu','O baterista leva a dele mesmo assim']])}`:sh.batLocal==='nsei'?'<p class="note">Fica como pendência: confirme com a casa.</p>':''}`));
+    if(ampCasa('Guitarra'))Q.push(pr('🎸 A casa tem amplificador de guitarra? <small>(a ficha pede o da casa)</small>',sn('ampGt')+quem('ampGt')));
+    if(ampCasa('Baixo'))Q.push(pr('🎸 A casa tem amplificador de baixo? <small>(a ficha pede o da casa)</small>',sn('ampBx')+quem('ampBx')));
+    Q.push(pr(`🎤 A casa tem pedestais de microfone?${nPed?` <small>(a input list pede ${nPed})</small>`:''}`,setChips('pedCasa',[['sim','Sim'],['nao','Não: a produção leva'],['nsei','Não sei ainda']])));
+    return `<p class="sub"><b style="color:var(--ink)">Backline</b> é o equipamento de palco. O dos músicos vem das fichas. Aqui você responde só o que as fichas pedem da casa. O que ficar em "não sei" vira pendência.</p>
+    ${Q.join('')}
+    ${pr('📦 O que a produção leva? <small>(toque no que for levar)</small>',`<div class="chips">${BL_PROD.map(x=>`<button class="${(sh.blProdL||{})[x]?'on':''}" data-blp="${esc(x)}">${esc(x)}</button>`).join('')}</div><input class="f" data-sh="blProd" value="${esc(sh.blProd)}" placeholder="Outra coisa? Ex.: 2 cubos de retorno extra" style="margin-top:8px">`)}
+    ${fld('blCasa','Mais alguma coisa que a casa tem? (opcional)','Ex.: piano de cauda, praticável')}
+    <h4>Quem leva o quê</h4>${B.length||backline().length?`<table>${backline().map(b=>`<tr><td>${esc(b.n)}</td><td>${esc(b.t)}</td><td>${esc(b.q)}</td></tr>`).join('')}</table>`:'<p class="note">Aparece quando a equipe preencher.</p>'}`},
   retorno:J=>{const sh=S.show,nc=J.chao.length,ni=J.vias.filter(v=>v.tipo==='In-ear').length;
     const cxNota=sh.cxMan?(J.nCx<nc?`<span class="st-w">Só ${plural(J.nCx,'caixa','caixas')} para ${nc} músicos no chão: ${esc(J.chao.map(p=>primeiro(p.id)).join(' e '))} dividem o mesmo retorno (mesma mixagem).</span>`:J.nCx>nc?`Sobra${J.nCx-nc>1?'m':''} ${J.nCx-nc} (reserva).`:'Uma para cada músico no chão.')+` <button class="mini" data-x="cxAuto">↺ automático</button>`:`Automático: 1 por músico com caixa no chão. Mude só se o local tiver menos (ou se quiser reserva).`;
     return `<div class="grid2">${fld('vias','Vias de retorno da mesa','Ex.: 6','number')}<label class="fl"><span>Caixas de retorno de chão</span><input class="f" type="number" inputmode="numeric" min="0" data-cx="1" value="${J.nCx}"></label></div>
@@ -821,7 +865,7 @@ const BLOCO={
       ${sh.batMic==='bas'?setChips('batBas',[['caixa','Bumbo + caixa'],['over','Bumbo + over']]):''}</div>
     <div class="q"><div class="lb">Percussão</div>${percHtml()}</div>
     <p class="note">Microfone de participação, som ambiente e outros itens vêm de <b>Itens do evento</b> (a etapa anterior) e entram no fim da input list. Os microfones aparecem também no mapa de palco.</p>
-    ${inputList(J)}${obsInstHtml()}`},
+    ${inputList(J)}`},
   mapa:J=>{const its=mapaItens(J);return `<button class="big pri" data-x="mapfs" style="margin:0 0 10px">⤢ Ampliar o mapa para editar</button>${mapAutoBtn()}${TOQUE?`<div class="mapinl">${mapaSvg(J,0,0)}</div>`:mapaSvg(J,0,1)}${legenda(0,J.can.some(c=>c.reg),temFone())}<p class="leg">${TOQUE?'Toque no mapa para ampliar e editar: arrastar, zoom, tamanho, nome, formato e ícones dentro de cada item.':'Arraste para mudar de lugar. Nos itens que você acrescentou, puxe o cantinho para mudar o tamanho. Ampliado, dá para dar zoom e mudar tamanho, nome, formato e ícones dentro de cada item.'}</p>
     <div class="q"><div class="lb">Das fichas e do som <small>(toque para mostrar ou esconder)</small></div>${chips(its.filter(o=>o.fixo).map(o=>o.id),id=>!ocu(id),'data-mhide',id=>{const o=its.find(x=>x.id===id);return o.cls==='mon'?(id.startsWith('r-')?'Retorno de '+primeiro(id.slice(2)):'Retorno de chão'):o.cls==='fone'?'Fone de '+primeiro(id.slice(2)):o.lab})}</div>
     <div class="q"><div class="lb">Itens que você acrescentou</div>${S.mapaExtra.length?`<div class="chips">${S.mapaExtra.map(x=>`<span class="btn" style="padding:4px 6px 4px 12px">${mxGlifo(x)} ${esc(x.lab||(MAPIC[x.ic]||[''])[0])} <button class="mini" data-mdel="${x.id}" aria-label="Apagar">✕</button></span>`).join('')}</div>`:'<p class="note" style="margin:0">Nenhum.</p>'}
@@ -990,6 +1034,10 @@ document.addEventListener('click',e=>{
   if(d.fn!=null){const tira=f.fs.includes(d.fn);f.fs=tira?f.fs.filter(y=>y!==d.fn):f.fs.concat(d.fn);f.fs.sort((a,b)=>FUNCS.indexOf(a)-FUNCS.indexOf(b));
     if(d.fn==='Produtor'&&eu().papel!=='dono'){if(tira){delete S.prodOk[S.eu];delete S.prodCache[S.eu];S.recados=S.recados.filter(r=>r.auto!=='prod-'+S.eu)}else toast('Produtor: sujeito à aprovação do dono do evento')}
     return keep()}
+  if(d.tecok){const [id,v]=d.tecok.split('|'),dn=DONO().id;if(eu().papel!=='dono')return;permAntes(id);S.tecOk=S.tecOk||{};S.tecOk[id]=v;
+    S.recados.forEach(r=>{if(r.auto==='tec-'+id){r.vi=r.vi||{};r.vi[dn]=true}});
+    S.recados.push({id:'r'+Date.now(),de:dn,para:id,txt:v==='ok'?'Técnico aprovado ✓ Você já pode editar canais, mapa, som e retornos.':'Por enquanto a parte técnica deste show fica com a produção. Qualquer dúvida, me chama.',vi:{},h:agora(),auto:'tecr-'+id});
+    toast(v==='ok'?'Técnico aprovado: '+primeiro(id):'Pedido de técnico reprovado: '+primeiro(id));return keep()}
   if(d.prodok){const [id,v,cc]=d.prodok.split('|'),dn=DONO().id;if(eu().papel!=='dono')return;permAntes(id);S.prodOk[id]=v;if(v==='ok')S.prodCache[id]=cc==='1';else{delete S.prodCache[id];delete S.prodDado[id]}
     S.recados.forEach(r=>{if(r.auto==='prod-'+id){r.vi=r.vi||{};r.vi[dn]=true}});
     S.recados.push({id:'r'+Date.now(),de:dn,para:id,txt:v==='ok'?'Produtor aprovado ✓':'Por enquanto a produção deste show fica comigo. Qualquer dúvida, me chama.',vi:{},h:agora(),auto:'prodr-'+id});
@@ -1012,7 +1060,9 @@ document.addEventListener('click',e=>{
   if(d.cdel){limpaVelho('c|'+d.cdel);const E=canEd();if(d.cdel.startsWith('x|'))E.extra=E.extra.filter(x=>'x|'+x.id!==d.cdel);else E.off[d.cdel]=true;keep();toast('Canal tirado da input list',1);return}
   if(d.cvolta){delete canEd().off[d.cvolta];return keep()}
   if(d.rbl){S.rotAb=S.rotAb||{};S.rotAb[d.rbl]=!S.rotAb[d.rbl];return keep()}
-  if(d.rsug!=null){const [tp,nm]=ROT_SUG[+d.rsug];sh.rot.push({id:'r'+Date.now(),t:tp,txt:nm,ini:'',fim:'',aprox:false,nota:'',quem:''});return keep()}
+  if(d.rsug!=null){const [tp,nm]=ROT_SUG[+d.rsug];S.rotNovo={t:tp,txt:nm,ini:'',fim:'',aprox:false,nota:'',quem:''};return keep()}
+  if(d.blp){sh.blProdL=Object.assign({},sh.blProdL);if(sh.blProdL[d.blp])delete sh.blProdL[d.blp];else sh.blProdL[d.blp]=true;return keep()}
+  if(d.rnt){if(S.rotNovo)S.rotNovo.t=d.rnt;return keep()}
   if(d.rodel){sh.rot=sh.rot.filter(y=>y.id!==d.rodel);keep();toast('Tirado do roteiro',1);return}
   if(d.roap){const r=sh.rot.find(y=>y.id===d.roap);r.aprox=!r.aprox;return keep()}
   if(d.rgap){const [a,f]=d.rgap.split('|').map(Number);sh.rot.push({id:'r'+Date.now(),t:'pausa',txt:'Pausa da banda',ini:tfmt(a),fim:tfmt(f),aprox:false,nota:'',quem:''});return keep()}
@@ -1040,7 +1090,8 @@ document.addEventListener('click',e=>{
   if(x==='perm'){S.permAb=!S.permAb;if(S.permAb){S.permVisto[S.eu]=permSig();scrollTo(0,0)}salvar();return draw()}
   if(x==='salvar'){if(!f.fs.length){toast('Marque o que você faz no show');return}const prim=!f.ok;f.ok=true;
     let ped=false;if(f.fs.includes('Produtor')&&prodSt(S.eu)==='pend'&&!S.recados.some(r=>r.auto==='prod-'+S.eu)){ped=true;S.recados.push({id:'r'+Date.now(),de:S.eu,para:DONO().id,txt:'Marquei Produtor na ficha. Preciso da sua aprovação para editar a Central do evento.',vi:{},h:agora(),auto:'prod-'+S.eu})}
-    const pedTx=ped?' O pedido de produtor foi para '+primeiro(DONO().id)+'.':'';
+    let pedT=false;if(f.fs.includes('Técnico de som')&&!(S.tecOk||{})[S.eu]&&eu().papel!=='dono'&&!S.recados.some(r=>r.auto==='tec-'+S.eu)){pedT=true;S.recados.push({id:'r'+Date.now()+'t',de:S.eu,para:DONO().id,txt:'Marquei Técnico de som na ficha. Preciso da sua aprovação para editar a parte técnica do rider.',vi:{},h:agora(),auto:'tec-'+S.eu})}
+    const pedTx=(ped||pedT)?' O pedido de '+(ped&&pedT?'produtor e técnico':ped?'produtor':'técnico')+' foi para '+primeiro(DONO().id)+'.':'';
     if(prim){S.aba='inicio';salvar();draw();scrollTo(0,0);toast(credFalta(S.eu)?'Ficha salva. Falta o credenciamento.'+pedTx:'Ficha salva.'+(pedTx||' Ela foi para o fim da fila.'));return}
     toast('Mudanças salvas.'+(pedTx||' A equipe já vê.'));return keep()}
   if(x==='valver'){VALVER=!VALVER;return keep()}
@@ -1058,7 +1109,10 @@ document.addEventListener('click',e=>{
   if(x==='venc'){S.linkVenc=!S.linkVenc;return keep()}
   if(x==='logoDel'){S.logo='';return keep()}
   if(x==='addev'){const v=$('novoEv').value.trim();if(!v)return;sh.evItens.push({id:'e'+Date.now(),txt:v,ch:/micro/i.test(v)?1:0,lig:/micro/i.test(v)?'SM58':'',q:'',obs:''});return keep()}
-  if(x==='addrot'){const v=$('novoRot').value.trim();if(!v)return;sh.rot.push({id:'r'+Date.now(),t:'mom',txt:v,ini:'',fim:'',aprox:false,nota:'',quem:''});return keep()}
+  if(x==='rotOutro'){S.rotNovo={t:'mom',txt:'',ini:'',fim:'',aprox:false,nota:'',quem:''};keep();const i=document.querySelector('[data-rn="txt"]');if(i)i.focus();return}
+  if(x==='rnAprox'){if(S.rotNovo)S.rotNovo.aprox=!S.rotNovo.aprox;return keep()}
+  if(x==='rnCancela'){delete S.rotNovo;return keep()}
+  if(x==='rnOk'){const n=S.rotNovo;if(!n)return;n.txt=String(n.txt||'').trim();if(!n.txt){toast('Dê um nome ao momento');return}sh.rot.unshift(Object.assign({id:'r'+Date.now()},n));delete S.rotNovo;toast('"'+n.txt+'" entrou no roteiro');return keep()}
   if(x==='inLib'){S.inLib=!S.inLib;return keep()}
   if(x==='addcan'){const v=$('novoCan').value.trim();if(!v)return;canEd().extra.push({id:Date.now().toString(36),fonte:v,lig:'A definir',ped:'—',p48:false,obs:''});return keep()}
   if(x==='mapAuto'){if(!(t._arm&&Date.now()-t._arm<4000)){t._arm=Date.now();t.textContent='Isso apaga todos os ajustes do mapa · toque de novo';return}
@@ -1098,6 +1152,7 @@ const onInput=e=>{
   else if(d.pl){sh.prodLevar[d.pl]=t.value}
   else if(d.ev){const [id,k]=d.ev.split('|');const it=sh.evItens.find(y=>y.id===id);if(it)it[k]=t.value}
   else if(d.ce){const i=d.ce.lastIndexOf('|');setCan(d.ce.slice(0,i),d.ce.slice(i+1),t.value)}
+  else if(d.rn){if(S.rotNovo)S.rotNovo[d.rn]=t.value}
   else if(d.ro){const [id,k]=d.ro.split('|');const r=sh.rot.find(y=>y.id===id);if(r)r[k]=t.value}
   else if(d.mxlab){const x=mxEh(d.mxlab);if(x){x.lab=t.value;fsSvg()}}
   else if(d.val){const [id,k]=d.val.split('|');S.valores[id]=S.valores[id]||{};S.valores[id][k]=t.value}
@@ -1136,7 +1191,7 @@ document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closes
 
 // exemplo inventado para ver tudo junto (troque à vontade)
 function exemplo(){
-  S.prodOk={};S.prodCache={};S.prodDado={};S.admins={};S.permVisto={}; // 11/12 (v5.10/5.11): o exemplo começa sem produtor aprovado e sem admin
+  S.prodOk={};S.prodCache={};S.prodDado={};S.admins={};S.permVisto={};S.tecOk={}; // 11/12 (v5.10/5.11): o exemplo começa sem produtor aprovado e sem admin
   const F=o=>Object.assign({fs:[],r:{},tom:0,levo:'',cam:['Sem restrições'],camx:'',obs:'',fone:'Tenho',tec:[],ok:true},o);
   S.fichas.gui=F({fs:['Voz','Guitarra','Produtor'],r:{'Voz':{mic:'Levo o meu',tipo:'Com fio',modelo:'',pedal:'Não uso'},'Guitarra':{sai:['Pedaleira, preciso de DI'],st:'Mono',amp:'Não uso'}},levo:'Suporte de celular\nCapotraste e corda reserva\nBateria 9V'});
   S.fichas.kaspar=F({fs:['Backing vocal','Baixo'],r:{'Backing vocal':{mic:'Não tenho',pedal:'Não uso'},'Baixo':{amp:'Levo o meu',asai:'Saída de linha XLR'}}});
