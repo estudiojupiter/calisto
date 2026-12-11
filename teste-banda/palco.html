@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo · Modo Banda · Calisto</title>
+<!-- Protótipo LOCAL (v5, 09/12/2026). Não publicar: tem nomes e telefones da equipe. -->
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=panchang@500,700&display=swap">
+<style>
+/* v5: mesmo desenho do Calisto (cores, letra da marca, barra de abas embaixo) para o link e o app serem uma tela só */
+:root{--bg:#120a07;--panel:#1d110b;--panel2:#26170f;--line:#3a2418;--ink:#f6e7cb;--muted:#b89a80;--accent:#e8b46a;--accent-ink:#1a0f0a;--ok:#7fb8a4;--warn:#e07a5f;--wa:#25d366;--soft:rgba(232,180,106,.12);
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-ui)}
+.brand{font-family:'Panchang',var(--f-ui);font-weight:500;letter-spacing:.01em}
+.dev{background:#0b0604;border-bottom:1px dashed var(--line);padding:6px 14px}
+.dev .in{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.dev b{color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.65rem;margin-right:2px}
+.dev button{font-size:.74rem;padding:3px 9px;border-radius:999px}
+.dev button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.top{position:sticky;top:0;z-index:5;background:rgba(18,10,7,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px}
+.top .in,.wrap,.tabbar .in,.dev .in{max-width:760px;margin:0 auto}
+body.wide .wrap,body.wide .top .in,body.wide .tabbar .in,body.wide .dev .in{max-width:1120px}
+body.cel .wrap,body.cel .top .in,body.cel .tabbar .in,body.cel .dev .in{max-width:400px}
+.kick{font-size:.68rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.kick .brand{color:var(--accent);text-transform:none;letter-spacing:.02em;font-size:.82rem;margin-right:4px}
+h1{font-size:1.12rem;margin:3px 0 0;font-weight:700}
+.wrap{padding:4px 14px 110px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(18,10,7,.97);border-top:1px solid var(--line);padding:4px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar .in{display:flex;gap:2px}
+.tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;line-height:1.15;color:var(--muted);padding:6px 2px;position:relative;text-align:center}
+.tabbar button b{font-size:1.15rem;line-height:1;font-weight:400}
+.tabbar button.on{color:var(--accent);font-weight:700}
+.tabbar .dot{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--warn);color:#fff;font-size:.66rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+button,.btn{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button:active{transform:scale(.97)}
+button.pri,.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.mini{font-size:.8rem;padding:4px 10px;border-radius:999px}
+.wa{color:var(--wa)!important;border-color:#2f5a3e!important}
+.big{display:block;width:100%;border-radius:12px;padding:12px;font-weight:700;margin-top:12px;text-align:center}
+/* cartões e perguntas: pergunta em destaque, opção discreta */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;margin:14px 0}
+.card>h2{font-size:1.05rem;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card>h2 small{color:var(--muted);font-weight:500;font-size:.78rem;text-align:right}
+.eye{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:2px}
+.card h4{margin:20px 0 2px;font-size:.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+.sub{font-size:.86rem;color:var(--muted);margin:2px 0 0}
+.q{margin:18px 0 0}
+.q>.lb{font-size:1rem;font-weight:650;color:var(--ink);margin-bottom:8px}
+.q>.lb small{font-weight:400;color:var(--muted);font-size:.8rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font-size:.86rem;padding:5px 11px;border-radius:8px;background:transparent;color:var(--muted);border:1px solid var(--line)}
+.chips button.on{background:var(--soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+.chips button.on::before{content:'✓ ';color:var(--accent);font-weight:800}
+.note{font-size:.84rem;color:var(--muted);margin:8px 0 0}
+.prod{background:var(--soft);border-left:3px solid var(--accent);border-radius:8px;padding:8px 11px;margin:10px 0 0;font-size:.88rem}
+.destaque{border:1px solid var(--accent);background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:18px}
+.destaque .lb{font-size:1.02rem;font-weight:700;margin-bottom:2px}
+.step{display:flex;align-items:center;gap:12px;margin-top:8px}.step button{width:38px;height:38px;border-radius:50%;padding:0;font-size:1.15rem}.step b{font-size:1.35rem;min-width:1.4em;text-align:center}
+input.f,textarea.f,select.f{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;padding:9px 10px}
+input.f:disabled{opacity:.7}
+textarea.f{resize:vertical;min-height:60px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label.fl{display:block;margin-top:10px}label.fl span{display:block;font-size:.8rem;color:var(--muted);margin-bottom:3px}
+.inwa{display:flex;gap:6px;align-items:center}.inwa input{flex:1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.row>span{min-width:7em}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:.78rem}
+.pend{list-style:none;margin:6px 0 0;padding:0}.pend li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:space-between}.pend li.ok{color:var(--ok)}.pend li.w>span{color:var(--warn)}
+button.ck{display:block;width:100%;text-align:left;border-radius:10px;margin:5px 0;padding:9px 12px;background:transparent}button.ck.on{background:#1f3029;color:#bfe3d3;border-color:#3f5a4f;font-weight:600}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:9px 14px;border-radius:999px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+.toast.v{opacity:1}
+.st-ok{color:var(--ok)}.st-w{color:var(--warn)}.st-n{color:var(--muted)}
+.lock{font-size:.8rem;color:var(--muted);font-weight:400}
+.cash{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0}
+.cash b{font-size:1.05rem;letter-spacing:.04em}
+.topcard{border-color:var(--accent)}
+/* início */
+.hrs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.hrs div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.hrs small{display:block;color:var(--muted);font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}.hrs b{font-size:1rem}
+.info{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:.92rem;margin-top:10px}.info>span:nth-child(odd){color:var(--muted)}
+button.alerta{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:1px solid var(--accent);background:var(--soft);border-radius:14px;padding:11px 14px;margin:14px 0 0}
+button.alerta span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:.86rem}
+button.alerta i{font-style:normal;color:var(--accent);font-weight:700;font-size:.86rem}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.kpis div{background:var(--panel2);border-radius:10px;padding:7px 9px}.kpis small{display:block;font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.kpis b{font-size:1rem}
+.bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ok)}
+.fixos{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.fixos p{margin:4px 0;font-size:.9rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btns>*{flex:1;text-align:center}
+/* set e roteiro (vem da playlist do Calisto) */
+.sl{list-style:none;margin:6px 0 0;padding:0}
+.sl li{padding:9px 2px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+.sl li.blk{border-bottom:2px solid var(--accent);padding-top:18px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:.9rem;justify-content:space-between}
+.sl li.fala{color:var(--muted);font-style:italic}
+.sl li.mom{color:var(--ok);font-weight:600}
+.sl .n{color:var(--muted);min-width:1.5em;text-align:right;font-size:.8rem}
+.sl .ar{color:var(--muted);font-size:.82rem}
+.sl .tom{margin-left:auto;color:var(--accent);font-weight:700;font-size:.85rem}
+/* gavetas de Informações técnicas */
+details.gv{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:12px 0;scroll-margin-top:120px}
+details.gv>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px}
+details.gv>summary::-webkit-details-marker{display:none}
+details.gv>summary .ic{font-size:1.25rem}
+details.gv>summary .tx{flex:1;min-width:0}details.gv>summary .tx b{display:block;font-size:1rem}details.gv>summary .tx small{color:var(--muted);font-size:.8rem}
+details.gv>summary::after{content:'›';color:var(--muted);font-size:1.4rem;transition:.15s}
+details.gv[open]>summary::after{transform:rotate(90deg)}
+details.gv[open]>summary{border-bottom:1px solid var(--line)}
+details.gv>.gin{padding:6px 16px 16px}
+.badge{background:var(--warn);color:#fff;border-radius:999px;font-size:.72rem;font-weight:800;padding:2px 8px}
+.rhead{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800;margin:16px 0 4px}
+/* recados: novo fica aberto; depois do Vi, minimiza (nunca some) */
+.rec{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;padding:9px 12px;margin:8px 0}
+.rec.novo{border-left-color:var(--accent)}.rec.fix{border-left-color:var(--ok)}
+.rec .rt{font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.rec .rx{margin:3px 0 0}
+.rec .ra{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:7px;font-size:.76rem;color:var(--muted)}
+.rec .ra button,.rec .ra a{font-size:.75rem;padding:2px 11px;border-radius:999px}
+button.rmin{display:flex;width:100%;gap:8px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;font-size:.85rem;color:var(--muted)}
+button.rmin .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);opacity:.8}
+.vi-ok{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:none;border-radius:50%;background:var(--ok);color:#10201a;font-size:.7rem;font-weight:800}
+.eu{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:0 6px}
+.rnovo{border-top:2px dashed var(--line);margin-top:18px;padding-top:14px}
+.rnovo .chips button{font-size:.8rem;padding:4px 10px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:.8rem;margin-top:8px;color:var(--ink)}
+.lgd span{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 7px}
+svg.mapa{width:100%;height:auto;background:#1a120d;border-radius:12px;border:1px solid var(--line)}svg.mapa[data-mapa="1"]{touch-action:none}.mapinl svg.mapa{cursor:zoom-in} /* 11/12 (v5.13): no celular o mapa pequeno não prende o dedo: a página rola; tocar abre o mapa ampliado */
+svg.mapa[data-mapa="1"] .it{cursor:grab}svg.mapa .rz{cursor:nwse-resize}
+.leg{font-size:.82rem;color:var(--muted);margin-top:6px}
+.sisrow{display:flex;gap:6px;align-items:center}.okb{flex:none;font-size:.86rem;padding:7px 12px;border-radius:8px;background:transparent;color:var(--muted);border:1px solid var(--line)}.okb.on{background:var(--soft);color:var(--ink);border-color:var(--accent);font-weight:700}
+.big.spot{margin-top:8px;border-color:#1db95466;color:var(--ink)}
+.rt{list-style:none;margin:10px 0 14px;padding:0}
+.rt>li{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line)}
+.rt .hr{flex:none;width:4.6em;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25}.rt .hr small{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
+.rt .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rt .bd small{color:var(--muted);font-size:.8rem}.rt .bd em{color:var(--accent);font-style:normal;font-size:.84rem}
+.rt .marco .bd b{color:var(--muted);font-weight:700}.rt .pausa{opacity:.85}.rt .mom .bd b{color:var(--ok)}
+.rt li.gap{padding:4px 2px;border-bottom:1px dashed var(--line);color:var(--muted);font-size:.8rem;align-items:center}.rt li.gap .hr{font-weight:500;color:var(--muted)}
+.rt li.bloco{display:block;padding:0}.rt .rbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 10px;margin:4px 0;background:var(--soft);border:1px solid var(--accent);border-radius:12px}
+.rt .rbtn b{color:var(--accent);font-size:1rem}.rt .chev{color:var(--accent);font-weight:800;padding-top:2px}.rt li.bloco .sl{margin:0 0 10px 5.4em}@media(max-width:640px){.rt .hr{width:3.7em}.rt li.bloco .sl{margin:0 0 10px .6em}.rt .rbtn{padding:11px 8px}}
+.rt .rwarn{color:var(--warn,#e0a040);font-size:.8rem}.sl li.rec{color:var(--accent);font-size:.9rem}
+.redit{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.redit.bloco{border-color:var(--accent)}.redit .rtop{display:flex;gap:8px;align-items:center}.redit .ic{font-size:1.1rem}.redit .bn{color:var(--accent)}
+.redit .rgrid{display:grid;grid-template-columns:1fr 1fr auto 1.3fr;gap:8px;align-items:end;margin:8px 0}@media(max-width:640px){.redit .rgrid{grid-template-columns:1fr 1fr}}
+.ilhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}.lockb{font-size:.85rem;padding:6px 12px;border-radius:8px;background:transparent;color:var(--ink);border:1px solid var(--line)}.lockb.on{border-color:var(--accent);background:var(--soft)}
+table.iled td{padding:3px 4px;vertical-align:middle}table.iled .f{padding:5px 7px;font-size:.85rem;min-width:0}table.iled .acts{white-space:nowrap}table.iled{table-layout:fixed;width:100%}table.iled th:nth-child(1){width:96px}table.iled th:nth-child(2){width:28px}table.iled th:nth-child(3){width:34%}table.iled th:nth-child(5){width:84px}table.iled th:nth-child(6){width:58px}table.iled th:nth-child(8){width:92px}table.iled .f{width:100%;box-sizing:border-box}table.iled .mini.on{border-color:var(--accent);color:var(--ink)}
+.hdl{cursor:grab;color:var(--muted);user-select:none;-webkit-user-select:none;touch-action:none;padding:6px 8px;min-width:30px;text-align:center}.mvb{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}.mv{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;width:26px;height:26px;padding:0;font-size:.85rem;cursor:pointer;touch-action:manipulation}.mv:active{background:var(--accent);color:#1a120d}.dgon{opacity:.45}.dgalvo{outline:2px dashed var(--accent);outline-offset:2px}
+.redit .hdl{font-size:1rem}.rmsg{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.inst{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
+/* Central do evento (computador) */
+.pgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+nav.side{position:sticky;top:120px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:6px}
+nav.side button{display:flex;width:100%;justify-content:space-between;gap:6px;border-radius:10px;border-color:transparent;background:none;text-align:left;padding:8px 10px;margin:1px 0;font-size:.92rem}
+nav.side button.on{background:var(--panel);border-color:var(--accent);font-weight:700}
+nav.side small{font-weight:500;font-size:.74rem;white-space:nowrap}
+.pbody{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pbody>h3{margin:0 0 4px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:baseline}.pbody>h3 small{font-size:.78rem;font-weight:500}
+.logoprev{max-height:70px;max-width:240px;background:#fff;border-radius:8px;padding:6px;display:block;margin:10px 0}
+/* rider: minimalista, preto e branco. Padrão de todo PDF do Calisto: logo de quem produz no alto (se tiver), título grande em caixa alta, e o Calisto (colcheia) SÓ no rodapé, discreto */
+.rider{background:#fff;color:#000;border-radius:6px;padding:13mm 12mm 10mm;font:10pt/1.4 -apple-system,"Inter",sans-serif;max-width:210mm;margin:12px auto}
+.rider .rh{border-bottom:1.4pt solid #000;padding-bottom:3mm;margin-bottom:4mm;display:flex;align-items:flex-end;gap:5mm}
+/* 11/12 (v5.7): cabeçalho no padrão dos riders profissionais. Faixa fina no alto de cada folha (folha, versão, marca do Calisto), contatos no topo, folha 2 com cabeçalho curto */
+.rider .rtop{display:flex;align-items:center;gap:4mm;font-size:7pt;color:#666;letter-spacing:.04em;border-bottom:.4pt solid #ccc;padding-bottom:1.4mm;margin-bottom:4mm}.rider .rtop .fo{font-weight:700;color:#000;letter-spacing:.12em;text-transform:uppercase}.rider .rtop .ve{margin-left:auto}
+.calm{display:inline-flex;align-items:center;gap:1.3mm;font-family:'Panchang',var(--f-ui);font-weight:500;color:#000;letter-spacing:.01em;font-size:8pt;line-height:1}.calm svg{display:block}
+.rider .rh .rt{flex:1;min-width:0}.rider .rh .s2{font-size:9pt;color:#444;margin-top:.8mm}
+.rider .rc{flex:none;width:58mm;border-left:.6pt solid #000;padding-left:3.5mm;font-size:8.6pt;line-height:1.3}.rider .rc div+div{margin-top:1.8mm}.rider .rc small{display:block;font-size:6.6pt;letter-spacing:.14em;text-transform:uppercase;color:#666;font-weight:600}.rider .rc b{font-weight:700}
+.rider .rtop.r2{margin-bottom:1.4mm;border-bottom:0;padding-bottom:0;font-size:8pt}.rider .rtop.r2 .bd{color:#000;font-size:10pt;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.rider .rh2{display:flex;flex-wrap:wrap;gap:1mm 8mm;border-bottom:1.2pt solid #000;padding-bottom:1.6mm;margin-bottom:1mm;font-size:8.6pt}
+.rprev{margin-top:12px}.rprev .rider{padding:8mm 12mm 4mm}.rprev .rider .rh{margin-bottom:0}
+.rider .rk{font-size:7.5pt;letter-spacing:.22em;text-transform:uppercase;color:#555;font-weight:600}
+.rider .rh .t{font-size:26pt;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1;margin-top:3mm}
+.rider .rh .s{font-size:11pt;color:#222;margin-top:1.5mm}
+.rider .logo{max-height:18mm;max-width:38mm;object-fit:contain;flex:none;align-self:center}
+.rider .kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin:0 0 2mm}
+.rider .kpi div{border-top:.6pt solid #000;padding-top:1.2mm}
+.rider .kpi small{display:block;font-size:6.8pt;letter-spacing:.16em;text-transform:uppercase;color:#666;font-weight:600}
+.rider .kpi b{font-size:11.5pt;font-weight:700;line-height:1.2}
+.rider h3{display:flex;align-items:baseline;gap:2.5mm;font-size:10pt;text-transform:uppercase;letter-spacing:.12em;border-bottom:.5pt solid #999;margin:6mm 0 2mm;padding-bottom:1mm;font-weight:800}
+.rider h3 i{font-style:normal;font-weight:500;color:#888;font-size:8.5pt;letter-spacing:0}
+.rider h3 small{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:#555;font-size:8.5pt}
+.rider table{font-size:9.3pt}.rider th,.rider td{border-bottom:.35pt solid #ccc;padding:1.1mm 1.4mm;color:#000}.rider th{color:#666;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.rider td.n{color:#888;width:7mm;text-align:right}
+.rider tr.sep td{color:#000;font-size:7.5pt;letter-spacing:.14em;padding-top:2.5mm;border-bottom:.6pt solid #888;font-weight:700;text-transform:uppercase}
+.rider p{margin:0 0 1.2mm}.rider .two{display:grid;grid-template-columns:1fr 1fr;gap:7mm}.rider .three{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6mm}.rider ul{margin:0;padding-left:4.5mm}
+.rider .lb{font-size:7pt;letter-spacing:.14em;text-transform:uppercase;color:#666;font-weight:600;margin:0 0 .6mm}
+.rider .pf{border-top:.5pt solid #999;margin-top:6mm;padding-top:1.5mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#555;letter-spacing:.04em}
+.rider .cal{font-weight:600;display:inline-flex;align-items:center;gap:1.4mm;color:#333;letter-spacing:.06em}
+.rider svg.mapa{background:#fff;border:.5pt solid #999}
+.rider .lgd{font-size:7.8pt;gap:1.5mm 2mm;margin-top:1.5mm;color:#000}.rider .lgd span{background:none;border:.4pt solid #bbb;padding:.4mm 2mm .4mm 1.4mm}
+.rider .blk{break-inside:avoid}.rider .nova{break-before:page}.rider h3{break-after:avoid}.rider tr{break-inside:avoid}.rider thead{display:table-header-group}
+.rider .mapbox svg.mapa{display:block;width:100%;max-width:104mm;margin:0 auto}.rider .mapbox .lgd{justify-content:center}
+/* 11/12 (v5.5): Anterior/Próximo, aproximado pequeno, percussão, observações por instrumento, rider em folha */
+.pnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pnav .big{margin:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;padding:10px 12px}
+.pnav .big.pri{align-items:flex-end;text-align:right}.pnav .big small{font-weight:500;font-size:.74rem;opacity:.8}.pnav .big span{line-height:1.2}
+.apx{font-size:.78rem;padding:4px 9px;border-radius:8px;background:transparent;color:var(--muted);border:1px solid var(--line);white-space:nowrap;align-self:end}.apx.on{background:var(--soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+.pcbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel)}.pcbox p{margin:3px 0;font-size:.9rem}.pcbox .lb{color:var(--accent);font-weight:700}
+.oi{margin-top:10px}.oi .lb{font-weight:700}.oi .oif{margin:2px 0 6px;font-size:.88rem;color:var(--muted)}.oi .oif b{color:var(--ink)}
+.rzoom{margin:12px auto}.rzoom .rider{margin:0 auto}.rzoom.esc{overflow:hidden;margin:12px 0;border-radius:4px}.rzoom.esc .rider{transform-origin:0 0;max-width:none;border-radius:0}
+.rzoom .rider .nova{margin:8mm -12mm 0;padding:13mm 12mm 0;border-top:7mm solid var(--bg)} /* na tela, a folha 2 aparece separada (na impressão, a quebra de página faz isso) */
+/* 11/12 (v5.6): regência, desfazer, pedido de produtor */
+.chips .regb{margin-left:auto;border-style:dashed}.chips .regb.on{border-style:solid}
+.kick{display:flex;align-items:center;gap:4px;min-height:28px} /* 11/12 (v5.8): desfazer/refazer no alto, na linha da marca: nunca cobre o conteúdo */
+.undo{margin-left:4px;display:none;gap:2px;border:1px solid var(--line);border-radius:999px;padding:1px;text-transform:none;letter-spacing:0}
+.undo.v{display:flex}.undo button{background:transparent;border:0;color:var(--ink);font-size:1rem;line-height:1;min-width:38px;min-height:28px!important;height:28px;padding:0 8px;border-radius:999px}.undo button:disabled{opacity:.3}
+.toast.ac{pointer-events:auto}.toast button{margin-left:10px;background:var(--accent-ink);color:var(--accent);border:0;border-radius:999px;padding:3px 10px;font-weight:800}
+.qm{display:inline-flex;align-items:center;justify-content:center;width:26px!important;height:26px!important;min-height:26px!important;min-width:26px!important;flex:none;padding:0!important;border-radius:50%;font-size:.78rem;font-weight:800;background:transparent;border:1px solid var(--accent);color:var(--accent);vertical-align:middle;margin-left:6px}
+.rbts{display:flex;gap:8px;max-width:560px;margin:8px auto 0;flex-wrap:wrap}.rbts button{flex:1 1 220px;margin:0}
+#mapfs{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column} /* 11/12 (v5.12): mapa ampliado */
+body.fsOn{overflow:hidden}
+.fsbar,.fsbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.fsbot{display:block;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);border-bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;overflow:auto}
+.fsbar button{min-width:38px}.fsz{min-width:3.8em;font-size:.8rem;color:var(--muted)}
+.fsmap{flex:1;min-height:0;display:flex;padding:8px;touch-action:none}.fsmap svg.mapa{width:100%;height:100%;touch-action:none}
+.fsl{font-size:.9rem;margin-bottom:4px}.fsl small{color:var(--muted)}
+#mapfs .it.sel{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 4px #e8b46a)}
+.mxch button{display:inline-flex;align-items:center;gap:5px}
+.acs{min-width:9.5em;padding:6px 8px;font-size:.85rem}.acped{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:.8rem}
+.voltar{min-width:36px;min-height:30px!important;padding:0 10px!important;margin-right:6px;border-radius:999px;font-size:1.1rem;line-height:1} /* Etapa 3: volta para o Calisto */
+.subst{border-color:var(--accent)}.subl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.subl:last-of-type{border-bottom:0}.subb{display:flex;gap:6px;flex:none} /* v5.16 */
+.qm.nv{background:var(--accent);color:#fff;position:relative}.qm.nv::after{content:'';position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e5484d;border:2px solid var(--bg,#fff)} /* 11/12 (v5.11): a função mudou e a pessoa ainda não abriu o ? */
+.perm h2{display:flex;align-items:center;gap:8px}.perm ul{margin:8px 0 0;padding-left:20px;line-height:1.5}.perm li{margin:3px 0}.perm .x{margin-left:auto}
+.qbox{background:var(--soft);border-radius:8px;padding:9px 12px;margin:8px 0 0;font-size:.86rem;line-height:1.45}.qbox ul{margin:6px 0 0;padding-left:18px}
+.pedido{border:1px solid var(--accent)}.pedido .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pedido .row2 button{flex:1;min-width:120px}
+#pr{display:none}
+.pdfbox{position:fixed;left:-12000px;top:0;width:186mm;background:#fff}.pdfbox .rider{margin:0;padding:0;max-width:none;border-radius:0;box-shadow:none}
+@media print{
+  :root{color-scheme:light}html,body{background:#fff!important;margin:0;padding:0}
+  body.imp>*:not(#pr){display:none!important}
+  body.imp #pr{display:block}
+  #pr .rider{margin:0;padding:0;max-width:none;width:auto;border-radius:0}
+  #pr .rider .pf{display:none}
+  #pr .rider h3:first-of-type{margin-top:4mm}
+}
+
+/* 10/12 (v5.4): 3 tamanhos. Celular até 600 px (ou o botão 📱 do protótipo); iPad 601–1100; computador acima */
+@media(max-width:600px){
+.side.cel{display:flex;flex-direction:column;gap:6px}.side.cel button{min-height:52px}
+.pvolta{min-height:40px}
+.grid2,.grid3{grid-template-columns:1fr}
+.rgrid{grid-template-columns:1fr 1fr}
+.wrap button,.wrap .f{min-height:40px}.wrap .mini,.mv{min-height:34px}.mv{width:34px;height:34px}
+table:not(.iled){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.iled,.iled tbody{display:block;table-layout:auto}.iled tr:first-child{display:none}
+.iled tr{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px 8px;padding:6px 8px 8px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel);align-items:end}
+.iled td{display:block;padding:0}.iled td:nth-child(1){grid-column:1;grid-row:1;display:flex;align-items:center;gap:2px}.iled td:nth-child(2){grid-column:2/4;grid-row:1;font-weight:800;color:var(--accent);align-self:center}
+.iled td:nth-child(2)::before{content:'Canal ';font-weight:500;color:var(--muted)}.iled td:nth-child(8){grid-column:4;grid-row:1;display:flex;gap:4px;justify-content:flex-end;align-self:center}
+.iled td:nth-child(3){grid-column:1/-1}.iled td:nth-child(4){grid-column:1/3}.iled td:nth-child(5){grid-column:3/-1}.iled td:nth-child(6){grid-column:1}.iled td:nth-child(7){grid-column:2/-1}
+.iled td:nth-child(3)::before{content:'Fonte'}.iled td:nth-child(4)::before{content:'Mic / DI'}.iled td:nth-child(5)::before{content:'Pedestal'}
+.iled td:nth-child(3)::before,.iled td:nth-child(4)::before,.iled td:nth-child(5)::before{display:block;font-size:.72rem;color:var(--muted);margin-bottom:2px}
+.iled .f{font-size:1rem;padding:7px 9px}.iled td:nth-child(7) .f::placeholder{color:var(--muted)}
+/* 11/12 (v5.5) celular: roteiro com o nome do momento numa linha só dele e cabeçalho menor; rider fica tabela de verdade */
+.redit{padding:8px 10px}.redit .rtop{flex-wrap:wrap;gap:4px 6px}.redit .rtop .ic{flex:1}
+.redit .rtop>input.f{order:5;flex:1 1 100%!important;font-size:1.05rem}.redit.bloco .rtop .bn,.redit.bloco .rtop>small.note{order:5;flex-basis:100%}
+.redit .rtop .hdl{padding:4px 6px;min-width:28px}.wrap .redit .rtop .mv,.wrap .redit .rtop .mini{min-height:30px;height:30px}.wrap .redit .rtop .mv{width:30px}
+.redit .rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;margin:6px 0}.redit .rgrid input{min-width:0;width:100%}.pbody{padding:12px 10px}details.gv>.gin{padding:6px 10px 14px}.redit .rgrid>label:last-child{grid-column:1/-1}.wrap .redit .apx{min-height:40px}
+.rider table{display:table;overflow:visible}
+}
+body.cel .side.cel{display:flex;flex-direction:column;gap:6px}
+body.cel .side.cel button{min-height:52px}
+body.cel .pvolta{min-height:40px}
+body.cel .grid2,body.cel .grid3{grid-template-columns:1fr}
+body.cel .rgrid{grid-template-columns:1fr 1fr}
+body.cel .wrap button,body.cel .wrap .f{min-height:40px}
+body.cel .wrap .mini,body.cel .mv{min-height:34px}
+body.cel .mv{width:34px;height:34px}
+body.cel table:not(.iled){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+body.cel .iled,body.cel .iled tbody{display:block;table-layout:auto}
+body.cel .iled tr:first-child{display:none}
+body.cel .iled tr{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px 8px;padding:6px 8px 8px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel);align-items:end}
+body.cel .iled td{display:block;padding:0}
+body.cel .iled td:nth-child(1){grid-column:1;grid-row:1;display:flex;align-items:center;gap:2px}
+body.cel .iled td:nth-child(2){grid-column:2/4;grid-row:1;font-weight:800;color:var(--accent);align-self:center}
+body.cel .iled td:nth-child(2)::before{content:'Canal ';font-weight:500;color:var(--muted)}
+body.cel .iled td:nth-child(8){grid-column:4;grid-row:1;display:flex;gap:4px;justify-content:flex-end;align-self:center}
+body.cel .iled td:nth-child(3){grid-column:1/-1}
+body.cel .iled td:nth-child(4){grid-column:1/3}
+body.cel .iled td:nth-child(5){grid-column:3/-1}
+body.cel .iled td:nth-child(6){grid-column:1}
+body.cel .iled td:nth-child(7){grid-column:2/-1}
+body.cel .iled td:nth-child(3)::before{content:'Fonte'}
+body.cel .iled td:nth-child(4)::before{content:'Mic / DI'}
+body.cel .iled td:nth-child(5)::before{content:'Pedestal'}
+body.cel .iled td:nth-child(3)::before,body.cel .iled td:nth-child(4)::before,body.cel .iled td:nth-child(5)::before{display:block;font-size:.72rem;color:var(--muted);margin-bottom:2px}
+body.cel .iled .f{font-size:1rem;padding:7px 9px}
+body.cel .iled td:nth-child(7) .f::placeholder{color:var(--muted)}
+
+body.cel .redit{padding:8px 10px}
+body.cel .redit .rtop{flex-wrap:wrap;gap:4px 6px}
+body.cel .redit .rtop .ic{flex:1}
+body.cel .redit .rtop>input.f{order:5;flex:1 1 100%!important;font-size:1.05rem}
+body.cel .redit.bloco .rtop .bn,body.cel .redit.bloco .rtop>small.note{order:5;flex-basis:100%}
+body.cel .redit .rtop .hdl{padding:4px 6px;min-width:28px}
+body.cel .wrap .redit .rtop .mv,body.cel .wrap .redit .rtop .mini{min-height:30px;height:30px}
+body.cel .wrap .redit .rtop .mv{width:30px}
+body.cel .redit .rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;margin:6px 0}
+body.cel .redit .rgrid input{min-width:0;width:100%}
+body.cel .pbody{padding:12px 10px}
+body.cel details.gv>.gin{padding:6px 10px 14px}
+body.cel .redit .rgrid>label:last-child{grid-column:1/-1}
+body.cel .wrap .redit .apx{min-height:40px}
+body.cel .rider table{display:table;overflow:visible}
+@media(min-width:601px) and (max-width:900px){
+.iled,.iled tbody{display:block;table-layout:auto}.iled tr:first-child{display:none}
+.iled tr{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px 8px;padding:6px 8px 8px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel);align-items:end}
+.iled td{display:block;padding:0}.iled td:nth-child(1){grid-column:1;grid-row:1;display:flex;align-items:center;gap:2px}.iled td:nth-child(2){grid-column:2/4;grid-row:1;font-weight:800;color:var(--accent);align-self:center}
+.iled td:nth-child(2)::before{content:'Canal ';font-weight:500;color:var(--muted)}.iled td:nth-child(8){grid-column:4;grid-row:1;display:flex;gap:4px;justify-content:flex-end;align-self:center}
+.iled td:nth-child(3){grid-column:1/-1}.iled td:nth-child(4){grid-column:1/3}.iled td:nth-child(5){grid-column:3/-1}.iled td:nth-child(6){grid-column:1}.iled td:nth-child(7){grid-column:2/-1}
+.iled td:nth-child(3)::before{content:'Fonte'}.iled td:nth-child(4)::before{content:'Mic / DI'}.iled td:nth-child(5)::before{content:'Pedestal'}
+.iled td:nth-child(3)::before,.iled td:nth-child(4)::before,.iled td:nth-child(5)::before{display:block;font-size:.72rem;color:var(--muted);margin-bottom:2px}
+.iled .f{font-size:1rem;padding:7px 9px}.iled td:nth-child(7) .f::placeholder{color:var(--muted)}}
+@media(min-width:601px) and (max-width:1100px){.pgrid{grid-template-columns:200px minmax(0,1fr);gap:12px}.wrap button,.wrap .f{min-height:38px}.mv{width:32px;height:32px}}
+@media(pointer:coarse){.hdl{font-size:1.15rem;padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="dev"><div class="in" id="dev"></div></div>
+<div class="top"><div class="in">
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.18</span><span style="flex:1"></span><span id="permq"></span></div>
+  <h1 id="tit"></h1>
+</div></div>
+<div class="wrap" id="main"></div>
+<nav class="tabbar"><div class="in" id="tabs"></div></nav>
+<div class="toast" id="toast"></div>
+
+<script src="palco-nucleo.js"></script>
+<script>
+// 11/12 (Etapa 2): a lógica pura mora no palco-nucleo.js (o mesmo arquivo que vai para o Calisto)
+const {nuvemCampos,nuvemDe,nuvemPoe,nuvemTiraRec,carimbar,substituidos,subResolve,limpaVelho,ocu,icDe,posDe,mapaVale,ACESSO,ACOPLA,camPed,AMB,BATMIC,FUNC_NOME,MAPIC,FONEI,temFone,adminDe,funcDe,BOLT,BX_ASAI,BX_LIN,CALM,CAMS,COLCHEIA,COLN,CORDAS,CORDA_CAP,CRED_CAMPOS,DONO,EV_SUG,FUNCS,GRP,GT_ASAI,GT_LIN,GT_SAI,INST,INSTI,LIBS,MESAS,MIC3,MICPED,OBI_G,OBI_PH,OBS_PH,P,RETN,RETOP,ROT_QUEM,ROT_SUG,ROT_TIPO,TEC_SUG,TOCA,acessoTxt,ambTxt,backline,blocoSet,blocosPl,brl,bxLig,cajMic,camTxt,canEd,carregar,contatosRider,cordaNome,credFalta,credVal,dig,dtxt,edCanais,ehMic,equipTabela,esc,extTxt,fichaDe,fnLab,foneFmt,gtLig,hCheg,hPass,hhmm,instDe,itensFicha,juntar,legenda,libsPdf,ligDe,linhas,listaDe,localCurto,mapaItens,mapaSvg,marcoH,minTom,money,musicos,obsEquipe,obsInst,okF,pdfNome,percDec,percOutras,percPlano,permsDe,plural,primeiro,prodAprov,prodCache,prodPed,prodSt,quemNome,quemRider,regDe,regentes,retDe,riderCab,riderHtml,riderPdf,rotItens,showHor,sisOk,tamBanda,temBaterista,temCajon,tfmt,tmin,toca,tomDe,tomTotal,verChave,verTxt,vozQ,waDe}=PalcoNucleo;
+PalcoNucleo.usar({S:()=>S,EQUIPE:()=>EQUIPE,SET:()=>SET});
+"use strict";
+const $=id=>document.getElementById(id);
+const toast=(m,undo)=>{const t=$('toast');t.textContent=m;t.classList.toggle('ac',!!undo);if(undo){const b=document.createElement('button');b.dataset.x='undo';b.textContent='Desfazer';t.appendChild(b)}t.classList.add('v');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('v','ac'),undo?4500:2000)};
+
+// ---------- 11/12 (Etapa 3): a mesma página é o protótipo e a tela do Modo Banda no Calisto ----------
+// Aberta pelo Calisto (palco.html?cod=CÓDIGO, em tela inteira por cima do app), equipe, setlist e quem sou vêm do app pela ponte
+// window.parent.calistoPalco.dados(cod) = {eu, equipe:[{id,nome,papel,wa}], set:[...], info:{nome,data,banda}}. Grava no aparelho (Etapa 4: nuvem).
+// Sem a ponte, é o protótipo de sempre (exemplos e "ver como").
+const COD=(new URLSearchParams(location.search).get('cod')||'').replace(/[^\w-]/g,'').slice(0,40);
+const PONTE=(()=>{try{return COD&&window.parent!==window&&parent.calistoPalco?parent.calistoPalco.dados(COD,window.name||''):null}catch(e){return null}})();
+const APP=!!PONTE;
+const CTL=k=>{try{const c=parent.calistoPalco;if(c&&c[k])return c[k]()}catch(e){}}; // fechar · entrar: o app cuida
+// ---------- equipe deste show ----------
+const EQUIPE=APP?PONTE.equipe:[
+  {id:'gui',nome:'Ana Lima',papel:'dono',wa:''},
+  {id:'kaspar',nome:'Bia Rocha',papel:'musico',wa:''},
+  {id:'guido',nome:'Davi',papel:'musico',wa:''},
+  {id:'ramon',nome:'Caio Reis',papel:'tecnico',wa:''}
+];
+
+// ---------- a playlist do show no Calisto (exemplo): blocos, falas e músicas são editados lá ----------
+const SET=APP?PONTE.set:[
+  {id:'b1',t:'bloco',n:'Bloco 1 · Recepção',h:'12h'},
+  {t:'mus',n:'Garota de Ipanema',a:'Tom Jobim',tom:'F',d:320},{t:'mus',n:'Mas Que Nada',a:'Jorge Ben',tom:'Em',d:190},
+  {t:'fala',txt:'Boas-vindas à equipe da Empresa X'},
+  {t:'mus',n:'Só Quero Um Xodó',a:'Dominguinhos',tom:'G',d:210},{t:'mus',n:'Sina',a:'Djavan',tom:'C',d:250},
+  {id:'b2',t:'bloco',n:'Bloco 2 · Pista',h:'15h30'},
+  {t:'rec',txt:'Davi: entra direto, sem contagem'},
+  {t:'mus',n:'Ainda Bem',a:'Marisa Monte',tom:'D',d:225},{t:'mus',n:'Tempo Perdido',a:'Legião Urbana',tom:'A',d:300},
+  {t:'fala',txt:'Agradecimento e chamada para o sorteio'},
+  {t:'mus',n:'Eva',a:'Radio Taxi',tom:'E',d:290}];
+// roteiro do dia: marcos da equipe, blocos (da playlist), pausas e momentos do evento
+
+// ---------- perguntas por instrumento ----------
+// t: one = 1 opção · many = várias · num = número · txt = texto · note = só um aviso (prod: caixa de aviso da produção) · if = só aparece quando
+// guitarra: com amp, sai do amp; sem amp, pela pedaleira (o mesmo dilema do baixo)
+// baixo (v5): amp é sim ou não. O aviso do subwoofer ajuda a decidir
+// 11/12 (v5.5): o percussionista sugere; a produção/técnico decide (como sugerido · outro número · sem microfone)
+
+// ---------- estado ----------
+const K=APP?'calisto.palco.'+COD+'.'+String(PONTE.eu||'').replace(/[^\w-]/g,'')+(window.name?'.'+window.name:''):'proto.meupalco.v4';
+const ST={get(){try{return localStorage.getItem(K)}catch(e){return null}},set(v){try{localStorage.setItem(K,v)}catch(e){}}};
+const novo=()=>({v5:1,eu:'gui',aba:'ficha',bloco:'evento',simCel:false,fichas:{},valores:{},valOpen:false,wa:{},cred:{},recados:[],recPara:'todos',recAb:{},gav:{},prodOk:{},prodCache:{},prodDado:{},admins:{},permVisto:{},
+  logo:'',marcaNome:'',marcaCont:'',linkVenc:false,mapa:{},mapaOculto:{},mapaExtra:[],mapaIc:{},check:{},show:{
+  nome:'Confraternização Empresa X',data:'qua 16/12/2026',banda:'Rastro Trio',publico:'',
+  local:'Chácara da Villa · Estrada Martim Afonso de Souza, 1825, Vila Balneária, São Bernardo do Campo',
+  contato:'',contatoWa:'',grupo:'',cheg:'11h',pass:'',hor:'12h–13h e 15h30–17h',palco:'',carga:'',volt:'A confirmar (127 V ou 220 V)',
+  amb:'',chuva:'',acesso:'',acessoObs:'',dress:'',distTom:'',momentos:[],
+  temCam:'',camDesc:'',camPed:'',alim:'Almoço da banda no local (combinado na proposta)',
+  sis:[{k:'pa',n:'P.A.',t:'2 caixas EV com falante de 15"',q:'gui'},{k:'mesa',n:'Mesa',t:'Midas MR18 + iPad + roteador',q:'gui'},{k:'ret',n:'Retorno',t:'1 caixa com falante de 10"',q:'gui'},
+    {k:'mics',n:'Microfones',t:'',q:'',ph:'Ex.: 3 SM58, 2 SM57, 1 Beta 52, 2 condensadores'},{k:'di',n:'Direct box (DI)',t:'',q:'',ph:'Ex.: 2 DIs ativas'},
+    {k:'ped',n:'Pedestais e cabos',t:'Pedestais e cabos para o trio (XLR, P10, força, extensões)',q:'gui'}],
+  sub:false,entradas:16,vias:6,caixasRet:1,tomSis:4,casa:'',todos:'',prodLevar:{},
+  evItens:[{id:'e1',txt:'Microfone de fala (celebrante, sorteio, discurso)',ch:1,lig:'SM58 sem fio, se tiver',q:'',obs:''},{id:'e2',txt:'Som ambiente nos intervalos',ch:2,lig:'Linha (P2 → 2×P10)',q:'',obs:''}],blCasa:'',blProd:'',
+  batLocal:'nao',batDesc:'',batMic:'bas',batBas:'caixa',percMic:true,
+  credOn:false,credCampos:['Nome completo','RG','CPF','Data de nascimento'],credPrazo:'',
+  ret:{gui:'inear',kaspar:'inear',guido:'caixa'}}});
+// no app, o show começa em branco (só nome, data e banda vêm do set); o roteiro nasce dos blocos da setlist
+const novoApp=()=>{const n=novo(),sh=n.show,I=PONTE.info||{};n.eu=PONTE.eu;n.aba='inicio';
+  Object.assign(sh,{nome:I.nome||'Show',data:I.data||'',banda:I.banda||'',local:'',cheg:'',hor:'',alim:'',volt:'A confirmar (127 V ou 220 V)',evItens:[],ret:{}});
+  sh.sis.forEach(x=>{x.t='';x.q=''});return n};
+let S;try{S=JSON.parse(ST.get())||(APP?novoApp():novo())}catch(e){S=APP?novoApp():novo()}
+let VALVER=false; // o cachê começa sempre escondido
+if(!S.v42){delete S.mapa['pa-l'];delete S.mapa['pa-r'];S.v42=1}
+if(!S.show.evItens)S.show.evItens=[];
+// v5: baixo vira sim/não; horários separados; campos novos
+if(!S.v5){const sh=S.show;
+  Object.values(S.fichas).forEach(f=>{const b=(f.r||{}).Baixo;if(b&&b.amp==='Prefiro amp, mas toco em linha')b.amp='Levo o meu'});
+  S.recados=S.recados.filter(r=>!/^bxd?-/.test(r.auto||''));delete sh.bxDec;
+  if(sh.cheg==null){const m=String(sh.hor||'').match(/^Chegada e montagem (\S+) · Show (.*)$/);if(m){sh.cheg=m[1];sh.hor=m[2]}else sh.cheg='';sh.pass=''}
+  const D={amb:'',chuva:'',acesso:'',acessoObs:'',dress:'',distTom:'',momentos:[]};for(const k in D)if(sh[k]==null)sh[k]=D[k];
+  S.recAb=S.recAb||{};S.logo=S.logo||'';S.marcaNome=S.marcaNome||'';S.aba='inicio';S.v5=1}
+// v5.1: guitarra com amp primeiro; som aceita só o ok; transporte com 4 opções
+if(!S.v51){Object.values(S.fichas).forEach(f=>{const g=(f.r||{}).Guitarra;if(!g)return;const s=g.sai||[],am=s.filter(x=>GT_ASAI.includes(x));if(am.length){g.amp='Levo o meu';g.asai=am}g.sai=s.filter(x=>GT_LIN.includes(x))});
+  Object.values(S.valores).forEach(v=>{if(v.tr==null)v.tr=v.log?'ajuda':'sem';delete v.log});if(S.show.subMod==null)S.show.subMod='';S.v51=1}
+// v5.2: o roteiro do dia passa a ser dono dos horários (chegada, passagem, blocos) e dos momentos
+if(!S.v52){const sh=S.show,mk=(t,txt,ini,o)=>Object.assign({id:'r'+Math.random().toString(36).slice(2,8),t,txt,ini:ini||'',fim:'',aprox:false,nota:'',quem:''},o||{}),R=[];
+  if(sh.cheg)R.push(mk('marco','Chegada da banda',sh.cheg,{quem:'Banda'}));
+  if(sh.pass)R.push(mk('marco','Passagem de som',sh.pass,{quem:'Banda'}));
+  const hs=String(sh.hor||'').split(/\s+e\s+/).map(x=>x.split(/[–-]/).map(y=>y.trim()));
+  blocosPl().forEach((b,i)=>{const h=hs[i]||[];R.push({id:'r'+b.id,t:'bloco',bid:b.id,ini:h[0]||(SET.find(x=>x.id===b.id)||{}).h||'',fim:h[1]||'',aprox:false,nota:'',quem:''})});
+  (sh.momentos||[]).forEach(m=>{const it=mk(/intervalo|almoço/i.test(m.txt)?'pausa':'mom',m.txt,m.h,{aprox:!!m.h});const [q,bid]=String(m.pos||'').split(':'),j=R.findIndex(r=>r.bid===bid);
+    if(j<0)R.push(it);else R.splice(q==='antes'?j:j+1,0,it)});
+  sh.rot=R;S.rotAb={};delete sh.momentos;delete sh.cheg;delete sh.pass;delete sh.hor;S.v52=1}
+if(!S.prodOk)S.prodOk={}; // 11/12 (v5.6): produtor só edita depois que o dono aprova
+if(!S.prodCache)S.prodCache={}; // 11/12 (v5.10): na aprovação, o dono escolhe se o produtor mexe nos cachês
+if(APP){S.eu=PONTE.eu;S.simCel=false;const I=PONTE.info||{};if(I.nome)S.show.nome=I.nome;if(I.data)S.show.data=I.data} // no app: quem sou vem da conta
+if(!S.admins)S.admins={};if(!S.mapaIc)S.mapaIc={};if(!S.prodDado)S.prodDado={};if(!S.permVisto)S.permVisto={}; // 11/12 (v5.11): admin dado pelo dono/produtor · o ? de permissões avisa quando muda
+// 11/12 (v5.7): a "versão" do rider muda quando muda algo que aparece nele
+const salvar=()=>{carimbar();const k=verChave();if(k!==S.verK){S.verK=k;S.ver=Date.now()}ST.set(JSON.stringify(S));histTrack();nuvemEnvia()};
+// ---------- 11/12 (Etapa 4): a nuvem. Só no app com conta (a ponte traz PONTE.nuvem); no protótipo e sem conta, nada disto roda ----------
+// NV.ult = a última versão de cada campo vista na nuvem (hash, guardado no aparelho). Mudou aqui e a nuvem não mudou → manda.
+// Mudou na nuvem → entra na tela (e no desfazer de todo mundo, para ninguém desfazer o que o outro fez). Só manda o que a pessoa pode gravar.
+var NUV=APP&&PONTE.nuvem?PONTE.nuvem:null,NV={ult:S.nuvUlt||{},visto:new Set(),adiado:false,errou:0};
+function grupoDe(k){const t=k.slice(0,k.indexOf('|')).split(':')[0];return t==='ficha'?'equipe':t}
+function hj(v){const t=JSON.stringify(v===undefined?null:v);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
+function podeGravar(k){const i=k.indexOf('|'),t=grupoDe(k),cp=k.slice(i+1),id=k.slice(0,i).split(':')[1]||'';if(visita())return false;
+  if(t==='prod'||t==='marca')return chefe();
+  if(t==='equipe')return id===S.eu;
+  if(t==='valores')return eu().papel==='dono'||(chefe()&&!!S.prodCache[S.eu]);
+  if(t==='cred')return id===S.eu;
+  if(t==='doc')return cp==='admins'?chefe():eu().papel==='dono';
+  if(t==='rec'){const r=S.recados.find(x=>x.id===id);if(!r)return false;return cp==='*'?r.de===S.eu:cp==='fix'?chefe():cp==='vistos'?!!(r.vi||{})[S.eu]:false}
+  return false}
+function nuvemEnvia(){if(!NUV)return;const C=nuvemCampos(),ops=[];
+  for(const k in C){if(!NV.visto.has(grupoDe(k)))continue;const h=hj(C[k]);if(NV.ult[k]===h||!podeGravar(k))continue;NV.ult[k]=h;ops.push({k,v:JSON.parse(JSON.stringify(C[k]===undefined?null:C[k]))})}
+  if(!ops.length)return;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NUV.gravar(ops)}
+function nuvemRecebe(parte,d){
+  if(parte==='erro'){if(!NV.errou++)toast(d&&d.code==='permission-denied'?'A nuvem não deixou salvar uma mudança (sem permissão)':'Não deu para salvar na nuvem agora');return}
+  if(parte==='equipe'){const L=(d&&d.lista)||[];if(!L.some(p=>p.id===S.eu)&&P(S.eu).id)L.push(P(S.eu));if(L.length)EQUIPE.splice(0,EQUIPE.length,...L);d=(d&&d.fichas)||{}}
+  const R=nuvemDe(parte,d),mud=[];
+  for(const k in R){const h=hj(R[k]);if(NV.ult[k]===h)continue;NV.ult[k]=h;nuvemPoe(k,R[k]);mud.push(k)}
+  if(parte==='valores'||parte==='cred'){const tem=d||{},M=S[parte];for(const id of Object.keys(M))if(!(id in tem)&&!podeGravar(parte+':'+id+'|*')){delete M[id];delete NV.ult[parte+':'+id+'|*'];mud.push(parte)}} // o que a pessoa não pode ver sai da tela
+  if(parte==='rec'){const tem=new Set((d||[]).map(r=>r.id)),fora=S.recados.filter(r=>NV.ult['rec:'+r.id+'|*']&&!tem.has(r.id)).map(r=>r.id);
+    if(fora.length){nuvemTiraRec(fora);fora.forEach(id=>['*','fix','vistos'].forEach(c=>delete NV.ult['rec:'+id+'|'+c]));mud.push('rec')}}
+  const primeira=!NV.visto.has(parte);NV.visto.add(parte);
+  if(mud.length||parte==='equipe'){carimbar(true);histPatch(mud);S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));redesenha()}
+  if(primeira||mud.length)nuvemEnvia()} // o que foi mudado sem internet sobe agora; e o que depende do que chegou (ex.: lista de técnicos) também
+// o que veio de outra pessoa entra também nas fotos do desfazer: o ↶ volta só o que a própria pessoa mudou
+function histPatch(ks){if(!HIS)return;const C=ks.filter(k=>k.startsWith('prod|')&&k!=='prod|carT'&&k!=='prod|wa').map(k=>k.slice(5));
+  if(C.length){const fix=j=>{const o=JSON.parse(j);C.forEach(c=>{if(c.startsWith('show.'))o.show[c.slice(5)]=S.show[c.slice(5)];else o[c]=S[c]});return JSON.stringify(o)};HIS.u=HIS.u.map(fix);HIS.r=HIS.r.map(fix)}
+  HIS.cur=histSnap();undoBar()}
+// não redesenha no meio da digitação nem do arrastar: espera a pessoa sair do campo
+const digitando=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='button'};
+function redesenha(){if(digitando()||(typeof drag!=='undefined'&&drag)||(typeof PAN!=='undefined'&&PAN)){NV.adiado=true;return}NV.adiado=false;const y=scrollY;draw();scrollTo(0,y)}
+document.addEventListener('focusout',()=>{if(NV.adiado)setTimeout(()=>{if(NV.adiado&&!digitando())redesenha()},60)});
+document.addEventListener('pointerup',()=>{if(NV.adiado)setTimeout(()=>{if(NV.adiado)redesenha()},60)});
+const visita=()=>S.eu==='visita';
+const eu=()=>P(S.eu);
+const chefe=()=>!visita()&&prodAprov(S.eu); // Central do evento: só o dono e os produtores que ele aprovou
+const tecnico=()=>eu().papel==='tecnico';
+const produz=()=>chefe()||tecnico(); // recebem os recados "produção e técnico"
+const celular=()=>S.simCel||innerWidth<=600; // 10/12 (v5.4): celular até 600 px; iPad e computador usam as 2 colunas
+const waLink=(num,txt)=>{let d=dig(num);if(d&&d.length<=11)d='55'+d;return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'')};
+const httpsOk=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||'').trim())?String(u).trim():'';
+const waBtn=(num,lab)=>dig(num)?`<a class="btn mini wa" href="${waLink(num)}" target="_blank" rel="noopener">${lab||'WhatsApp'}</a>`:'<small class="st-n">sem WhatsApp</small>';
+const agora=()=>{const n=new Date();return n.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const credMsg=()=>`🪪 *Credenciamento · ${S.show.banda}*\n${S.show.nome} · ${S.show.data}\n\n`+EQUIPE.map((p,i)=>`*${i+1}. ${p.nome}*\n`+S.show.credCampos.map(c=>`${c}: ${credVal(p.id,c)||'(falta)'}`).join('\n')).join('\n\n');
+const subQ=()=>{const sh=S.show;return `<div class="q"><div class="lb">Subwoofer <small>(faz parte do P.A. · o baixista vê isto na ficha)</small></div>${setChips('sub',[[false,'Não tem'],[true,'Tem']])}${sh.sub?`<input class="f" data-sh="subMod" value="${esc(sh.subMod||'')}" placeholder="Marca e modelo, se souber" style="margin-top:8px">`:''}</div>`};
+
+// ---------- regras que saem da ficha ----------
+// baixo: com amp, sai do amp; sem amp, em linha
+
+// ---------- edição à mão da input list (por cima do automático) ----------
+// canEd.ov = mudanças por canal · off = canais tirados · extra = canais acrescentados · ordem = ordem arrastada
+
+// ---------- canais (input list) na ordem da mesa ----------
+
+// ---------- roteiro do dia ----------
+// O roteiro é dono dos horários (chegada, passagem, blocos, pausas, momentos). O setlist continua na playlist: o bloco só ganha horário aqui.
+function blocoLista(bid){const all=SET.filter(x=>x.t==='mus');let n=bid==='_set'?0:all.indexOf(blocoSet(bid).find(x=>x.t==='mus'));if(n<0)n=0;
+  return `<ul class="sl">${blocoSet(bid).map(it=>it.t==='fala'?`<li class="fala"><span class="n">📝</span>${esc(it.txt)}</li>`:it.t==='rec'?`<li class="rec"><span class="n">💬</span>${esc(it.txt)}</li>`:`<li><span class="n">${++n}</span><span>${esc(it.n)} <span class="ar">· ${esc(it.a)}</span></span><span class="tom">${esc(it.tom)}</span></li>`).join('')||'<li class="fala">Bloco sem músicas ainda.</li>'}</ul>`}
+function rotLista(edit){const L=rotItens(),ab=S.rotAb||{};let h='<ul class="rt">';
+  L.forEach((r,i)=>{const pv=L[i-1];
+    if(pv&&pv.f!=null&&r.a!=null&&r.a-pv.f>=10)h+=`<li class="gap"><span class="hr">${tfmt(pv.f)}</span><span class="bd">livre · ${dtxt(r.a-pv.f)}</span>${edit?`<button class="mini" data-rgap="${pv.f}|${r.a}">+ Pausa aqui</button>`:''}</li>`;
+    const hr=r.a!=null?`${r.aprox?'≈':''}${tfmt(r.a)}${r.f!=null?`<small>até ${tfmt(r.f)}</small>`:''}`:'<small>sem horário</small>';
+    const sub=[r.dur?dtxt(r.dur):'',r.t==='bloco'?plural(r.nmus,'música','músicas')+(r.mus?' · ≈'+dtxt(r.mus)+' de música':''):'',r.quem].filter(Boolean).join(' · ');
+    const corpo=`<span class="hr">${hr}</span><span class="bd"><b>${ROT_TIPO[r.t]} ${esc(r.nome)}</b>${sub?`<small>${esc(sub)}</small>`:''}${r.nota?`<em>${esc(r.nota)}</em>`:''}${r.t==='bloco'&&r.dur&&r.mus>r.dur?`<span class="rwarn">⚠️ As músicas somam ≈${dtxt(r.mus)} e passam do tempo do bloco</span>`:''}</span>`;
+    if(r.t==='bloco'){const o=!!ab[r.bid];h+=`<li class="ri bloco${o?' open':''}"><button class="rbtn" data-rbl="${r.bid}" aria-expanded="${o}">${corpo}<span class="chev">${o?'▾':'▸'}</span></button>${o?blocoLista(r.bid):''}</li>`}
+    else h+=`<li class="ri ${r.t}">${corpo}</li>`});
+  return h+'</ul>'}
+
+// ---------- barra de cima e abas ----------
+function abas(){const base=[['inicio','🏠','Início'],['set','🗒️','Roteiro'],['tec','🔧','Informações técnicas']],fi=['ficha','📝','Minha ficha'];return okF(S.eu)?[...base,fi]:[fi,...base]} // ficha preenchida vai para o fim da fila
+function topo(){
+  $('tit').textContent=S.show.nome+' · '+S.show.data;
+  if($('dev'))$('dev').innerHTML='<b>Protótipo · ver como</b>'+EQUIPE.map(p=>`<button class="${S.eu===p.id?'on':''}" data-eu="${p.id}">${esc(primeiro(p.id))}${p.papel==='dono'?' (dono)':p.papel==='tecnico'?' (técnico)':''}</button>`).join('')+`<button class="${visita()?'on':''}" data-eu="visita">Sem conta (link)</button><span style="flex:1"></span><button class="${S.simCel?'on':''}" data-x="cel">📱 Celular</button><button data-x="exemplo">Preencher exemplo</button><button data-x="zerar">Zerar</button>`;
+  if(visita()){$('tabs').innerHTML='';document.body.classList.toggle('cel',S.simCel);document.body.classList.remove('wide');return}
+  const T=abas();if(!T.some(t=>t[0]===S.aba))S.aba=T[0][0];
+  const nv=recNovos().length;
+  $('tabs').innerHTML=T.map(([k,ic,n])=>`<button class="${S.aba===k?'on':''}" data-aba="${k}"><b>${ic}</b>${n}${k==='tec'&&nv?`<span class="dot">${nv}</span>`:''}</button>`).join('');
+  document.body.classList.toggle('cel',S.simCel);
+  larg();
+}
+const larg=()=>document.body.classList.toggle('wide',S.aba==='tec'&&!!S.gav.prod&&chefe()&&!celular());
+const chips=(L,on,attr,lab)=>`<div class="chips">${L.map(x=>`<button class="${on(x)?'on':''}" ${attr}="${esc(x)}">${esc(lab?lab(x):x)}</button>`).join('')}</div>`;
+const setChips=(key,L)=>`<div class="chips">${L.map(([v,l])=>`<button class="${String(S.show[key])===String(v)?'on':''}" data-set="${key}|${v}">${esc(l)}</button>`).join('')}</div>`;
+
+// ---------- o que aparece no topo quando falta (WhatsApp, credenciamento) ----------
+function avisosTopo(){const p=eu();let h='';
+  if(!dig(waDe(p.id)))h+=`<div class="card topcard"><h2>📱 Seu WhatsApp<small>só uma vez</small></h2><p class="sub">Para a equipe falar com você e para os recados. Fica no seu cadastro e vale para todos os shows.</p><div class="inwa" style="margin-top:10px"><input class="f" data-wa="${p.id}" inputmode="tel" placeholder="DDD e número"><button class="pri" data-x="waOk">OK</button></div></div>`;
+  if(S.show.credOn&&(credFalta(p.id)||S.credEdit))h+=credCard(p.id);
+  return h}
+function credCard(id){const sh=S.show,d=S.cred[id]=S.cred[id]||{},falta=credFalta(id);
+  return `<div class="card topcard"><h2>🪪 Credenciamento<small class="${falta?'st-w':'st-ok'}">${falta?'a casa pede'+(sh.credPrazo?' até '+esc(sh.credPrazo):''):'completo ✓'}</small></h2><p class="sub">Só você e a produção veem. Fica guardado na sua conta: no próximo show já vem preenchido.</p>
+    <div class="grid2">${sh.credCampos.map(c=>c==='Telefone'&&dig(waDe(id))?`<label class="fl"><span>Telefone <small>(do seu cadastro)</small></span><input class="f" value="${esc(foneFmt(waDe(id)))}" disabled></label>`:`<label class="fl"><span>${esc(c)}</span><input class="f" data-cred="${esc(c)}" value="${esc(d[c]||'')}" ${c==='Data de nascimento'?'placeholder="dd/mm/aaaa"':c==='Nome completo'?'placeholder="Como está no documento"':''}></label>`).join('')}</div>
+    <button class="big${falta?'':' pri'}" data-x="credOk">${falta?'Preencha tudo para enviar':'Pronto'}</button></div>`}
+const TRANSP=[['sem','Sem custo extra'],['ajuda','Com ajuda de custo'],['logistica','Com logística'],['outro','Outro']];
+function trTxt(v){const tr=v.tr||'sem',l=money(v.logv),o=money(v.outv);
+  return tr==='ajuda'?{t:'ajuda de custo '+(l!=null?brl(l):'a combinar'),n:l||0}:tr==='logistica'?{t:'transporte pela produção'+(v.logtx?': '+v.logtx:''),n:0}:tr==='outro'?{t:(v.outn||'outro custo')+(o!=null?' '+brl(o):''),n:o||0}:{t:'',n:0}} // 11/12 (v5.12): sem custo extra não aparece
+function cacheStrip(){const v=S.valores[S.eu]||{},c=money(v.cache),T=trTxt(v);
+  return `<div class="cash"><span>🔒 Meu cachê ${VALVER?`<b>${v.cache?esc(c!=null?brl(c+T.n):v.cache):'ainda não definido'}</b>${v.cache?`<small class="note"> · ${esc([(T.n?'cachê '+(c!=null?brl(c):v.cache)+' + ':'')+T.t,v.prazo||'pagamento a combinar'].filter(Boolean).join(' · '))}</small>`:''}`:'<b>R$ ••••</b>'}</span><button class="mini" data-x="valver">${VALVER?'Esconder':'Ver'}</button></div>`}
+
+// ---------- 11/12 (v5.6): produtor precisa da aprovação do dono do evento ----------
+const prodQbox=()=>S.prodQ?`<div class="qbox"><b>Por que precisa de aprovação?</b> O produtor edita o que vale para a banda inteira e sai no rider:<ul><li>evento, local e roteiro do dia</li><li>sistema de som, backline, retornos e microfonação</li><li>input list e mapa de palco</li><li>itens do evento, camarim, credenciamento e checklist da produção</li></ul>Por isso quem aprova é o dono do evento (o dono da playlist no Calisto), aqui no Modo Banda.</div>`:'';
+const qmBtn=()=>`<button class="qm" data-x="prodQ" aria-label="Por que precisa de aprovação?" title="Por que precisa de aprovação?">?</button>`;
+function prodCard(p,f){const st=prodSt(p.id),dn=primeiro(DONO().id);
+  const stx=st==='dono'?'<p class="sub">Você é o dono do evento: já edita tudo na Central do evento e aprova quem mais pode editar.</p>'
+    :st==='ok'?`<div class="prod">✓ Produtor aprovado. A Central do evento está em Informações técnicas.</div>`
+    :st==='nao'?`<div class="prod">${esc(dn)} não liberou a produção neste show. Se for engano, fale com ${esc(dn)}. <span style="display:inline-block;margin-top:6px">${waBtn(waDe(DONO().id))}</span></div>`
+    :f.ok?`<div class="prod">⏳ Aguardando a aprovação de ${esc(dn)}. O pedido já está nos recados de ${esc(dn)}.</div>`:`<p class="note">Quando você salvar a ficha, o pedido vai para ${esc(dn)}.</p>`;
+  return `<div class="card"><div class="eye">Função</div><h2>Produtor<small>${st==='dono'?'dono do evento':st==='ok'?'aprovado ✓':st==='nao'?'não aprovado':'aguardando aprovação'}</small></h2>
+    ${st==='dono'?'':`<p class="sub">Sujeito à aprovação do dono do evento.${qmBtn()}</p>${prodQbox()}`}${stx}</div>`}
+function pedidoCard(){if(eu().papel!=='dono')return '';const L=prodPed();if(!L.length)return '';
+  return `<div class="card topcard pedido"><h2>🔑 ${L.length>1?'Pedidos':'Pedido'} de produtor<small class="st-w">precisa de você</small></h2>
+    ${L.map(p=>`<p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${esc(p.nome)}</b> marcou Produtor na ficha e quer editar a Central do evento deste show.</p><div class="row2"><button class="pri" data-prodok="${p.id}|ok|0">Aprovar (sem cachês)</button><button class="pri" data-prodok="${p.id}|ok|1">Aprovar (com cachês)</button></div><div class="row2"><button data-prodok="${p.id}|nao">Reprovar solicitação</button></div>`).join('')}
+    <p class="note" style="margin-top:10px">O que o produtor pode editar?${qmBtn()}</p>${prodQbox()}</div>`}
+// 11/12 (v5.11): admin é dado (ninguém pede): o dono ou um produtor aprovado escolhe aqui. Mexe na setlist no Calisto
+// 11/12 (v5.13): acesso de cada pessoa na própria tabela da Equipe (pedido do Gui: uma tabela só, sem repetir os nomes)
+// Músico (ou Técnico) · Admin (mexe na setlist) · Produtor sem cachês · Produtor com cachês. Produtor só o dono dá ou tira; admin, o dono ou um produtor
+const acessoDe=id=>prodAprov(id)?(prodCache(id)?'prod1':'prod0'):adminDe(id)?'admin':'base';
+function acessoCel(p){if(p.papel==='dono')return '<b>Dono</b>';const v=acessoDe(p.id),dono=eu().papel==='dono',base=p.papel==='tecnico'?'Técnico':'Músico',ped=prodSt(p.id)==='pend'&&(okF(p.id)?.fs||[]).includes('Produtor');
+  if(!dono&&v.startsWith('prod'))return '<b>Produtor</b>';
+  const ops=[['base',base],['admin','Admin'],...(dono?[['prod0','Produtor'],['prod1','Produtor + cachês']]:[])];
+  return `<select class="f acs" data-acesso="${p.id}" aria-label="Acesso de ${esc(primeiro(p.id))}">${ops.map(([k,n])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('')}</select>${ped?`<div class="acped"><span class="st-w">⏳ pediu para ser produtor</span>${dono?`<button class="mini" data-prodok="${p.id}|nao">Reprovar</button>`:''}</div>`:''}`}
+function mudaAcesso(id,v){const dono=eu().papel==='dono',dn=DONO().id,era=acessoDe(id);if(!chefe()||P(id).papel==='dono'||v===era)return;
+  if((v.startsWith('prod')||era.startsWith('prod'))&&!dono){toast('Produtor: só o dono do evento dá ou tira');return}
+  permAntes(id);
+  if(v.startsWith('prod')){S.prodOk[id]='ok';S.prodCache[id]=v==='prod1';if(!(okF(id)?.fs||[]).includes('Produtor'))S.prodDado[id]=true;delete S.admins[id];
+    if(!era.startsWith('prod')){S.recados.forEach(r=>{if(r.auto==='prod-'+id){r.vi=r.vi||{};r.vi[dn]=true}});S.recados.push({id:'r'+Date.now(),de:dn,para:id,txt:'Produtor aprovado ✓',vi:{},h:agora(),auto:'prodr-'+id})}
+    toast(era.startsWith('prod')?(v==='prod1'?'Cachês liberados para ':'Cachês tirados de ')+primeiro(id):'Produtor aprovado: '+primeiro(id)+(v==='prod1'?' (com cachês)':' (sem cachês)'))}
+  else{if(era.startsWith('prod')){S.prodOk[id]='nao';delete S.prodCache[id];delete S.prodDado[id]}
+    if(v==='admin')S.admins[id]=true;else delete S.admins[id];
+    toast(v==='admin'?'Admin: '+primeiro(id)+' agora mexe na setlist':primeiro(id)+' agora é só '+(P(id).papel==='tecnico'?'técnico':'músico'))}
+  salvar();const y=scrollY;draw();scrollTo(0,y)}
+// 11/12 (v5.11): "Suas permissões" no botão ? do alto. Só para quem entrou com a conta (músico, técnico, admin, produtor)
+const permOn=()=>!visita()&&eu().papel!=='dono';
+const permSig=(id=S.eu)=>{const x=permsDe(id);return x.fn+'|'+x.itens.join('|')};
+const permAntes=id=>{if(S.permVisto[id]==null)S.permVisto[id]=permSig(id)}; // guarda o antes, para o ? da pessoa avisar a mudança
+const permNovo=()=>permOn()&&S.permVisto[S.eu]!=null&&S.permVisto[S.eu]!==permSig();
+function permBtn(){const el=$('permq');if(!el)return;if(!permOn()){el.innerHTML='';return}
+  if(S.permVisto[S.eu]==null)S.permVisto[S.eu]=permSig(); // 1ª vez: guarda sem avisar
+  const nv=permNovo();el.innerHTML=`<button class="qm${nv?' nv':''}" data-x="perm" aria-label="Suas permissões${nv?' (mudaram)':''}" title="Suas permissões">?</button>`}
+function permCard(){if(!permOn()||!S.permAb)return '';const x=permsDe(S.eu);
+  return `<div class="card perm"><h2>Suas permissões<small>${esc(x.nome)}</small><button class="mini x" data-x="perm" aria-label="Fechar">✕</button></h2><ul>${x.itens.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><p class="note" style="margin-top:8px">Quando sua função muda, esta lista muda junto.</p></div>`}
+
+// ---------- aba Início: cada papel vê primeiro o que mais usa ----------
+function showCard(){const sh=S.show,fix=S.recados.filter(r=>r.fix&&(chefe()||paraMim(r)||r.de===S.eu));
+  const I=(l,v)=>v?`<span>${l}</span><span>${v}</span>`:'';
+  const mapa='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(sh.local.replace(/^[^·]*·\s*/,''));
+  return `<div class="card"><h2>📍 O show<small>${esc(sh.data)}</small></h2>
+    <div class="hrs">${[['Chegada',hCheg()],['Passagem de som',hPass()],['Show',showHor()]].filter(x=>x[1]).map(([l,v])=>`<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="info">${I('Local',sh.local?esc(sh.local)+` <a class="btn mini" href="${mapa}" target="_blank" rel="noopener">Mapa</a>`:'')}${I('Carga',esc(sh.carga))}${I('Acesso',esc(acessoTxt()))}${I('Ambiente',esc(ambTxt()))}${I('Dress code','<b>'+esc(sh.dress)+'</b>')}${I('Camarim',esc(camTxt()))}${I('Comida',esc(sh.alim))}</div>
+    ${fix.length?`<div class="fixos">${fix.map(r=>`<p>📌 ${esc(r.txt)} <small class="st-n">· ${esc(primeiro(r.de))}</small></p>`).join('')}</div>`:''}</div>`}
+function faltaCard(J){
+  const L=[...J.faltam.map(id=>`<li class="w"><span>Falta a ficha de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.credF.map(id=>`<li class="w"><span>Falta o credenciamento de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`)];
+  return `<div class="card"><h2>👀 Para fechar o show<small class="${L.length?'st-w':'st-ok'}">${L.length?plural(L.length,'pendência','pendências'):'tudo certo'}</small></h2><ul class="pend">${L.join('')||'<li class="ok">✓ Todo mundo preencheu e nada passa do que o som aguenta.</li>'}</ul><button class="big pri" data-ir="prod">Abrir a Central do evento ›</button></div>`}
+function tecCard(J){const sh=S.show;
+  return `<div class="card"><h2>🎛️ Resumo técnico<small>${J.faltam.length?plural(J.faltam.length,'ficha falta','fichas faltam'):'fichas completas ✓'}</small></h2>
+    <div class="kpis"><div><small>Canais</small><b>${J.can.length}/${sh.entradas}</b></div><div><small>Retornos</small><b>${J.vias.length}/${sh.vias}</b></div><div><small>Tomadas</small><b>${J.tomTot}</b></div><div><small>DI · 48V</small><b>${J.n.di} · ${J.n.p48}</b></div></div>
+    ${J.avisos.length?`<ul class="pend">${J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`).join('')}</ul>`:''}
+    <div class="btns"><button class="pri" data-ir="rider">Abrir o rider</button><button data-ir="ck">Meu checklist</button></div></div>`}
+function ckResumo(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],ok=tudo.filter(k=>ck[k]).length,falta=tudo.filter(k=>!ck[k]);
+  return `<div class="card"><h2>🎒 Meu checklist<small>${ok} de ${tudo.length} na mochila</small></h2><div class="bar"><i style="width:${tudo.length?ok/tudo.length*100:0}%"></i></div>
+    <p class="sub">${falta.length?'Falta: '+esc(falta.slice(0,4).join(' · '))+(falta.length>4?' e mais '+(falta.length-4):''):'Tudo na mochila ✓'}</p><button class="big" data-ir="ck">Abrir o checklist ›</button></div>`}
+// 11/12 (v5.16): a ficha mudou depois do ajuste da produção: vale a ficha, e o dono e os produtores decidem (Ok · Manter o meu)
+function subCard(){if(!chefe())return '';const L=substituidos();if(!L.length)return '';
+  return `<div class="card subst"><h2>✋ Fichas mudaram depois do seu ajuste<small>${plural(L.length,'ajuste','ajustes')}</small></h2>${L.map(x=>`<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha: seu ajuste em '${esc(x.nome)}'${x.onde||''} foi substituído</span><span class="subb"><button class="mini" data-sub="${esc(x.k)}|ok">Ok</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Ok aceita a ficha; Manter o meu devolve o seu ajuste.</p></div>`}
+function abaInicio(){
+  const p=eu(),f=okF(p.id),J=juntar(),nv=recNovos().filter(r=>!(p.papel==='dono'&&String(r.auto||'').startsWith('prod-')));let h=avisosTopo()+subCard()+pedidoCard();
+  if(!f)h+=`<button class="alerta" data-aba="ficha">📝 <b>Falta a sua ficha</b><span>leva 1 minuto e monta o seu checklist</span><i>Preencher ›</i></button>`;
+  if(nv.length){const r=nv[nv.length-1];h+=`<button class="alerta" data-ir="eq">📨 <b>${plural(nv.length,'recado novo','recados novos')}</b><span>${esc(primeiro(r.de))}: ${esc(r.txt)}</span><i>Abrir ›</i></button>`}
+  if(chefe())h+=faltaCard(J);
+  if(tecnico())h+=tecCard(J);
+  h+=showCard();
+  if(f&&toca(f))h+=ckResumo();
+  h+=`<button class="big" data-aba="set">🗒️ Roteiro do dia ›</button>`;
+  if(p.papel!=='dono')h+=cacheStrip();
+  return h}
+
+// ---------- aba Set: a playlist do Calisto com o roteiro do evento ----------
+function abaSet(){const bl=blocosPl(),ab=S.rotAb||{},todos=bl.every(b=>ab[b.id]);
+  return `<div class="card"><h2>🗒️ Roteiro do dia<small>${esc(S.show.data)}</small></h2>
+    <p class="sub">Toque num bloco 🎵 para ver o setlist dele, com falas e recados.</p>
+    <div class="btns"><button data-x="rotTodos">${todos?'Fechar os blocos':'Abrir todos os blocos'}</button>${chefe()?'<button data-ir="prod" data-bl="roteiro">✎ Editar o roteiro</button>':''}</div>
+    ${rotLista()}
+    <button class="big pri" data-x="abrirCal">▶ Abrir a playlist no modo palco</button><button class="big btn spot" data-x="abrirSpot">▶ Ouvir a playlist no Spotify</button></div>`}
+
+// ---------- aba Minha ficha ----------
+function perguntas(fn,a){let h='';
+  for(const q of INST[fn].q){if(q.if&&!q.if(a))continue;
+    const lb=typeof q.l==='function'?q.l(a):q.l,sm=typeof q.sm==='function'?q.sm(a):q.sm;
+    if(q.t==='note'){h+=q.prod?`<div class="prod">📌 ${esc(lb)}</div>`:`<p class="note">${esc(lb)}</p>`;continue}
+    if(a[q.k]==null&&q.def!=null)a[q.k]=q.def;
+    h+=`<div class="q"><div class="lb">${esc(lb)}${sm?` <small>(${esc(sm)})</small>`:''}</div>`;
+    if(q.t==='num')h+=`<div class="step"><button data-num="${esc(fn)}|${q.k}|-1">−</button><b>${a[q.k]!=null?a[q.k]:(q.min||0)}</b><button data-num="${esc(fn)}|${q.k}|1">+</button></div>`;
+    else if(q.t==='area')h+=`<textarea class="f" data-rt="${esc(fn)}|${q.k}" rows="2" placeholder="${esc(q.ph||'')}">${esc(a[q.k]||'')}</textarea>`;
+    else if(q.t==='txt')h+=`<input class="f" data-rt="${esc(fn)}|${q.k}" value="${esc(a[q.k]||'')}" placeholder="${esc(q.ph||'')}">`;
+    else h+=chips(q.o,x=>q.t==='many'?(a[q.k]||[]).includes(x):a[q.k]===x,`data-q="${esc(fn)}|${q.k}|${q.t}" data-v`);
+    h+='</div>'}
+  h+=`<div class="q"><div class="lb">Observação sobre ${esc(fn.toLowerCase())} <small>(o técnico vê junto dos canais)</small></div><textarea class="f" data-rt="${esc(fn)}|ob" rows="2" placeholder="${esc(OBI_PH[fn]||'Pedido, especificação ou detalhe só deste instrumento')}">${esc(a.ob||'')}</textarea></div>`; // 11/12 (v5.5): observação por instrumento
+  return h}
+function abaFicha(){
+  const p=eu(),f=fichaDe(p.id),sh=S.show;let h='';
+  if(!f.ok)h+=avisosTopo();
+  h+=`<div class="card"><div class="eye">Minha ficha</div><h2>${esc(p.nome)}<small>${f.ok?'salva ✓':'leva 1 minuto'}</small></h2>
+    ${dig(waDe(p.id))?`<p class="sub">📱 ${esc(foneFmt(waDe(p.id)))} · <button class="mini" data-x="waFix" style="padding:1px 8px">corrigir</button></p>${S.waFix?`<div class="inwa" style="margin-top:6px"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" inputmode="tel"><button data-x="waOk">OK</button></div>`:''}`:''}
+    <div class="q"><div class="lb">O que você faz neste show? <small>(pode marcar mais de um)</small></div>${chips(FUNCS,x=>f.fs.includes(x),'data-fn',fnLab)}</div></div>`;
+  for(const fn of f.fs){const a=f.r[fn]=f.r[fn]||{};
+    if(fn==='Produtor'||fn==='Técnico de som')continue;
+    let x='';
+    if(fn==='Bateria'){x+=sh.batLocal==='tem'?`<div class="prod">📌 O local tem bateria${sh.batDesc?': '+esc(sh.batDesc):''}. Leve o que é seu (baquetas e o que mais quiser).</div>`:`<div class="prod">📌 Não há bateria no local: você leva a sua.</div>`;
+      const bm=BATMIC.find(b=>b[0]===sh.batMic);x+=`<p class="note">Microfonação definida pela produção: ${esc(bm[1].toLowerCase())}${bm[2]?' ('+esc(bm[2])+')':''}.</p>`}
+    if(fn==='Percussão'){const dc=percDec(p.id),pm=percPlano(p.id,a);if(dc==='sem')x+=`<div class="prod">📌 Neste show a percussão não vai ser microfonada.</div>`;else if(dc==='n')x+=`<div class="prod">📌 A produção definiu ${plural(pm.usar,'microfone','microfones')} para a percussão (você sugeriu ${pm.sug}). Dúvida? Fale com o técnico.</div>`}
+    h+=`<div class="card"><div class="eye">Instrumento</div><h2>${esc(fnLab(fn))}</h2>${x}${perguntas(fn,a)}</div>`;
+  }
+  if(f.fs.includes('Produtor'))h+=prodCard(p,f);
+  if(f.fs.includes('Técnico de som'))h+=`<div class="card"><div class="eye">Função</div><h2>Técnico de som</h2><p class="sub">O que mais importa para você está em <b>Informações técnicas › Rider</b>. As extensões já entram sozinhas no seu checklist, pela soma das tomadas.</p>
+    <div class="q"><div class="lb">O que mais você leva? <small>(toque para pôr no seu checklist)</small></div>${chips(TEC_SUG,x=>(f.tec||[]).includes(x),'data-tec')}</div></div>`;
+  if(f.fs.length){
+    if(toca(f)){const r=retDe(p.id);
+      h+=`<div class="card"><div class="eye">No palco</div><h2>Retorno e energia</h2>
+        <div class="q"><div class="lb">Retorno <span class="lock">🔒 definido pela produção</span></div>${r?'<b>'+RETN[r]+'</b>':'<span class="note">A produção ainda vai definir.</span>'}${regDe(p.id)?'<div class="prod">🎙️ Você fica com o mic de regência: só quem está no in-ear ouve.</div>':''}</div>
+        ${r==='inear'?`<div class="q"><div class="lb">Você tem fone para o in-ear?</div>${chips(['Tenho','Não tenho'],x=>f.fone===x,'data-fone')}${f.fone==='Não tenho'?'<p class="note">Sem problema: a produção fala com você para resolver.</p>':''}</div>`:''}
+        <div class="destaque"><div class="lb">⚡ Tomadas que você precisa no palco</div><div class="sub">A produção soma as tomadas de todo mundo para levar as extensões certas.</div>
+          <div class="step"><button data-tom="-1">−</button><b>${tomDe(f,p.id)}</b><button data-tom="1">+</button><span class="note" style="margin:0">${minTom(f,p.id)?'mínimo '+minTom(f,p.id)+' pelo que você marcou':'carregador, efeitos…'}</span></div></div></div>`}
+    h+=`<div class="card"><div class="eye">Alimentação</div><h2>Restrições</h2><p class="sub">O que o evento oferece (camarim e comida) está no Início.</p>
+      <div class="q">${chips(CAMS,x=>f.cam.includes(x),'data-cam')}<input class="f" data-t="camx" placeholder="Alergia ou restrição? Qual?" value="${esc(f.camx)}" style="margin-top:8px"></div></div>
+    <div class="card"><div class="eye">Para a produção</div><h2>Observações</h2><p class="sub">A produção e o técnico veem. Na dúvida, escreva: é melhor sobrar do que faltar.</p><textarea class="f" data-t="obs" rows="3" placeholder="${esc(OBS_PH)}" style="margin-top:10px">${esc(f.obs)}</textarea></div>
+    <div class="card"><div class="eye">Checklist</div><h2>Itens a mais que você leva</h2><p class="sub">Uma coisa por linha. Entra no seu checklist e fica guardado para os próximos shows.</p><textarea class="f" data-t="levo" placeholder="Ex.: suporte de celular&#10;capotraste&#10;carregador" style="margin-top:10px">${esc(f.levo)}</textarea></div>
+    <button class="big pri" data-x="salvar">${f.ok?'Salvar mudanças':'Salvar minha ficha'}</button>`}
+  return h}
+
+// ---------- recados: novo aberto → Vi → minimiza (nunca some) ----------
+const paraMim=r=>r.para==='todos'||r.para===S.eu||(r.para==='prod'&&produz());
+const recNovos=()=>visita()?[]:S.recados.filter(r=>r.de!==S.eu&&paraMim(r)&&!(r.vi||{})[S.eu]);
+const nomeDest=id=>id==='todos'?'todos':id==='prod'?'produção e técnico':primeiro(id);
+function recHtml(r){const meu=r.de===S.eu,pm=!meu&&paraMim(r),vi=r.vi||{},visto=!!vi[S.eu],nov=pm&&!visto,vistos=Object.keys(vi).filter(k=>vi[k]&&k!==r.de);
+  if(!(nov||r.fix||S.recAb[r.id]))return `<button class="rmin" data-rab="${r.id}">${pm?'<span class="vi-ok">✓</span>':meu?'<span class="eu">você</span>':''}<b>${esc(primeiro(r.de))}</b><span class="t">${esc(r.txt)}</span><small>${esc(String(r.h).split(' ')[0])}</small></button>`;
+  let ac='';
+  const pid=String(r.auto||'').startsWith('prod-')?r.auto.slice(5):'';
+  if(pid&&eu().papel==='dono'){const st=prodSt(pid);ac+=st==='pend'&&(okF(pid)?.fs||[]).includes('Produtor')?`<button class="pri" data-prodok="${pid}|ok|0">Aprovar (sem cachês)</button><button class="pri" data-prodok="${pid}|ok|1">Aprovar (com cachês)</button><button data-prodok="${pid}|nao">Reprovar solicitação</button>`:`<span>${st==='ok'?'✓ aprovado'+(prodCache(pid)?' · com cachês':' · sem cachês'):'não aprovado'}</span>`}
+  if(pm){ac+=visto?`<span class="vi-ok" title="Você viu">✓</span>`:`<button data-rvi="${r.id}">Vi</button>`;
+    if(dig(waDe(r.de)))ac+=`<a class="btn wa" href="${waLink(waDe(r.de),'Sobre o recado do show ('+S.show.nome+'): "'+r.txt.slice(0,80)+'"\n')}" target="_blank" rel="noopener">WhatsApp de ${esc(primeiro(r.de))}</a>`}
+  if(meu)ac+=`<span>${vistos.length?'✓ visto por '+esc(vistos.map(primeiro).join(', ')):'ninguém viu ainda'}</span>`;
+  if(chefe())ac+=`<button data-rfix="${r.id}">${r.fix?'Desafixar':'📌 Fixar no Início'}</button>`;
+  if(!nov&&!r.fix)ac+=`<button data-rab="${r.id}">Minimizar</button>`;
+  if(meu)ac+=`<button data-rdel="${r.id}">Apagar</button>`;
+  return `<div class="rec${nov?' novo':''}${r.fix?' fix':''}"><div class="rt"><span><b style="color:var(--ink)">${esc(primeiro(r.de))}</b> → ${esc(nomeDest(r.para))}${r.fix?' · 📌 fixado':''}${r.auto?' · automático':''}</span><span>${esc(r.h)}</span></div><div class="rx">${esc(r.txt)}</div><div class="ra">${ac}</div></div>`}
+function recadosHtml(){
+  const vis=S.recados.filter(r=>chefe()||paraMim(r)||r.de===S.eu),nov=r=>r.de!==S.eu&&paraMim(r)&&!(r.vi||{})[S.eu];
+  const peso=r=>(r.fix?2:0)+(nov(r)?1:0),ord=vis.map((r,i)=>[r,i]).sort((a,b)=>peso(b[0])-peso(a[0])||b[1]-a[1]).map(x=>x[0]);
+  const dest=['todos','prod',...EQUIPE.filter(p=>p.id!==S.eu).map(p=>p.id)];
+  return `${ord.map(recHtml).join('')||'<p class="note">Nenhum recado ainda.</p>'}
+    <div class="rnovo"><div class="q" style="margin:0"><div class="lb">✍️ Mandar um recado para</div>${chips(dest,x=>S.recPara===x,'data-rpara',x=>x==='todos'?'Todos':x==='prod'?'Produção e técnico':primeiro(x))}</div>
+    <div style="display:flex;gap:6px;margin-top:10px"><input class="f" id="recTxt" maxlength="300" placeholder="Ex.: Davi, o piso é de madeira: leva o tapete"><button class="pri" data-x="recEnviar">Enviar</button></div>
+    <p class="note">Recado é para combinado curto. Para conversar, use o WhatsApp de quem mandou.</p></div>`}
+
+// ---------- mapa de palco ----------
+/* 10/12 (v5.4): ícone do instrumento ao lado do nome no mapa. Voz não tem ícone: o microfone já diz que canta */
+
+// ---------- aba Informações técnicas: gavetas ----------
+function gaveta(k,ic,t,sm,corpo,badge){return `<details class="gv" data-gv="${k}"${S.gav[k]?' open':''}><summary><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small>${sm}</small></span>${badge?`<span class="badge">${badge}</span>`:''}</summary><div class="gin">${S.gav[k]?corpo():''}</div></details>`}
+function equipeHtml(){const sh=S.show;
+  return `<div class="rhead">Equipe</div>${EQUIPE.map(p=>{const f=okF(p.id);return `<div class="row" style="justify-content:space-between"><span><b>${esc(p.nome)}</b> <small style="color:var(--muted)">${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'ficha pendente')}</small></span>${p.id===S.eu?'<small class="st-n">você</small>':waBtn(waDe(p.id))}</div>`}).join('')}
+    ${sh.contato?`<div class="row" style="justify-content:space-between"><span><b>${esc(sh.contato)}</b> <small style="color:var(--muted)">contato no local</small></span>${waBtn(sh.contatoWa)}</div>`:''}
+    ${httpsOk(sh.grupo)?`<a class="big btn wa" href="${esc(httpsOk(sh.grupo))}" target="_blank" rel="noopener">Abrir o grupo do show no WhatsApp</a>`:''}
+    <div class="rhead" style="margin-top:22px">Recados</div>${recadosHtml()}`}
+function checkHtml(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos];
+  const grupo=(t,X)=>X.length?`<div class="rhead">${t}</div>${X.map(x=>`<button class="ck${ck[x]?' on':''}" data-ck="${esc(x)}">${ck[x]?'✓':'○'} ${esc(x)}</button>`).join('')}`:'';
+  return (tudo.length?grupo('Equipamento do show com você',L.sis)+grupo('Da sua ficha',L.auto)+grupo('Pedido da produção',L.prod)+grupo('Para todos',L.todos)+grupo('Seus itens',L.meu):'<p class="note">Preencha a sua ficha e a lista se monta sozinha.</p>')
+    +`<p class="note">Toque em cada item quando ele estiver na mochila. Para mudar a lista, edite a sua ficha.</p><button class="mini" data-aba="ficha">Editar a minha ficha</button>`}
+function abaTec(){
+  const nv=recNovos().length,ck=S.check[S.eu]||{},L=listaDe(S.eu),tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],J=juntar();
+  const pend=J.faltam.length+J.credF.length+J.avisos.length;
+  return gaveta('eq','👥','Equipe, contatos e recados',plural(EQUIPE.length,'pessoa','pessoas')+' · '+(nv?'recados novos':'recados em dia'),equipeHtml,nv?plural(nv,'novo','novos'):'')
+    +(chefe()?gaveta('prod','🎛️','Central do evento','só dono e produção · '+(pend?plural(pend,'pendência','pendências'):'tudo certo'),()=>subCard()+prodHtml(J)):'') // 11/12: a Central logo depois da Equipe (pedido do Gui)
+    +gaveta('rider','📄','Rider','o que o técnico e a casa recebem · PDF',()=>abaRider(J))
+    +gaveta('ck','🎒','Meu checklist',tudo.length?tudo.filter(k=>ck[k]).length+' de '+tudo.length+' na mochila':'monta sozinho pela ficha',checkHtml)}
+
+// ---------- Central do evento (antes "Som e produção"; nome escolhido pelo Gui em 11/12) (dono e produtores) ----------
+// ---------- 11/12 (v5.12): mapa de palco personalizável: formato do item, ícones de aviso e editor ampliado ----------
+const mxSvg=(svg,sz=18)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 14 14" style="vertical-align:-4px">${svg}</svg>`;
+const MXF=[['ret','Retângulo',c=>`<rect x="0.5" y="3.5" width="13" height="7" rx="1.6" fill="${c}"/>`],['circ','Bolinha',c=>`<circle cx="7" cy="7" r="6" fill="${c}"/>`]];
+const mxGlifo=x=>{const f=x.f||'ret',c='var(--accent)';return f==='ic'?mxSvg((MAPIC[x.ic]||MAPIC.aviso)[1](c),16):mxSvg(MXF.find(m=>m[0]===f)[2](c),16)};
+const mxForma=()=>{const v=S.mxF||'ret';return `<div class="chips mxch">${MXF.map(([k,n,g])=>`<button class="${v===k?'on':''}" data-mxf="${k}">${mxSvg(g('currentColor'))} ${n}</button>`).join('')}${Object.entries(MAPIC).map(([k,[n,g]])=>`<button class="${v==='ic|'+k?'on':''}" data-mxf="ic|${k}" title="${esc(n)}">${mxSvg(g('currentColor'))} ${esc(n)}</button>`).join('')}</div>`};
+function mxNovo(f,lab,x,y){const [fm,ic]=String(f||'ret').split('|'),id='x-'+Date.now().toString(36);S.mapaExtra.push(Object.assign({id,lab:lab||(fm==='ret'?'Item':'' ),f:fm},fm==='ic'?{ic:ic||'aviso'}:{}));if(x!=null)S.mapa[id]={x:Math.round(x),y:Math.round(y)};return id}
+// editor ampliado (tela cheia): zoom com + −, pinça ou rodinha; arrastar o fundo anda pelo mapa; tocar num item abre tamanho, nome e apagar
+const TOQUE=matchMedia('(pointer:coarse)').matches; // tela de toque: o mapa pequeno só mostra; edita ampliado
+let MFS=false,SEL=null;const VZ={z:1,x:0,y:0},MW=600,MH=410;
+// a área visível segue o formato da tela (celular em pé usa a altura toda); 100% = o mapa inteiro cabendo
+function vzDim(){const m=document.querySelector('#mapfs .fsmap svg'),r=m?m.getBoundingClientRect():{width:MW,height:MH},ar=(r.height||MH)/(r.width||MW),w0=Math.max(MW,MH/ar),w=w0/VZ.z;return {w,h:w*ar,k:(r.width||MW)/w}}
+function vzLim(){VZ.z=Math.max(1,Math.min(5,VZ.z));const {w,h}=vzDim();VZ.x=w>=MW?(MW-w)/2:Math.max(0,Math.min(MW-w,VZ.x));VZ.y=h>=MH?(MH-h)/2:Math.max(0,Math.min(MH-h,VZ.y))}
+function vzAplica(){const sv=document.querySelector('#mapfs svg.mapa');if(!sv)return;vzLim();const {w,h}=vzDim();sv.setAttribute('viewBox',`${VZ.x.toFixed(1)} ${VZ.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);const z=document.querySelector('#mapfs .fsz');if(z)z.textContent=Math.round(VZ.z*100)+'%';
+  sv.querySelectorAll('.it').forEach(g=>g.classList.toggle('sel',g.dataset.id===SEL))}
+function vzZoom(f,cx,cy){const {w,h}=vzDim();if(w>=MW)VZ.x=(MW-w)/2;if(h>=MH)VZ.y=(MH-h)/2;cx=cx==null?VZ.x+w/2:cx;cy=cy==null?VZ.y+h/2:cy;const z2=Math.max(1,Math.min(5,VZ.z*f));VZ.x=cx-(cx-VZ.x)*VZ.z/z2;VZ.y=cy-(cy-VZ.y)*VZ.z/z2;VZ.z=z2;vzAplica()}
+const mxEh=id=>S.mapaExtra.find(x=>x.id===id);
+// 11/12 (v5.16): voltar o mapa ao automático (como na input list): tira posições, tamanhos, escondidos, ícones dentro e itens acrescentados
+const mapaMexido=()=>Object.keys(S.mapa).length+Object.values(S.mapaOculto).filter(Boolean).length+S.mapaExtra.length+Object.keys(S.mapaIc).length>0;
+const mapAutoBtn=()=>mapaMexido()?`<button class="mini" data-x="mapAuto" style="margin:0 0 10px">↺ Voltar o mapa ao automático</button>`:'';
+function fsBot(J){const its=mapaItens(J),o=SEL&&its.find(i=>i.id===SEL&&!ocu(i.id));if(!o){SEL=null;
+    return `${mapAutoBtn()}<div class="fsl">Acrescentar <small>(entra no meio da tela)</small></div><div class="chips mxch">${MXF.map(([k,n,g])=>`<button data-mxadd="${k}">${mxSvg(g('currentColor'))} ${n}</button>`).join('')}${Object.entries(MAPIC).map(([k,[n,g]])=>`<button data-mxadd="ic|${k}">${mxSvg(g('currentColor'))} ${esc(n)}</button>`).join('')}</div><p class="note" style="margin:6px 0 0">Toque num item para mudar tamanho, nome ou apagar. Arraste o fundo para andar; pinça ou + − para o zoom; toque no % para ver o mapa inteiro.</p>`}
+  const x=mxEh(o.id),nome=x?(x.lab||(x.f==='ic'?(MAPIC[x.ic]||MAPIC.aviso)[0]:'Item')):o.cls==='mon'?(o.id.startsWith('r-')?'Retorno de '+primeiro(o.id.slice(2)):'Retorno de chão'):o.cls==='fone'?'Fone de '+primeiro(o.id.slice(2)):o.lab;
+  return `<div class="fsl">${x?mxGlifo(x):''} <b>${esc(nome)}</b>${x?'':' <small>(vem das fichas e do som)</small>'}</div>
+    ${x?`<input class="f" data-mxlab="${x.id}" value="${esc(x.lab||'')}" placeholder="${x.f==='ic'?'Texto embaixo do ícone (opcional)':'Nome'}" style="margin:6px 0">
+    <div class="fsl" style="margin-top:4px">Formato</div><div class="chips mxch">${MXF.map(([k,n,g])=>`<button class="${(x.f||'ret')===k?'on':''}" data-mxtroca="${k}" title="${n}">${mxSvg(g('currentColor'))} ${n}</button>`).join('')}${Object.entries(MAPIC).map(([k,[n,g]])=>`<button class="${x.f==='ic'&&x.ic===k?'on':''}" data-mxtroca="ic|${k}" title="Ícone solto: ${esc(n)}" aria-label="Ícone solto: ${esc(n)}">${mxSvg(g('currentColor'))}</button>`).join('')}</div>`:''}
+    ${ACOPLA[o.cls]?`<div class="fsl" style="margin-top:8px">Ícones dentro <small>(toque para pôr ou tirar)</small></div><div class="chips mxch">${Object.entries(MAPIC).map(([k,[n,g]])=>`<button class="${icDe(o.id).includes(k)?'on':''}" data-mxac="${k}">${mxSvg(g('currentColor'))} ${esc(n)}</button>`).join('')}</div>`:''}
+    <div class="btns" style="margin-top:6px">${x?'<button data-mxtam="0.85">− Menor</button><button data-mxtam="1.18">+ Maior</button>':''}${x?`<button data-mdel="${x.id}">Apagar</button>`:`<button data-mhide="${o.id}">Esconder do mapa</button>`}<button class="pri" data-x="mxok">✓ Ok</button></div>`}
+function mapFs(){let el=$('mapfs');const on=MFS&&!visita()&&chefe();document.body.classList.toggle('fsOn',on);if(!on){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='mapfs';document.body.appendChild(el)}const J=juntar();
+  el.innerHTML=`<div class="fsbar"><b>🗺️ Mapa</b><span style="flex:1"></span><button data-x="undo" aria-label="Desfazer" title="Desfazer">↶</button><button data-x="mz-" aria-label="Diminuir o zoom">−</button><button class="fsz" data-x="mz0" title="Ver o mapa inteiro"></button><button data-x="mz+" aria-label="Aumentar o zoom">+</button><button class="pri" data-x="mapfs">Pronto</button></div>
+    <div class="fsmap">${mapaSvg(J,0,1)}</div><div class="fsbot">${fsBot(J)}</div>`;vzAplica()}
+const fsSvg=()=>{const m=document.querySelector('#mapfs .fsmap');if(!m)return;m.innerHTML=mapaSvg(juntar(),0,1);vzAplica()};
+const BLOCOS=[['evento','📍','Evento e local'],['roteiro','🗒️','Roteiro'],['equipe','👥','Equipe'],['som','🔊','Sistema de som e energia'],['backline','🥁','Backline'],['retorno','🎧','Monitores / Retornos'],['evento2','🎉','Itens do evento'],['mics','🎙️','Microfonação e canais'],['mapa','🗺️','Mapa de palco'],['camarim','🍽️','Camarim e alimentação'],['check','🎒','Checklist da equipe'],['cred','🪪','Credenciamento'],['valores','🔒','Valores'],['marca','🏷️','Sua marca no rider']];
+const blocosVis=()=>BLOCOS.filter(b=>!(b[0]==='valores'&&!prodCache(S.eu))); // 11/12 (v5.10): Valores só para o dono e o produtor a quem o dono liberou os cachês
+function status(k,J){const sh=S.show;
+  const ok=t=>({c:'st-ok',t:t||'✓'}),w=t=>({c:'st-w',t}),n=t=>({c:'st-n',t});
+  if(k==='evento'){const f=['local','contato','contatoWa','palco','amb','acesso'].filter(x=>!String(sh[x]||'').trim()).length;return f?w('faltam '+f):ok()}
+  if(k==='roteiro'){const L=rotItens();return L.some(r=>r.t!=='bloco')?ok(plural(L.length,'item','itens')):n('só os blocos')}
+  if(k==='equipe')return J.faltam.length?w(plural(J.faltam.length,'ficha','fichas')):ok();
+  if(k==='som'){const f=sh.sis.filter(x=>!sisOk(x)).length+(String(sh.distTom).trim()?0:1)+(/confirmar/i.test(sh.volt)?1:0);return f?w('faltam '+f):ok()}
+  if(k==='backline')return sh.batLocal==='tem'&&!sh.batDesc&&temBaterista()?w('falta bateria'):ok();
+  if(k==='retorno'){const f=musicos().filter(p=>!retDe(p.id)).length;return f?w('faltam '+f):ok()}
+  if(k==='mics')return ok(J.can.length+' canais');
+  if(k==='mapa')return ok();
+  if(k==='evento2')return (sh.evItens||[]).length?ok(plural(sh.evItens.length,'item','itens')):n('nenhum');
+  if(k==='camarim')return sh.temCam?ok():w('falta');
+  if(k==='check')return n('opcional');
+  if(k==='cred')return sh.credOn?(J.credF.length?w('faltam '+J.credF.length):ok()):n('desligado');
+  if(k==='valores'){const f=EQUIPE.filter(p=>p.papel!=='dono'&&!(S.valores[p.id]||{}).cache).length;return f?w('faltam '+f):ok()}
+  if(k==='marca')return S.logo?ok('com logo'):n('sem logo');
+  return n('')}
+function prodHtml(J){const B=blocosVis();
+  if(!B.some(b=>b[0]===S.bloco))S.bloco='evento';
+  if(celular()){ // 10/12 (v5.4): no celular a produção também edita. Lista de etapas → etapa em tela cheia → Próximo
+    if(!S.pAb)return `<p class="sub" style="margin-top:8px">Toque numa etapa para preencher.</p><nav class="side cel">${B.map(([k,ic,nm])=>{const s=status(k,J);return `<button data-bloco="${k}"><span>${ic} ${nm}</span><small class="${s.c}">${s.t} ›</small></button>`}).join('')}</nav>`;
+    const i=B.findIndex(b=>b[0]===S.bloco),cur=B[i],ant=B[i-1],prox=B[i+1],st=status(cur[0],J);
+    // 11/12 (v5.5): embaixo, Anterior e Próximo lado a lado
+    return `<button class="mini pvolta" data-pvolta="1">‹ Todas as etapas</button><div class="pbody" style="margin-top:8px"><h3>${cur[1]} ${cur[2]}<small class="${st.c}">${st.t}</small></h3>${BLOCO[cur[0]](J)}</div>
+    <div class="pnav">${ant?`<button class="big" data-bloco="${ant[0]}"><small>‹ Anterior</small><span>${ant[2]}</span></button>`:'<span></span>'}${prox?`<button class="big pri" data-bloco="${prox[0]}"><small>Próximo ›</small><span>${prox[2]}</span></button>`:`<button class="big pri" data-ir="rider"><small>Pronto ›</small><span>Ver o rider</span></button>`}</div>`}
+  if(!B.some(b=>b[0]===S.bloco))S.bloco='evento';
+  const i=B.findIndex(b=>b[0]===S.bloco),cur=B[i],prox=B[i+1],st=status(cur[0],J);
+  return `<div class="pgrid" style="margin-top:8px"><nav class="side">${B.map(([k,ic,nm])=>{const s=status(k,J);return `<button class="${S.bloco===k?'on':''}" data-bloco="${k}"><span>${ic} ${nm}</span><small class="${s.c}">${s.t}</small></button>`}).join('')}</nav>
+    <div><div class="pbody"><h3>${cur[1]} ${cur[2]}<small class="${st.c}">${st.t}</small></h3>${BLOCO[cur[0]](J)}</div>
+    ${prox?`<button class="big pri" data-bloco="${prox[0]}" style="max-width:340px;margin-left:auto">Próximo: ${prox[2]} ›</button>`:`<button class="big pri" data-ir="rider" style="max-width:340px;margin-left:auto">Ver o rider ›</button>`}</div></div>`}
+const fld=(k,l,ph,tipo)=>`<label class="fl"><span>${l}</span><input class="f" data-sh="${k}" ${tipo?'type="'+tipo+'"':''}${tipo==='number'?' inputmode="numeric" min="0"':''} value="${esc(S.show[k])}" placeholder="${esc(ph||'')}"></label>`;
+const txa=(k,l,ph)=>`<label class="fl"><span>${l}</span><textarea class="f" data-sh="${k}" rows="2" placeholder="${esc(ph||'')}">${esc(S.show[k])}</textarea></label>`;
+const quemSel=(attr,q,contr)=>`<select class="f" ${attr}><option value="">a definir</option>${EQUIPE.map(p=>`<option value="${p.id}"${q===p.id?' selected':''}>Produção · ${esc(primeiro(p.id))}</option>`).join('')}<option value="casa"${q==='casa'?' selected':''}>Disponível na casa</option>${contr?`<option value="contratante"${q==='contratante'?' selected':''}>Contratante / cerimonial</option>`:''}</select>`;
+const BLOCO={
+  evento:()=>{const sh=S.show;return `<p class="sub">Nome, data e local são os mesmos da playlist no Calisto: mudou aqui, muda lá. Os horários ficam no <button class="mini" data-bloco="roteiro">🗒️ Roteiro</button>.</p>
+    <div class="grid2">${fld('nome','Nome do evento')}${fld('data','Data')}</div>${fld('local','Local (endereço)')}
+    <div class="grid2">${fld('publico','Público esperado','Ex.: 120 pessoas')}${fld('dress','Dress code','Ex.: roupa clara, sem estampa')}</div>
+    <div class="grid2">${fld('contato','Contato no local','Nome de quem recebe a banda')}<label class="fl"><span>WhatsApp do contato</span><div class="inwa"><input class="f" data-sh="contatoWa" value="${esc(sh.contatoWa)}" placeholder="DDD e número">${dig(sh.contatoWa)?waBtn(sh.contatoWa):''}</div></label></div>
+    <h4>Ambiente</h4><div class="q" style="margin-top:6px">${setChips('amb',Object.entries(AMB))}</div>
+    ${sh.amb&&sh.amb!=='interno'?fld('chuva','Plano em caso de chuva','Ex.: se chover, o show vai para a varanda coberta'):''}
+    ${fld('palco','Palco','Tamanho e piso. Ex.: tablado 4×3 m, piso de madeira')}
+    <h4>Carga e acessibilidade</h4>${fld('carga','Carga, descarga e estacionamento','Onde descarregar e parar o carro')}
+    <div class="q"><div class="lb">Como se chega ao palco com o equipamento?</div>${setChips('acesso',Object.entries(ACESSO))}</div>
+    ${fld('acessoObs','Detalhe do acesso','Ex.: 2 lances de escada; elevador de carga até 300 kg')}`},
+  roteiro:()=>{const L=rotItens();
+    return `<p class="sub">O roteiro do dia: chegada, passagem, blocos, pausas e momentos. <b style="color:var(--ink)">Horário é opcional.</b> Sem horário, arraste pelo ☰ para onde quiser. Com horário, o item fica preso no tempo 🔒: para mover, mude ou apague o horário. Os blocos vêm da playlist (a ordem e as músicas deles mudam lá).</p>
+    <div class="q"><div class="lb">Acrescentar</div><div class="chips">${ROT_SUG.map(([t,n],i)=>`<button data-rsug="${i}">+ ${esc(n)}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><input class="f" id="novoRot" placeholder="Outro: dê um nome. Ex.: entrada dos noivos, homenagem"><button data-x="addrot">+ Outro</button></div></div>
+    ${S.rotMsg?`<div class="prod rmsg"><span>⏱️ ${esc(S.rotMsg)}</span><button class="mini" data-x="rotMsgOk">Ok</button></div>`:''}
+    ${L.map(r=>`<div class="redit ${r.t}${r.a!=null?' trav':''}" data-dg="rot|${r.id}"><div class="rtop"><span class="hdl" aria-label="Arrastar">☰</span><span class="mvb"><button class="mv" data-mv="rot|${r.id}|-1" aria-label="Subir">↑</button><button class="mv" data-mv="rot|${r.id}|1" aria-label="Descer">↓</button></span><span class="ic">${ROT_TIPO[r.t]}</span>${r.t==='bloco'?`<b class="bn">${esc(r.nome)}</b><small class="note" style="margin:0">da playlist · ${plural(r.nmus,'música','músicas')}${r.mus?' · ≈'+dtxt(r.mus):''}</small>`:`<input class="f" data-ro="${r.id}|txt" value="${esc(r.txt)}" style="flex:1;font-weight:700">`}${r.a!=null?`<small class="st-n" title="Com horário, fica preso no tempo">🔒 ${tfmt(r.a)}</small>`:''}${r.t!=='bloco'?`<button class="mini" data-rodel="${r.id}" aria-label="Tirar do roteiro">✕</button>`:''}</div>
+      <div class="rgrid"><label class="fl"><span>Começa</span><input class="f" type="time" step="300" data-ro="${r.id}|ini" value="${hhmm(r.ini)}"></label><label class="fl"><span>Termina</span><input class="f" type="time" step="300" data-ro="${r.id}|fim" value="${hhmm(r.fim)}"></label>
+        <button class="apx${r.aprox?' on':''}" data-roap="${r.id}" title="Horário aproximado">≈ aprox.</button>
+        <label class="fl"><span>Quem puxa</span><select class="f" data-ro="${r.id}|quem"><option value="">—</option>${ROT_QUEM.map(q=>`<option${r.quem===q?' selected':''}>${q}</option>`).join('')}</select></label></div>
+      <input class="f" data-ro="${r.id}|nota" value="${esc(r.nota)}" placeholder="Recado para este momento (opcional). Ex.: microfone de fala ligado"></div>`).join('')}
+    <h4>Como a equipe vê</h4>${rotLista(1)}`},
+  equipe:J=>{const sh=S.show;return `<label class="fl"><span>Link do grupo do show no WhatsApp</span><div class="inwa"><input class="f" data-sh="grupo" value="${esc(sh.grupo)}" placeholder="https://chat.whatsapp.com/…">${httpsOk(sh.grupo)?`<a class="btn mini wa" href="${esc(httpsOk(sh.grupo))}" target="_blank" rel="noopener">Abrir grupo</a>`:''}</div></label>
+    <table style="margin-top:12px"><tr><th>Pessoa</th><th>Faz</th><th>Acesso${qmBtn()}</th><th>WhatsApp</th><th>Ficha</th></tr>${EQUIPE.map(p=>{const f=okF(p.id);return `<tr><td><b>${esc(p.nome)}</b></td><td>${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'—')}</td><td>${acessoCel(p)}</td><td><div class="inwa"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" placeholder="DDD e número" style="min-width:9em">${dig(waDe(p.id))?waBtn(waDe(p.id)):''}</div></td><td>${f?'<span class="st-ok">✓</span>':'<span class="st-w">falta</span>'}${credFalta(p.id)?'<br><small class="st-w">falta credenciamento</small>':''}</td></tr>`}).join('')}</table>
+    ${prodQbox()}<p class="note">Acesso: <b>Admin</b> mexe na setlist no Calisto. <b>Produtor</b> edita também tudo daqui; <b>Produtor + cachês</b> mexe também nos cachês. Produtor só o dono dá ou tira. Quem pede para ser produtor na ficha aparece com ⏳.</p>${obsEquipe().length?`<h4>Observações das fichas</h4>${obsEquipe().map(([n,o])=>`<p style="margin:4px 0"><b>${esc(n)}:</b> ${esc(o)}</p>`).join('')}`:''}`},
+  som:J=>{const sh=S.show;
+    const pede={mics:Object.keys(J.mics).map(k=>k+' ×'+J.mics[k]).join(', '),di:J.n.di?J.n.di+' DI'+(J.n.di>1?'s':''):'',ret:J.chao.length?(J.porPessoa?J.chao.length+' caixa(s) de chão':'caixa de chão dividida'):'',ped:Object.keys(J.ped).map(k=>k.toLowerCase()+' ×'+J.ped[k]).join(', ')};
+    return `<p class="sub"><b style="color:var(--ink)">Sistema de som</b> é o que capta, mistura e amplifica para todo mundo. Sabe que tem? Toque em <b>Ok</b> e já está preenchido. Marca, modelo e quem leva deixam o rider mais completo.</p>
+    ${sh.sis.map(x=>`<div class="q"><div class="lb">${esc(x.n)}${pede[x.k]?` <small style="color:var(--accent)">· as fichas pedem: ${esc(pede[x.k])}</small>`:''}</div><div class="sisrow"><button class="okb${sisOk(x)?' on':''}" data-sisok="${x.k}" title="Tem, mesmo sem saber o modelo">${sisOk(x)?'✓ Ok':'Ok'}</button><input class="f" data-sis="${x.k}" value="${esc(x.t)}" placeholder="${esc(x.ph||'Marca e modelo, se souber')}" style="flex:1">${quemSel(`data-sisq="${x.k}" style="width:auto"`,x.q)}</div>${x.k==='mesa'?`<p class="note" id="mesaNota">Pelo modelo da mesa, entradas e vias se preenchem sozinhas (dá para mudar).</p>`:''}</div>`+(x.k==='pa'?subQ():'')).join('')}
+    <div class="grid3">${fld('entradas','Entradas da mesa','','number')}</div><p class="note" style="margin-top:-4px">Vias e caixas de retorno ficam em <button class="mini" data-bloco="retorno">🎧 Monitores / Retornos</button>.</p>
+    <h4>⚡ Energia</h4><div class="grid3">${fld('volt','Voltagem')}${fld('tomSis','Tomadas do som (P.A., mesa…)','','number')}${fld('distTom','Tomada mais próxima até o palco (m)','Ex.: 15')}</div>
+    <p class="note">Hoje são ${J.tomTot} tomadas no palco. A distância entra no rider e no checklist do técnico como extensão.</p>
+    ${txa('casa','Estrutura da casa','Ex.: 2 tomadas 220 V atrás do palco, sem som próprio')}`},
+  backline:J=>{const sh=S.show,B=backline().filter(b=>b.n!=='Da casa'&&b.n!=='Da produção');
+    return `<p class="sub"><b style="color:var(--ink)">Backline</b> é o equipamento de palco de cada instrumento. O dos músicos vem das fichas; aqui você diz o que o local e a produção têm.</p>
+    <div class="q"><div class="lb">Bateria no local</div>${setChips('batLocal',[['nao','Não há bateria no local'],['tem','O local tem bateria']])}${sh.batLocal==='tem'?`<input class="f" data-sh="batDesc" value="${esc(sh.batDesc)}" placeholder="O que tem? Ex.: Pearl Export, bumbo 22, 1 tom, 1 surdo, sem pratos" style="margin-top:8px">`:''}</div>
+    <div class="grid2">${txa('blCasa','Backline que a casa tem','Uma coisa por linha. Ex.: amp de baixo Hartke')}${txa('blProd','Backline que a produção leva','Uma coisa por linha')}</div>
+    <h4>Vindo das fichas</h4>${B.length?`<table>${B.map(b=>`<tr><td>${esc(b.n)}</td><td>${esc(b.t)}</td><td>${esc(b.q)}</td></tr>`).join('')}</table>`:'<p class="note">Aparece quando a equipe preencher.</p>'}`},
+  retorno:J=>{const sh=S.show,nc=J.chao.length,ni=J.vias.filter(v=>v.tipo==='In-ear').length;
+    const cxNota=sh.cxMan?(J.nCx<nc?`<span class="st-w">Só ${plural(J.nCx,'caixa','caixas')} para ${nc} músicos no chão: ${esc(J.chao.map(p=>primeiro(p.id)).join(' e '))} dividem o mesmo retorno (mesma mixagem).</span>`:J.nCx>nc?`Sobra${J.nCx-nc>1?'m':''} ${J.nCx-nc} (reserva).`:'Uma para cada músico no chão.')+` <button class="mini" data-x="cxAuto">↺ automático</button>`:`Automático: 1 por músico com caixa no chão. Mude só se o local tiver menos (ou se quiser reserva).`;
+    return `<div class="grid2">${fld('vias','Vias de retorno da mesa','Ex.: 6','number')}<label class="fl"><span>Caixas de retorno de chão</span><input class="f" type="number" inputmode="numeric" min="0" data-cx="1" value="${J.nCx}"></label></div>
+    <p class="note">${cxNota}</p>
+    <p class="note">Hoje: ${plural(J.vias.length,'via usada','vias usadas')} de ${sh.vias}${J.vias.length?` (${[ni&&plural(ni,'in-ear','in-ears'),nc&&(J.porPessoa?plural(nc,'caixa no chão','caixas no chão'):plural(Math.min(J.nCx,nc),'caixa dividida','caixas divididas'))].filter(Boolean).join(' + ')})`:''}.</p>
+    <h4>Quem usa o quê</h4><div class="chips" style="margin:8px 0"><button data-retall="inear">Todos in-ear</button><button data-retall="caixa">Todos caixa no chão</button></div>
+    ${musicos().map(p=>`<div class="q"><div class="lb">${esc(primeiro(p.id))}</div>${chips(RETOP.map(r=>r[0]),r=>retDe(p.id)===r,`data-ret="${p.id}" data-v`,r=>RETN[r]).replace(/<\/div>$/,`<button class="regb${regDe(p.id)?' on':''}" data-reg="${p.id}">🎙️ Mic de regência</button></div>`)}</div>`).join('')}
+    <p class="note">🎙️ <b>Mic de regência:</b> ${regentes().length?`fica com ${esc(regentes().map(p=>primeiro(p.id)).join(' e '))}. `:''}É o microfone de quem conduz a banda (entradas, cortes, quem sola). Só vai para os in-ears, nunca para o P.A. Entra na input list e no mapa (o mic com anel).</p>
+    <p class="note">${J.chao.length?(J.porPessoa?`Uma caixa de chão para cada um (${J.chao.length}): no mapa, cada caixa fica com a pessoa.`:`${J.chao.length} no chão e ${plural(J.nCx,'caixa','caixas')}: o retorno fica dividido e a caixa aparece solta no mapa.`):'Ninguém no retorno de chão.'} Quem usa in-ear leva o próprio fone; quem não tiver avisa na ficha.</p>`},
+  mics:J=>{const sh=S.show;return `<div class="q"><div class="lb">Microfonação da bateria</div><div class="chips">${BATMIC.map(([k,l,d])=>`<button class="${sh.batMic===k?'on':''}" data-set="batMic|${k}" title="${esc(d)}">${l}</button>`).join('')}</div><p class="note">${esc((BATMIC.find(b=>b[0]===sh.batMic)||[])[2]||'')}</p>
+      ${sh.batMic==='bas'?setChips('batBas',[['caixa','Bumbo + caixa'],['over','Bumbo + over']]):''}</div>
+    <div class="q"><div class="lb">Percussão</div>${percHtml()}</div>
+    <p class="note">Microfone de participação, som ambiente e outros itens vêm de <b>Itens do evento</b> (a etapa anterior) e entram no fim da input list. Os microfones aparecem também no mapa de palco.</p>
+    ${inputList(J)}${obsInstHtml()}`},
+  mapa:J=>{const its=mapaItens(J);return `<button class="big pri" data-x="mapfs" style="margin:0 0 10px">⤢ Ampliar o mapa para editar</button>${mapAutoBtn()}${TOQUE?`<div class="mapinl">${mapaSvg(J,0,0)}</div>`:mapaSvg(J,0,1)}${legenda(0,J.can.some(c=>c.reg),temFone())}<p class="leg">${TOQUE?'Toque no mapa para ampliar e editar: arrastar, zoom, tamanho, nome, formato e ícones dentro de cada item.':'Arraste para mudar de lugar. Nos itens que você acrescentou, puxe o cantinho para mudar o tamanho. Ampliado, dá para dar zoom e mudar tamanho, nome, formato e ícones dentro de cada item.'}</p>
+    <div class="q"><div class="lb">Das fichas e do som <small>(toque para mostrar ou esconder)</small></div>${chips(its.filter(o=>o.fixo).map(o=>o.id),id=>!ocu(id),'data-mhide',id=>{const o=its.find(x=>x.id===id);return o.cls==='mon'?(id.startsWith('r-')?'Retorno de '+primeiro(id.slice(2)):'Retorno de chão'):o.cls==='fone'?'Fone de '+primeiro(id.slice(2)):o.lab})}</div>
+    <div class="q"><div class="lb">Itens que você acrescentou</div>${S.mapaExtra.length?`<div class="chips">${S.mapaExtra.map(x=>`<span class="btn" style="padding:4px 6px 4px 12px">${mxGlifo(x)} ${esc(x.lab||(MAPIC[x.ic]||[''])[0])} <button class="mini" data-mdel="${x.id}" aria-label="Apagar">✕</button></span>`).join('')}</div>`:'<p class="note" style="margin:0">Nenhum.</p>'}
+    <div class="lb" style="margin-top:10px">Formato do novo item</div>${mxForma()}
+    <div style="display:flex;gap:6px;margin-top:8px"><input class="f" id="novoMapa" placeholder="${(S.mxF||'ret')==='ret'?'Ex.: violino convidado, cantor, DJ':(S.mxF==='circ'?'Ex.: RET 4, SUB (opcional)':'Texto embaixo do ícone (opcional)')}"><button data-x="addmapa">+ Acrescentar</button></div></div>`},
+  evento2:J=>{const sh=S.show;
+    return `<p class="sub">O que o <b style="color:var(--ink)">evento</b> pede além da banda. Entra na input list (se for para a mesa), no checklist de quem fornece e no rider.</p>
+    <div class="q"><div class="lb">Acrescentar</div><div class="chips evs">${EV_SUG.map((g,i)=>`<button data-evsug="${i}">+ ${esc(g[0])}</button>`).join('')}</div></div>
+    ${(sh.evItens||[]).map(it=>`<div class="inst"><div style="display:flex;gap:6px"><input class="f" data-ev="${it.id}|txt" value="${esc(it.txt)}" placeholder="Nome do item. Ex.: DJ, telão, púlpito" style="flex:1;font-weight:700"><button class="mini" data-evdel="${it.id}" aria-label="Apagar">✕</button></div>
+      <div class="chips" style="margin-top:8px">${[[0,'Não vai na mesa'],[1,'1 canal'],[2,'2 canais (L/R)']].map(([v,l])=>`<button class="${(+it.ch||0)===v?'on':''}" data-evch="${it.id}|${v}">${l}</button>`).join('')}</div>
+      <div class="grid2">${+it.ch?`<label class="fl"><span>Microfone / ligação</span><input class="f" data-ev="${it.id}|lig" value="${esc(it.lig||'')}" placeholder="Ex.: SM58 sem fio"></label>`:'<span></span>'}<label class="fl"><span>Quando / detalhe</span><input class="f" data-ev="${it.id}|obs" value="${esc(it.obs||'')}" placeholder="${/micro/i.test(it.txt)?'Quem fala e quando. Ex.: celebrante 16h; sorteio no intervalo':'Ex.: cerimônia 16h, no altar'}"></label></div>
+      <label class="fl"><span>Quem fornece</span>${quemSel(`data-ev="${it.id}|q"`,it.q,1)}</label></div>`).join('')||'<p class="note">Nenhum item do evento.</p>'}
+`},
+  camarim:J=>{const sh=S.show;return `<p class="sub">A equipe vê isto no Início (é o único lugar).</p><div class="q"><div class="lb">Tem camarim?</div>${setChips('temCam',[['sim','Tem camarim'],['nao','Não tem']])}</div>
+    ${sh.temCam==='sim'?fld('camDesc','Onde e como é','Ex.: sala no 2º andar, com banheiro'):''}${fld('alim','Alimentação','Ex.: almoço da banda no local às 13h30')}
+    <label class="fl"><span>Pedidos para o camarim <small>(só se a casa deixar a banda pedir · um por linha · vai para o rider)</small></span><textarea class="f" data-sh="camPed" rows="4" placeholder="Ex.:&#10;água sem gás em temperatura ambiente&#10;6 toalhas de rosto&#10;frutas e sanduíches leves">${esc(S.show.camPed||'')}</textarea></label>${camPed().length?`<p class="note">${plural(camPed().length,'pedido vai','pedidos vão')} para o rider, em Camarim e alimentação.</p>`:'<p class="note">Vazio: o rider mostra só o camarim, a alimentação e as restrições da equipe.</p>'}
+    <h4>Restrições da equipe</h4><p>${[EQUIPE.length+' pessoas',...Object.keys(J.cam).map(k=>J.cam[k]+' '+k.toLowerCase()),...J.camx].map(esc).join(' · ')}</p>`},
+  check:()=>{const sh=S.show;return `<p class="sub">Só se precisar. Todo mundo já tem um checklist que sai da própria ficha; o que você escrever aqui entra na lista de cada um.</p>
+    ${EQUIPE.map(p=>{const L=listaDe(p.id),x=[...L.auto,...L.meu];return `<label class="fl"><span>${esc(p.nome)}${x.length?` <small>· já leva: ${esc(x.join(', '))}</small>`:''}</span><textarea class="f" data-pl="${p.id}" rows="2" placeholder="Uma coisa por linha">${esc((sh.prodLevar||{})[p.id]||'')}</textarea></label>`}).join('')}
+    ${txa('todos','Para todos','Ex.: documento com foto')}<p class="note">O dress code fica em Evento e local e aparece no Início de todos.</p>`},
+  cred:J=>{const sh=S.show;return `<p class="sub">Ligue só quando a casa pedir. Aí o credenciamento aparece no topo do Início de cada um. O telefone vem do cadastro e o que a pessoa preencher fica guardado na conta dela (e na sua base de equipe).</p>
+    <div class="q">${setChips('credOn',[[false,'A casa não pede'],[true,'A casa pede credenciamento']])}</div>
+    ${sh.credOn?`<div class="q"><div class="lb">Dados pedidos</div>${chips(CRED_CAMPOS,x=>sh.credCampos.includes(x),'data-credc')}</div>${fld('credPrazo','Prazo para mandar à casa','Ex.: sex 11/12')}
+    <h4>Quem já mandou</h4><table><tr><th>Pessoa</th>${sh.credCampos.map(c=>`<th>${esc(c)}</th>`).join('')}<th></th></tr>${EQUIPE.map(p=>`<tr><td><b>${esc(primeiro(p.id))}</b></td>${sh.credCampos.map(c=>`<td>${esc(credVal(p.id,c)||'—')}</td>`).join('')}<td>${credFalta(p.id)?'<span class="st-w">falta</span>':'<span class="st-ok">✓</span>'}</td></tr>`).join('')}</table>
+    <div class="q"><div class="lb">Mandar a lista inteira, numa mensagem só</div><a class="big btn wa" href="${waLink(sh.credWa||sh.contatoWa||'',credMsg())}" target="_blank" rel="noopener" style="margin-top:0">${J.credF.length?'⚠️ Faltam '+J.credF.length+': mandar mesmo assim pelo WhatsApp':'Mandar credenciamento pelo WhatsApp'}${dig(sh.credWa||sh.contatoWa)?' para '+esc(foneFmt(sh.credWa||sh.contatoWa)):''}</a>
+      <label class="fl"><span>WhatsApp de quem recebe a lista <small>(vazio = o contato do local)</small></span><input class="f" data-sh="credWa" value="${esc(sh.credWa||'')}" placeholder="${esc(sh.contatoWa?foneFmt(sh.contatoWa):'DDD e número')}"></label>
+      <button class="mini" data-x="copiarCred" style="margin-top:8px">Copiar o texto</button><textarea class="f" id="credOut" rows="5" style="display:none;margin-top:8px"></textarea></div>`:''}`},
+  valores:()=>`<div class="row" style="justify-content:space-between"><span class="note" style="margin:0">Só o dono e os produtores com os cachês liberados veem todos. Cada músico vê só o próprio valor.</span><button class="mini" data-x="valtoggle">${S.valOpen?'Esconder':'Mostrar'}</button></div>${S.valOpen?EQUIPE.filter(p=>p.papel!=='dono').map(p=>{const v=S.valores[p.id]||{};return `<div class="inst"><b>${esc(p.nome)}</b>
+      <div class="grid2"><label class="fl"><span>Cachê</span><input class="f" data-val="${p.id}|cache" value="${esc(v.cache||'')}" placeholder="R$" inputmode="decimal"></label><label class="fl"><span>Prazo de pagamento</span><input class="f" data-val="${p.id}|prazo" value="${esc(v.prazo||'')}" placeholder="Ex.: Pix até sexta"></label></div>
+      <div class="q"><div class="lb">Transporte e logística</div><div class="chips">${TRANSP.map(([k,l])=>`<button class="${(v.tr||'sem')===k?'on':''}" data-lg="${p.id}|${k}">${l}</button>`).join('')}</div>
+        ${v.tr==='ajuda'?`<input class="f" data-val="${p.id}|logv" value="${esc(v.logv||'')}" placeholder="Valor da ajuda de custo (R$)" style="margin-top:8px">`:''}
+        ${v.tr==='logistica'?`<input class="f" data-val="${p.id}|logtx" value="${esc(v.logtx||'')}" placeholder="Como vai ser (opcional). Ex.: van da produção sai do estúdio às 9h" style="margin-top:8px">`:''}
+        ${v.tr==='outro'?`<div class="grid2" style="margin-top:8px"><input class="f" data-val="${p.id}|outn" value="${esc(v.outn||'')}" placeholder="O que é? Ex.: estacionamento, pedágio"><input class="f" data-val="${p.id}|outv" value="${esc(v.outv||'')}" placeholder="R$ (se tiver)"></div>`:''}</div></div>`}).join(''):''}`,
+  marca:()=>`<p class="sub">O logo da sua produtora ou da banda vai no alto do rider. Fica na sua conta e vale para todos os shows. A marca do Calisto fica discreta no alto de cada folha.</p>
+    ${S.logo?`<img class="logoprev" src="${S.logo}" alt="Logo"><button class="mini" data-x="logoDel">Tirar o logo</button>`:''}
+    <div class="q"><div class="lb">${S.logo?'Trocar o logo':'Colocar um logo'} <small>(PNG com fundo transparente fica melhor)</small></div><label class="btn">📁 Escolher imagem<input type="file" accept="image/*" id="logoIn" hidden></label></div>
+    <label class="fl"><span>Nome da produtora (aparece no contato de produção do rider)</span><input class="f" data-mk="1" value="${esc(S.marcaNome)}" placeholder="Ex.: Estúdio Júpiter"></label>
+    <label class="fl"><span>E-mail, site ou Instagram da produtora <small>(opcional, vai embaixo do seu telefone)</small></span><input class="f" data-mkc="1" value="${esc(S.marcaCont)}" placeholder="Ex.: contato@estudiojupiter.com.br"></label>
+    <h4>Como fica o alto do rider</h4><div class="rzoom rprev"><div class="rider">${riderCab()}</div></div>`
+};
+
+// input list na Central do evento: trancada = automática; liberada = cada campo editável, arrastar, tirar e acrescentar
+function inputList(J){const sh=S.show,lib=!!S.inLib,nMao=J.can.filter(c=>c.mao).length+J.canOff.length;
+  const topo=`<div class="ilhead"><h4 style="margin:0">Input list <small class="${J.can.length>(+sh.entradas||0)?'st-w':'st-n'}">${J.can.length} de ${sh.entradas} entradas</small></h4><button class="lockb${lib?' on':''}" data-x="inLib">${lib?'🔓 Bloquear edição':'🔒 Liberar edição'}</button></div>
+    <p class="note">${lib?'Arraste pelo ☰ para mudar a ordem. O que você mudar à mão fica marcado com ✎ e vale no rider; o resto continua automático pelas fichas.':'Automática: sai das fichas e dos itens do evento.'+(nMao?` ${plural(nMao,'mudança feita','mudanças feitas')} à mão (✎).`:'')}</p>`;
+  if(!lib)return topo+`<table><tr><th>#</th><th>Fonte</th><th>Mic / DI</th><th>Pedestal</th><th>Obs.</th></tr>${J.can.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.fonte)}${c.mao?' <span class="st-n" title="editado à mão">✎</span>':''}</td><td>${esc(c.lig)}${c.p48?' · 48V':''}</td><td>${esc(c.ped)}</td><td>${esc(c.obs)}</td></tr>`).join('')}</table>`;
+  const PED=['—','Girafa','Reto','Curto','Garra'];
+  return topo+`<table class="iled"><tr><th></th><th>#</th><th>Fonte</th><th>Mic / DI</th><th>Pedestal</th><th>48V</th><th>Obs.</th><th></th></tr>${J.can.map((c,i)=>`<tr data-dg="can|${esc(c.key)}"><td class="hdl" aria-label="Arrastar">☰<span class="mvb"><button class="mv" data-mv="can|${esc(c.key)}|-1" aria-label="Subir">↑</button><button class="mv" data-mv="can|${esc(c.key)}|1" aria-label="Descer">↓</button></span></td><td>${i+1}</td>
+      <td><input class="f" data-ce="${esc(c.key)}|fonte" value="${esc(c.fonte)}"></td><td><input class="f" data-ce="${esc(c.key)}|lig" value="${esc(c.lig)}"></td>
+      <td><select class="f" data-ce="${esc(c.key)}|ped">${[...new Set(PED.concat(c.ped))].map(o=>`<option${o===c.ped?' selected':''}>${esc(o)}</option>`).join('')}</select></td>
+      <td><button class="mini${c.p48?' on':''}" data-c48="${esc(c.key)}">${c.p48?'✓ 48V':'48V'}</button></td><td><input class="f" data-ce="${esc(c.key)}|obs" value="${esc(c.obs)}" placeholder="Obs."></td>
+      <td class="acts">${c.mao&&!c.novo?`<button class="mini" data-crst="${esc(c.key)}" aria-label="Voltar ao automático">↺ auto</button>`:''}<button class="mini" data-cdel="${esc(c.key)}" aria-label="${c.novo?'Apagar':'Tirar da input list'}">✕</button></td></tr>`).join('')}</table>
+    <div style="display:flex;gap:6px;margin-top:8px"><input class="f" id="novoCan" placeholder="Novo canal. Ex.: Violino convidado, Talkback"><button data-x="addcan">+ Canal</button></div>
+    ${J.canOff.length?`<div class="q"><div class="lb">Tirados da input list <small>(toque para voltar)</small></div><div class="chips">${J.canOff.map(c=>`<button data-cvolta="${esc(c.key)}">↺ ${esc(c.fonte)}</button>`).join('')}</div></div>`:''}
+    ${nMao?`<button class="mini" data-x="canReset" style="margin-top:10px">Voltar tudo ao automático</button>`:''}`}
+// 11/12 (v5.5): percussão (sugestão → decisão) e observações por instrumento
+function percHtml(){const ps=EQUIPE.filter(p=>(okF(p.id)?.fs||[]).includes('Percussão'));
+  if(!ps.length)return '<p class="note" style="margin:0">Ninguém marcou percussão na ficha.</p>';
+  return ps.map(p=>{const a=(okF(p.id).r||{})['Percussão']||{},pm=percPlano(p.id,a),dc=percDec(p.id),nm=primeiro(p.id),kit=(a.pc||[]).concat(linhas(String(a.outros||'').replace(/,/g,'\n')));
+    const cabos=[temCajon(a)&&a.cajcap==='Sim, tem captação'?`cajón com captação (${(a.cajch||'1 canal').toLowerCase()}, DI)`:'',a.cabo==='Sim'?`${a.cabod||'peça com cabo'} (${plural(+a.cabon||1,'canal','canais')}, DI)`:''].filter(Boolean);
+    return `<div class="pcbox"><div class="lb">${esc(nm)}</div><p><b>Kit:</b> ${esc(kit.join(', ')||'—')}</p>
+      <p><b>Sugere:</b> ${plural(pm.sug,'microfone','microfones')}${cajMic(a)&&pm.sug>1?` (1 no cajón + ${pm.sug-1} nas outras peças)`:''}</p>
+      ${cabos.length?`<p><b>Por cabo:</b> ${esc(cabos.join(' · '))}</p>`:''}${a.ob?`<p><b>Obs. da ficha:</b> ${esc(a.ob)}</p>`:''}
+      <div class="chips" style="margin-top:8px">${[['sug',`Como sugerido (${pm.sug})`],['n','Outro número'],['sem','Sem microfone']].map(([v,l])=>`<button class="${dc===v?'on':''}" data-pdec="${p.id}|${v}">${l}</button>`).join('')}</div>
+      ${dc==='n'?`<div class="step"><button data-pn="${p.id}|-1">−</button><b>${pm.usar}</b><button data-pn="${p.id}|1">+</button><span class="note" style="margin:0">${pm.usar===1?'microfone':'microfones'}${pm.caj?' (o 1º vai no cajón)':''}</span></div>`:''}
+      <div style="margin-top:8px">${waBtn(waDe(p.id),'💬 Combinar com '+esc(nm))}</div></div>`}).join('')}
+function obsInstHtml(){const O=obsInst();if(!O.length)return '';
+  return `<h4>Observações por instrumento</h4><p class="note">O que cada músico escreveu na ficha, e o espaço da produção e do técnico para decidir. Entra no rider, logo depois da input list.</p>
+  ${O.map(o=>`<div class="oi"><div class="lb">${o.ic} ${esc(o.lab)}</div>${o.fi.map(([n,t])=>`<p class="oif"><b>${esc(n)}:</b> ${esc(t)}</p>`).join('')}<input class="f" data-oi="${o.g}" value="${esc(o.prod)}" placeholder="Decisão ou recado da produção / técnico (opcional)"></div>`).join('')}`}
+function setCan(key,k,v){limpaVelho('c|'+key);const E=canEd();if(key.startsWith('x|')){const x=E.extra.find(y=>'x|'+y.id===key);if(x)x[k]=v;return}E.ov[key]=Object.assign({},E.ov[key],{[k]:v})}
+// arrastar: roteiro (horário manda) e input list
+let dg=null;
+// 10/12 (v5.4): arrastar com o dedo ou o mouse pela ☰ (pointer, funciona no iPhone e no iPad) + setas ↑↓
+function soltarEm(de,alvo){const tp=de.split('|')[0],a=de.slice(de.indexOf('|')+1),b=alvo.slice(alvo.indexOf('|')+1);if(alvo.split('|')[0]!==tp||a===b)return;
+  const y=scrollY;if(tp==='can')moverCanal(a,b);else moverRot(a,b);salvar();draw();scrollTo(0,y)}
+let dgRole=0;
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.mv'))return;const h=e.target.closest&&e.target.closest('.hdl');if(!h)return;const r=h.closest('[data-dg]');if(!r)return;e.preventDefault();
+  dg=r.dataset.dg;r.classList.add('dgon');try{h.setPointerCapture(e.pointerId)}catch(x){}
+  const mv=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest('[data-dg]');document.querySelectorAll('.dgalvo').forEach(x=>x!==t&&x.classList.remove('dgalvo'));
+      if(t&&t!==r&&t.dataset.dg.split('|')[0]===dg.split('|')[0])t.classList.add('dgalvo');
+      clearInterval(dgRole);const v=ev.clientY<70?-14:ev.clientY>innerHeight-70?14:0;if(v)dgRole=setInterval(()=>scrollBy(0,v),30)},
+    up=ev=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);clearInterval(dgRole);
+      const t=document.querySelector('.dgalvo'),de=dg;document.querySelectorAll('.dgon,.dgalvo').forEach(x=>x.classList.remove('dgon','dgalvo'));dg=null;
+      if(t&&ev.type==='pointerup')soltarEm(de,t.dataset.dg)};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mv]');if(!b)return;e.stopPropagation();const [tp,k,dir]=[b.dataset.mv.split('|')[0],b.dataset.mv.slice(b.dataset.mv.indexOf('|')+1,b.dataset.mv.lastIndexOf('|')),+b.dataset.mv.split('|').pop()];
+  const L=[...document.querySelectorAll(`[data-dg^="${tp}|"]`)].map(x=>x.dataset.dg),i=L.indexOf(tp+'|'+k),alvo=L[i+dir];if(alvo)soltarEm(tp+'|'+k,alvo)},true);
+const mover=(L,de,para)=>{const i=L.indexOf(de),j=L.indexOf(para);const M=L.slice();M.splice(i,1);M.splice(j,0,de);return M}; // cai no lugar do alvo (descendo, fica depois dele)
+function moverCanal(de,para){canEd().ordem=mover(juntar().can.map(c=>c.key),de,para)}
+function moverRot(de,para){const L=rotItens(),M=mover(L.map(r=>r.id),de,para),by=new Map(L.map(r=>[r.id,r])),it=by.get(de);
+  const bl=M.map(id=>by.get(id)).filter(r=>r.t==='bloco').map(r=>r.bid),plOrd=blocosPl().map(b=>b.id).filter(b=>bl.includes(b));
+  if(bl.join()!==plOrd.join()){S.rotMsg='A ordem dos blocos vem da playlist. Para trocar, mude a ordem lá.';return}
+  if(it.a!=null){const k=M.indexOf(de),antes=M.slice(0,k).map(id=>by.get(id)).filter(r=>r.a!=null).pop(),depois=M.slice(k+1).map(id=>by.get(id)).find(r=>r.a!=null);
+    if((antes&&antes.a>it.a)||(depois&&depois.a<it.a)){S.rotMsg=`"${it.nome}" está marcado para ${tfmt(it.a)} e o horário manda. Para mudar de lugar, mude ou apague o horário.`;return}}
+  const fora=S.show.rot.filter(r=>!by.has(r.id));S.show.rot=M.map(id=>S.show.rot.find(r=>r.id===id)).concat(fora);S.rotMsg=''}
+
+// ---------- rider ----------
+function abaRider(J){
+  if(!window.PDFPRE){window.PDFPRE=1;setTimeout(()=>libsPdf().catch(()=>{window.PDFPRE=0}),1200)} // já baixa as bibliotecas do PDF: o 1º toque fica rápido
+  return `<div style="text-align:center"><div class="rbts"><button class="big pri" data-x="pdfwa">📲 Enviar PDF (WhatsApp)</button><button class="big" data-x="imprimir">🖨️ Imprimir / salvar PDF</button></div><p class="note">Tudo sai das fichas e da Central do evento. Folha 1: local, contatos e equipamento. Folha 2: input list, retornos e mapa (o técnico separa as duas).${celular()?' No celular, a folha aparece inteira, como no PDF: abra os dedos na tela para ampliar.':''}</p></div>
+  <div class="rzoom">${riderHtml(J)}</div>`;
+}
+
+// impressão: copia o rider limpo para fora do app e põe o rodapé em todas as folhas (A4)
+function prepImp(){const r=document.querySelector('.rzoom:not(.rprev) .rider');if(!r)return false;let pr=$('pr');if(!pr){pr=document.createElement('div');pr.id='pr';document.body.appendChild(pr)}
+  pr.innerHTML=r.outerHTML.replace(/\bcm(\d+)\b/g,'pcm$1');pr.firstElementChild.removeAttribute('style');const sh=S.show,q=s=>String(s).replace(/["\\]/g,'');
+  let st=$('prSt');if(!st){st=document.createElement('style');st.id='prSt';document.head.appendChild(st)}
+  st.textContent=`@page{size:A4 portrait;margin:10mm 12mm 12mm;@bottom-right{content:"pág. " counter(page) " de " counter(pages);font:7pt -apple-system,sans-serif;color:#888}}`; // 11/12 (v5.7): folha, versão e Calisto ficam no alto de cada folha (aparecem também no iPhone)
+  document.body.classList.add('imp');return true}
+function imprimir(){if(prepImp())window.print()}
+// 11/12 (v5.9): PDF de verdade, gerado no aparelho, para mandar pelo WhatsApp (folha de compartilhar do celular).
+// O rider é desenhado em A4 fora da tela, fotografado em alta (html2canvas) e cortado em folhas sem partir bloco nem linha de tabela.
+var PDFF=null; // PDF pronto esperando o 2º toque (quando o celular não deixa compartilhar depois da espera)
+async function enviarPdf(btn){
+  const sh=S.show,txt='Rider técnico · '+[sh.banda,sh.nome,sh.data].filter(Boolean).join(' · ');
+  const manda=async f=>{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name.replace(/\.pdf$/,''),text:txt});return 'ok'}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return 'baixou'};
+  if(PDFF&&!btn.textContent.includes('pronto'))PDFF=null; // a tela foi redesenhada: o PDF guardado pode estar velho
+  if(PDFF){const f=PDFF;PDFF=null;btn.textContent='📲 Enviar PDF (WhatsApp)';try{const r=await manda(f);if(r==='baixou')toast('PDF baixado. No WhatsApp, anexe o arquivo "'+f.name+'".')}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar agora.')}return}
+  btn.disabled=true;const tx=btn.textContent;btn.textContent='Gerando o PDF…';let f;
+  try{f=await riderPdf()}catch(e){btn.disabled=false;btn.textContent=tx;toast(navigator.onLine?'Não deu para gerar o PDF agora. Use Imprimir / salvar PDF.':'Sem internet para gerar o PDF. Use Imprimir / salvar PDF.');return}
+  btn.disabled=false;btn.textContent=tx;if(!f)return;
+  try{const r=await manda(f);if(r==='baixou')toast('PDF baixado. No WhatsApp, anexe o arquivo "'+f.name+'".')}
+  catch(e){if(e.name==='NotAllowedError'){PDFF=f;btn.textContent='📲 PDF pronto · toque para enviar'}else if(e.name!=='AbortError')toast('Não deu para compartilhar agora.')}
+}
+addEventListener('beforeprint',()=>{if(!document.body.classList.contains('imp'))prepImp()});
+addEventListener('afterprint',()=>document.body.classList.remove('imp'));
+
+// ---------- quem abre o link sem conta ----------
+function abaVisita(){const sh=S.show;
+  if(S.linkVenc)return `<div class="card"><h2>⏳ Este link venceu</h2><p class="sub">O show já passou. Quem é da equipe continua com o set, as músicas e as anotações no próprio Calisto, pela conta.</p><button class="big pri" data-x="google">Entrar com Google</button></div>
+    <p class="note" style="text-align:center"><button class="mini" data-x="venc">Protótipo: voltar o link para válido</button></p>`;
+  return `<div class="card"><h2>📍 O show<small>${esc(sh.data)}</small></h2><div class="hrs">${[['Chegada',hCheg()],['Show',showHor()]].filter(x=>x[1]).map(([l,v])=>`<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="info"><span>Local</span><span>${esc(sh.local.split(' · ')[0])} <small class="st-n">(endereço completo com a conta)</small></span>${sh.dress?`<span>Dress code</span><span><b>${esc(sh.dress)}</b></span>`:''}</div></div>
+    <div class="card topcard"><h2>🔐 É da equipe?</h2><p class="sub">Entre com a sua conta Google para preencher a sua ficha e ver endereço, contatos, recados e o rider.</p><button class="big pri" data-x="google">Entrar com Google</button></div>
+    <div class="card"><h2>🗒️ Roteiro</h2>${rotLista()}</div>
+    <p class="note" style="text-align:center">Este link vale até o dia seguinte ao show. <button class="mini" data-x="venc">Protótipo: simular link vencido</button></p>`}
+
+// ---------- desenhar e eventos ----------
+function draw(){topo();permBtn();$('main').innerHTML=visita()?abaVisita():permCard()+(S.aba==='inicio'?abaInicio():S.aba==='set'?abaSet():S.aba==='tec'?abaTec():abaFicha());ajRider();undoBar();mapFs()}
+// 11/12 (v5.6): desfazer / refazer. Guarda só os dados da produção (show, mapa); digitação seguida no mesmo campo conta como 1 passo
+var HIS=null;
+const histSnap=()=>JSON.stringify({show:S.show,mapa:S.mapa,mapaOculto:S.mapaOculto,mapaExtra:S.mapaExtra,mapaIc:S.mapaIc});
+function histReset(){HIS={u:[],r:[],cur:histSnap(),el:null,t:0,edEl:null};undoBar()}
+function histTrack(){if(!HIS)return;const s=histSnap();if(s===HIS.cur){HIS.edEl=null;return}const now=Date.now(),junta=!!HIS.edEl&&HIS.edEl===HIS.el&&now-HIS.t<1500;
+  if(!junta){HIS.u.push(HIS.cur);if(HIS.u.length>60)HIS.u.shift()}HIS.r=[];HIS.cur=s;HIS.el=HIS.edEl;HIS.t=now;HIS.edEl=null;undoBar()}
+function histGo(dir){if(!HIS)return;const A=dir<0?HIS.u:HIS.r,B=dir<0?HIS.r:HIS.u;if(!A.length)return;B.push(HIS.cur);Object.assign(S,JSON.parse(A.pop()));HIS.el=null;
+  carimbar();ST.set(JSON.stringify(S));const y=scrollY;draw();scrollTo(0,y);HIS.cur=histSnap();undoBar();nuvemEnvia();toast(dir<0?'↶ Desfeito':'↷ Refeito')}
+function undoBar(){let b=$('undo');if(!b){b=document.createElement('div');b.id='undo';b.className='undo';b.innerHTML='<button data-x="undo" aria-label="Desfazer" title="Desfazer">↶</button><button data-x="redo" aria-label="Refazer" title="Refazer">↷</button>';document.querySelector('.top .kick').appendChild(b)}
+  const on=!!HIS&&celular()&&!visita()&&S.aba==='tec'&&!!S.gav.prod&&!!S.pAb&&chefe()&&(HIS.u.length+HIS.r.length>0);
+  b.classList.toggle('v',on);if(on){b.children[0].disabled=!HIS.u.length;b.children[1].disabled=!HIS.r.length}}
+// 11/12 (v5.5): quando a tela é mais estreita que a folha A4, o rider é desenhado em tamanho real e reduzido inteiro (igual a um PDF no celular)
+function ajRider(){document.querySelectorAll('.rzoom').forEach(z=>{const r=z.firstElementChild;if(!r)return;r.querySelectorAll('img').forEach(im=>{if(!im.complete&&!im._aj){im._aj=1;im.addEventListener('load',ajRider)}});r.style.transform='';r.style.width='';z.style.height='';z.classList.remove('esc');
+  const w=z.clientWidth,W=794;if(!w||w>=W)return;z.classList.add('esc');r.style.width=W+'px';const k=w/W;r.style.transform=`scale(${k})`;z.style.height=Math.ceil(r.offsetHeight*k)+'px'})}
+addEventListener('resize',()=>{if(S.aba==='tec'){clearTimeout(draw._t);draw._t=setTimeout(draw,200)}});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.eu){S.eu=d.eu;S.permAb=false;S.aba=d.eu!=='visita'&&okF(d.eu)?'inicio':'ficha';S.credEdit=false;salvar();draw();histReset();scrollTo(0,0);return}
+  if(d.aba){S.aba=d.aba;salvar();draw();scrollTo(0,0);return}
+  if(d.ir){if(d.bl)S.bloco=d.bl;S.aba='tec';S.gav[d.ir]=true;salvar();draw();const el=document.querySelector(`details[data-gv="${d.ir}"]`);if(el)el.scrollIntoView({block:'start'});return}
+  if(d.pvolta){S.pAb=false;salvar();draw();const el=document.querySelector('details[data-gv="prod"]');if(el)el.scrollIntoView({block:'start'});return}
+  if(d.bloco){S.bloco=d.bloco;S.pAb=true;salvar();draw();const el=document.querySelector('details[data-gv="prod"]');if(el)el.scrollIntoView({block:'start'});return}
+  const keep=()=>{salvar();const y=scrollY;draw();scrollTo(0,y)};
+  if(d.x==='undo'||d.x==='redo'){histGo(d.x==='undo'?-1:1);return}
+  const f=fichaDe(S.eu),sh=S.show;
+  if(d.fn!=null){const tira=f.fs.includes(d.fn);f.fs=tira?f.fs.filter(y=>y!==d.fn):f.fs.concat(d.fn);f.fs.sort((a,b)=>FUNCS.indexOf(a)-FUNCS.indexOf(b));
+    if(d.fn==='Produtor'&&eu().papel!=='dono'){if(tira){delete S.prodOk[S.eu];delete S.prodCache[S.eu];S.recados=S.recados.filter(r=>r.auto!=='prod-'+S.eu)}else toast('Produtor: sujeito à aprovação do dono do evento')}
+    return keep()}
+  if(d.prodok){const [id,v,cc]=d.prodok.split('|'),dn=DONO().id;if(eu().papel!=='dono')return;permAntes(id);S.prodOk[id]=v;if(v==='ok')S.prodCache[id]=cc==='1';else{delete S.prodCache[id];delete S.prodDado[id]}
+    S.recados.forEach(r=>{if(r.auto==='prod-'+id){r.vi=r.vi||{};r.vi[dn]=true}});
+    S.recados.push({id:'r'+Date.now(),de:dn,para:id,txt:v==='ok'?'Produtor aprovado ✓':'Por enquanto a produção deste show fica comigo. Qualquer dúvida, me chama.',vi:{},h:agora(),auto:'prodr-'+id});
+    toast(v==='ok'?'Produtor aprovado: '+primeiro(id)+(cc==='1'?' (com cachês)':' (sem cachês)'):'Solicitação reprovada: '+primeiro(id)+' não edita a produção');return keep()}
+  if(d.q){const [fn,k,tp]=d.q.split('|'),v=d.v,a=f.r[fn]=f.r[fn]||{};if(tp==='many'){a[k]=a[k]||[];a[k]=a[k].includes(v)?a[k].filter(y=>y!==v):a[k].concat(v)}else a[k]=v;return keep()}
+  if(d.num){const [fn,k,s]=d.num.split('|'),q=INST[fn].q.find(x=>x.k===k),a=f.r[fn];a[k]=Math.max(q.min||0,Math.min(q.max||9,(a[k]!=null?+a[k]:q.def||0)+ +s));return keep()}
+  if(d.tom){f.tom=Math.max(minTom(f,S.eu),Math.min(12,tomDe(f,S.eu)+ +d.tom));return keep()}
+  if(d.fone){f.fone=d.fone;return keep()}
+  if(d.cam!=null){if(d.cam==='Sem restrições')f.cam=f.cam.includes(d.cam)?[]:[d.cam];else{f.cam=f.cam.filter(y=>y!=='Sem restrições');f.cam=f.cam.includes(d.cam)?f.cam.filter(y=>y!==d.cam):f.cam.concat(d.cam)}return keep()}
+  if(d.tec!=null){f.tec=f.tec||[];f.tec=f.tec.includes(d.tec)?f.tec.filter(y=>y!==d.tec):f.tec.concat(d.tec);return keep()}
+  if(d.ck!=null){const c=S.check[S.eu]=S.check[S.eu]||{};c[d.ck]=!c[d.ck];return keep()}
+  if(d.set){const [k,v]=d.set.split('|');sh[k]=v==='true'?true:v==='false'?false:v;return keep()}
+  if(d.evsug!=null){const g=EV_SUG[+d.evsug],id='e'+Date.now(),out=g[0]==='Outro';sh.evItens.push({id,txt:out?'':g[0],ch:g[1],lig:g[2],q:'',obs:''});keep();if(out){const el=document.querySelector(`[data-ev="${id}|txt"]`);if(el){el.focus();el.scrollIntoView({block:'center'})}}return}
+  if(d.pdec){const [id,v]=d.pdec.split('|');sh.percDec=sh.percDec||{};sh.percN=sh.percN||{};sh.percDec[id]=v;if(v==='n'&&sh.percN[id]==null){const f=okF(id);sh.percN[id]=f?percPlano(id,(f.r||{})['Percussão']||{}).sug:1}return keep()}
+  if(d.pn){const [id,dir]=d.pn.split('|');sh.percN=sh.percN||{};sh.percN[id]=Math.max(0,Math.min(12,(+sh.percN[id]||0)+ +dir));return keep()}
+  if(d.evch){const [id,v]=d.evch.split('|');const it=sh.evItens.find(y=>y.id===id);if(it)it.ch=+v;return keep()}
+  if(d.evdel){sh.evItens=sh.evItens.filter(y=>y.id!==d.evdel);keep();toast('Item apagado',1);return}
+  if(d.c48){const c=juntar().can.find(x=>x.key===d.c48);if(!c)return;setCan(c.key,'p48',!c.p48);return keep()}
+  if(d.crst){delete canEd().ov[d.crst];return keep()}
+  if(d.cdel){limpaVelho('c|'+d.cdel);const E=canEd();if(d.cdel.startsWith('x|'))E.extra=E.extra.filter(x=>'x|'+x.id!==d.cdel);else E.off[d.cdel]=true;keep();toast('Canal tirado da input list',1);return}
+  if(d.cvolta){delete canEd().off[d.cvolta];return keep()}
+  if(d.rbl){S.rotAb=S.rotAb||{};S.rotAb[d.rbl]=!S.rotAb[d.rbl];return keep()}
+  if(d.rsug!=null){const [tp,nm]=ROT_SUG[+d.rsug];sh.rot.push({id:'r'+Date.now(),t:tp,txt:nm,ini:'',fim:'',aprox:false,nota:'',quem:''});return keep()}
+  if(d.rodel){sh.rot=sh.rot.filter(y=>y.id!==d.rodel);keep();toast('Tirado do roteiro',1);return}
+  if(d.roap){const r=sh.rot.find(y=>y.id===d.roap);r.aprox=!r.aprox;return keep()}
+  if(d.rgap){const [a,f]=d.rgap.split('|').map(Number);sh.rot.push({id:'r'+Date.now(),t:'pausa',txt:'Pausa da banda',ini:tfmt(a),fim:tfmt(f),aprox:false,nota:'',quem:''});return keep()}
+  if(d.ret){sh.ret[d.ret]=d.v;return keep()}
+  if(d.retall){musicos().forEach(p=>sh.ret[p.id]=d.retall);return keep()}
+  if(d.reg){sh.reg=sh.reg||{};sh.reg[d.reg]=!sh.reg[d.reg];if(!sh.reg[d.reg])delete sh.reg[d.reg];return keep()}
+  if(d.credc){sh.credCampos=sh.credCampos.includes(d.credc)?sh.credCampos.filter(y=>y!==d.credc):CRED_CAMPOS.filter(c=>c===d.credc||sh.credCampos.includes(c));return keep()}
+  if(d.sisok){const x=S.show.sis.find(y=>y.k===d.sisok);if(String(x.t||'').trim()&&x.ok!==false){toast('Já está ok pela marca e modelo');return}x.ok=!x.ok;return keep()}
+  if(d.lg){const [id,v]=d.lg.split('|');S.valores[id]=S.valores[id]||{};S.valores[id].tr=v;return keep()}
+  if(d.mhide){if(d.mhide===SEL)SEL=null;limpaVelho('m|'+d.mhide);S.mapaOculto[d.mhide]=!ocu(d.mhide);return keep()}
+  if(d.sub){const i=d.sub.lastIndexOf('|'),manter=d.sub.slice(i+1)==='manter';subResolve(d.sub.slice(0,i),manter);keep();toast(manter?'Seu ajuste voltou e vale de novo':'Ok: vale a ficha',!manter);return}
+  if(d.mxf){S.mxF=d.mxf;return keep()}
+  if(d.mxadd){const {w,h}=vzDim(),cx=Math.max(30,Math.min(MW-60,VZ.x+w/2)),cy=Math.max(30,Math.min(330,VZ.y+h/2));SEL=mxNovo(d.mxadd,'',cx-20,cy-15);keep();const i=document.querySelector('#mapfs [data-mxlab]');if(i&&(d.mxadd==='ret'))i.select();return}
+  if(d.mxtroca){const x=mxEh(SEL);if(!x)return;const [fm,ic]=d.mxtroca.split('|');x.f=fm;if(fm==='ic')x.ic=ic;else delete x.ic;const Q=S.mapa[x.id];if(Q){delete Q.w;delete Q.h}return keep()}
+  if(d.mxac){if(!SEL)return;limpaVelho('m|'+SEL);const L=S.mapaIc[SEL]=S.mapaIc[SEL]||[],i=L.indexOf(d.mxac);if(i<0)L.push(d.mxac);else L.splice(i,1);if(!L.length)delete S.mapaIc[SEL];return keep()}
+  if(d.mxtam){const o=mapaItens(juntar()).find(i=>i.id===SEL);if(!o||!mxEh(SEL))return;const k=+d.mxtam,sq=o.cls!=='ext',w=Math.round(Math.max(sq?16:30,Math.min(300,o.w*k))),h=sq?w:Math.round(Math.max(18,Math.min(160,o.h*k)));S.mapa[SEL]={x:o.x,y:o.y,w,h};return keep()}
+  if(d.mdel){if(d.mdel===SEL)SEL=null;delete S.mapaIc[d.mdel];S.mapaExtra=S.mapaExtra.filter(x=>x.id!==d.mdel);delete S.mapa[d.mdel];keep();toast('Tirado do mapa',1);return}
+  if(d.rpara){S.recPara=d.rpara;const v=$('recTxt').value;keep();$('recTxt').value=v;return}
+  if(d.rab){S.recAb[d.rab]=!S.recAb[d.rab];return keep()}
+  if(d.rvi){const r=S.recados.find(y=>y.id===d.rvi);if(r){r.vi=r.vi||{};r.vi[S.eu]=true;delete S.recAb[r.id]}toast('Visto ✓ (fica minimizado, toque para abrir)');return keep()}
+  if(d.rfix){const r=S.recados.find(y=>y.id===d.rfix);if(r)r.fix=!r.fix;return keep()}
+  if(d.rdel){if(!(t._arm&&Date.now()-t._arm<3000)){t._arm=Date.now();t.textContent='Apagar mesmo?';return}S.recados=S.recados.filter(r=>r.id!==d.rdel);return keep()}
+  const x=d.x;
+  if(x==='prodQ'){S.prodQ=!S.prodQ;return keep()}
+  if(x==='perm'){S.permAb=!S.permAb;if(S.permAb){S.permVisto[S.eu]=permSig();scrollTo(0,0)}salvar();return draw()}
+  if(x==='salvar'){if(!f.fs.length){toast('Marque o que você faz no show');return}const prim=!f.ok;f.ok=true;
+    let ped=false;if(f.fs.includes('Produtor')&&prodSt(S.eu)==='pend'&&!S.recados.some(r=>r.auto==='prod-'+S.eu)){ped=true;S.recados.push({id:'r'+Date.now(),de:S.eu,para:DONO().id,txt:'Marquei Produtor na ficha. Preciso da sua aprovação para editar a Central do evento.',vi:{},h:agora(),auto:'prod-'+S.eu})}
+    const pedTx=ped?' O pedido de produtor foi para '+primeiro(DONO().id)+'.':'';
+    if(prim){S.aba='inicio';salvar();draw();scrollTo(0,0);toast(credFalta(S.eu)?'Ficha salva. Falta o credenciamento.'+pedTx:'Ficha salva.'+(pedTx||' Ela foi para o fim da fila.'));return}
+    toast('Mudanças salvas.'+(pedTx||' A equipe já vê.'));return keep()}
+  if(x==='valver'){VALVER=!VALVER;return keep()}
+  if(x==='waOk'||x==='waFix'){S.waFix=x==='waFix'?!S.waFix:false;if(x==='waOk')toast(dig(waDe(S.eu))?'WhatsApp salvo':'Coloque o DDD e o número');return keep()}
+  if(x==='credOk'){if(credFalta(S.eu)){toast('Falta preencher algum dado');return}S.credEdit=false;toast('Credenciamento enviado à produção');return keep()}
+  if(x==='valtoggle'){S.valOpen=!S.valOpen;return keep()}
+  if(x==='cel'){S.simCel=!S.simCel;return keep()}
+  if(x==='cxAuto'){sh.cxMan=false;return keep()}
+  if(x==='abrirSpot'&&APP){if(!CTL('spotify'))toast('Este show ainda não tem a playlist do Spotify nas Informações');return}
+  if(x==='abrirCal'&&APP){CTL('tocar');return}
+  if(x==='abrirSpot'){toast('No app: abre a playlist do Spotify ligada a este show');return}
+  if(x==='abrirCal'){toast('No app: abre esta playlist no modo palco');return}
+  if(x==='google'){if(APP)CTL('entrar');else toast('No app: entrar com a conta Google');return}
+  if(x==='fechar'){if(APP)CTL('fechar');return}
+  if(x==='venc'){S.linkVenc=!S.linkVenc;return keep()}
+  if(x==='logoDel'){S.logo='';return keep()}
+  if(x==='addev'){const v=$('novoEv').value.trim();if(!v)return;sh.evItens.push({id:'e'+Date.now(),txt:v,ch:/micro/i.test(v)?1:0,lig:/micro/i.test(v)?'SM58':'',q:'',obs:''});return keep()}
+  if(x==='addrot'){const v=$('novoRot').value.trim();if(!v)return;sh.rot.push({id:'r'+Date.now(),t:'mom',txt:v,ini:'',fim:'',aprox:false,nota:'',quem:''});return keep()}
+  if(x==='inLib'){S.inLib=!S.inLib;return keep()}
+  if(x==='addcan'){const v=$('novoCan').value.trim();if(!v)return;canEd().extra.push({id:Date.now().toString(36),fonte:v,lig:'A definir',ped:'—',p48:false,obs:''});return keep()}
+  if(x==='mapAuto'){if(!(t._arm&&Date.now()-t._arm<4000)){t._arm=Date.now();t.textContent='Isso apaga todos os ajustes do mapa · toque de novo';return}
+    S.mapa={};S.mapaOculto={};S.mapaExtra=[];S.mapaIc={};SEL=null;keep();toast('Mapa de volta ao automático',1);return}
+  if(x==='canReset'){S.show.canEd={};keep();toast('Input list de volta ao automático',1);return}
+  if(x==='rotMsgOk'){S.rotMsg='';return keep()}
+  if(x==='rotTodos'){const bl=blocosPl(),ab=S.rotAb=S.rotAb||{},todos=bl.every(b=>ab[b.id]);bl.forEach(b=>ab[b.id]=!todos);return keep()}
+  if(x==='addmapa'){const v=$('novoMapa').value.trim(),f=S.mxF||'ret';if(!v&&f==='ret')return;mxNovo(f,v);return keep()}
+  if(x==='mapfs'){MFS=!MFS;SEL=null;if(MFS){VZ.z=1;VZ.x=VZ.y=0}return keep()}
+  if(x==='mxok'){SEL=null;return mapFs()}
+  if(x==='mz+'||x==='mz-'){vzZoom(x==='mz+'?1.35:1/1.35);return}
+  if(x==='mz0'){VZ.z=1;VZ.x=VZ.y=0;vzAplica();return}
+  if(x==='recEnviar'){const v=$('recTxt').value.trim();if(!v)return;S.recados.push({id:'r'+Date.now(),de:S.eu,para:S.recPara,txt:v,vi:{},h:agora()});toast('Recado enviado');return keep()}
+  if(x==='copiarCred'){const txt=credMsg().replace(/\*/g,'');const o=$('credOut');o.style.display='block';o.value=txt;o.select();
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Lista copiada')).catch(()=>{try{document.execCommand('copy');toast('Lista copiada')}catch(e){toast('Copie o texto abaixo')}});return}
+  if(x==='imprimir'){imprimir();return}
+  if(x==='pdfwa'){enviarPdf(t);return}
+  if(x==='zerar'){if(!(t._arm&&Date.now()-t._arm<3000)){t._arm=Date.now();t.textContent='Toque de novo para zerar';return}S=novo();salvar();draw();histReset();toast('Zerado');return}
+  if(x==='exemplo'){exemplo();if(!visita())S.aba='inicio';salvar();draw();histReset();scrollTo(0,0);toast('Exemplo preenchido');return}
+});
+document.addEventListener('toggle',e=>{const g=e.target;if(!(g.matches&&g.matches('details.gv')))return;const k=g.dataset.gv;if(!!S.gav[k]===g.open)return;S.gav[k]=g.open;salvar();
+  const gin=g.querySelector('.gin');if(g.open&&gin&&!gin.innerHTML){const y=scrollY;draw();scrollTo(0,y)}larg();ajRider()},true);
+const onInput=e=>{
+  const t=e.target,d=t.dataset,sh=S.show;
+  if(d.t){fichaDe(S.eu)[d.t]=t.value}
+  else if(d.rt){const [fn,k]=d.rt.split('|'),f=fichaDe(S.eu);(f.r[fn]=f.r[fn]||{})[k]=t.value}
+  else if(d.oi){(sh.obsInst=sh.obsInst||{})[d.oi]=t.value}
+  else if(d.cx){sh.caixasRet=Math.max(0,+t.value||0);sh.cxMan=true}
+  else if(d.sh){sh[d.sh]=t.type==='number'?+t.value:t.value;if(d.sh==='nome'||d.sh==='data')$('tit').textContent=sh.nome+' · '+sh.data}
+  else if(d.wa){S.wa[d.wa]=t.value}
+  else if(d.cred){(S.cred[S.eu]=S.cred[S.eu]||{})[d.cred]=t.value}
+  else if(d.mk){S.marcaNome=t.value}
+  else if(d.mkc){S.marcaCont=t.value}
+  else if(d.sis){const x=sh.sis.find(y=>y.k===d.sis);x.t=t.value;
+    if(d.sis==='mesa'){const m=MESAS.find(([re])=>re.test(t.value));if(m){sh.entradas=m[1];sh.vias=m[2];const a=document.querySelector('[data-sh="entradas"]'),b=document.querySelector('[data-sh="vias"]');if(a)a.value=m[1];if(b)b.value=m[2];const n=$('mesaNota');if(n)n.textContent=`Pelo modelo: ${m[1]} entradas e ${m[2]} vias de retorno (dá para mudar).`}}}
+  else if(d.sisq){sh.sis.find(y=>y.k===d.sisq).q=t.value}
+  else if(d.pl){sh.prodLevar[d.pl]=t.value}
+  else if(d.ev){const [id,k]=d.ev.split('|');const it=sh.evItens.find(y=>y.id===id);if(it)it[k]=t.value}
+  else if(d.ce){const i=d.ce.lastIndexOf('|');setCan(d.ce.slice(0,i),d.ce.slice(i+1),t.value)}
+  else if(d.ro){const [id,k]=d.ro.split('|');const r=sh.rot.find(y=>y.id===id);if(r)r[k]=t.value}
+  else if(d.mxlab){const x=mxEh(d.mxlab);if(x){x.lab=t.value;fsSvg()}}
+  else if(d.val){const [id,k]=d.val.split('|');S.valores[id]=S.valores[id]||{};S.valores[id][k]=t.value}
+  else return;
+  if(HIS)HIS.edEl=t;salvar()};
+document.addEventListener('input',onInput);
+document.addEventListener('change',e=>{
+  if(e.target.dataset.acesso){mudaAcesso(e.target.dataset.acesso,e.target.value);return}
+  if(e.target.id==='logoIn'){const fl=e.target.files&&e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,600/im.width,240/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');salvar();const y=scrollY;draw();scrollTo(0,y);toast('Logo no rider ✓')};im.src=rd.result};rd.readAsDataURL(fl);return}
+  onInput(e);const d=e.target.dataset;if(d.wa||d.cx||d.mk||d.mkc||d.sh==='vias'||d.sh==='camPed'||d.sh==='contatoWa'||d.sh==='grupo'||d.sisq||d.sis||d.ro||d.ce||(d.ev&&/\|(q|txt)$/.test(d.ev))){const y=scrollY;draw();scrollTo(0,y)}});
+// arrastar no mapa (só dono e produção)
+let drag=null;
+const svgPt=(sv,e)=>{const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())};
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('svg.mapa[data-mapa="1"] .it');if(!g||!chefe())return;e.preventDefault();const sv=g.ownerSVGElement,p=svgPt(sv,e),m=g.getAttribute('transform').match(/translate\(([-\d.]+),([-\d.]+)\)/),id=g.dataset.id,x=+m[1],y=+m[2];
+  limpaVelho('m|'+id);const o=mapaItens(juntar()).find(i=>i.id===id);
+  drag=e.target.closest('.rz')?{rz:1,sq:o.cls!=='ext',g,sv,id,x,y,w0:o.w,h0:o.h,px:p.x,py:p.y}:{g,sv,id,dx:p.x-x,dy:p.y-y};drag.fs=!!g.closest('#mapfs');if(drag.fs&&SEL!==id){SEL=id;sv.querySelectorAll('.it').forEach(k=>k.classList.toggle('sel',k.dataset.id===SEL))}sv.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(drag.sv,e),Q=posDe(drag.id)||{};
+  if(drag.rz){let w=Math.round(Math.max(30,Math.min(300,drag.w0+p.x-drag.px))),h=Math.round(Math.max(18,Math.min(160,drag.h0+p.y-drag.py)));if(drag.sq){w=h=Math.round(Math.max(16,Math.min(200,drag.w0+Math.max(p.x-drag.px,p.y-drag.py))))}S.mapa[drag.id]={x:drag.x,y:drag.y,w,h};
+    const tmp=document.createElement('div');tmp.innerHTML=mapaSvg(juntar(),0,1);drag.g.innerHTML=tmp.querySelector(`.it[data-id="${drag.id}"]`).innerHTML;return}
+  drag.mov=1;
+  const x=Math.round(p.x-drag.dx),y=Math.round(p.y-drag.dy);drag.g.setAttribute('transform',`translate(${x},${y})`);S.mapa[drag.id]=Object.assign({},Q,{x,y})});
+document.addEventListener('pointerup',()=>{if(drag){const fs=drag.fs;drag=null;salvar();if(fs){const b=document.querySelector('#mapfs .fsbot');if(b)b.innerHTML=fsBot(juntar())}}});
+// 11/12 (v5.12): no mapa ampliado, o fundo anda (1 dedo) e a pinça dá zoom (2 dedos)
+const PT=new Map();let PAN=null;
+document.addEventListener('pointerdown',e=>{const sv=e.target.closest&&e.target.closest('#mapfs svg.mapa');if(!sv||e.target.closest('.it'))return;e.preventDefault();PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{sv.setPointerCapture(e.pointerId)}catch(_){}
+  const k=vzDim().k;
+  if(PT.size===1)PAN={sv,k,x0:e.clientX,y0:e.clientY,vx:VZ.x,vy:VZ.y,mov:0};
+  else if(PT.size===2){const [a,b]=[...PT.values()];PAN={sv,k,pin:1,d0:Math.hypot(a.x-b.x,a.y-b.y),z0:VZ.z,mov:1}}});
+document.addEventListener('pointermove',e=>{if(!PAN||!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PAN.pin&&PT.size>=2){const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,p=svgPt(PAN.sv,{clientX:cx,clientY:cy});vzZoom(PAN.z0*d/PAN.d0/VZ.z,p.x,p.y);return}
+  if(!PAN.pin){const dx=e.clientX-PAN.x0,dy=e.clientY-PAN.y0;if(Math.abs(dx)+Math.abs(dy)>4)PAN.mov=1;VZ.x=PAN.vx-dx/PAN.k;VZ.y=PAN.vy-dy/PAN.k;vzAplica()}});
+const panFim=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(PT.size===0){const tap=PAN&&!PAN.mov;PAN=null;if(tap&&SEL){SEL=null;mapFs()}}else if(PT.size===1&&PAN&&PAN.pin){const [a]=[...PT.values()];PAN={sv:PAN.sv,k:PAN.k,x0:a.x,y0:a.y,vx:VZ.x,vy:VZ.y,mov:1}}};
+document.addEventListener('pointerup',panFim);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mapinl svg')&&chefe()){MFS=true;SEL=null;VZ.z=1;VZ.x=VZ.y=0;salvar();draw()}});document.addEventListener('pointercancel',panFim);
+document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closest('#mapfs svg.mapa');if(!sv)return;e.preventDefault();const p=svgPt(sv,e);vzZoom(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false});
+
+// exemplo inventado para ver tudo junto (troque à vontade)
+function exemplo(){
+  S.prodOk={};S.prodCache={};S.prodDado={};S.admins={};S.permVisto={}; // 11/12 (v5.10/5.11): o exemplo começa sem produtor aprovado e sem admin
+  const F=o=>Object.assign({fs:[],r:{},tom:0,levo:'',cam:['Sem restrições'],camx:'',obs:'',fone:'Tenho',tec:[],ok:true},o);
+  S.fichas.gui=F({fs:['Voz','Guitarra','Produtor'],r:{'Voz':{mic:'Levo o meu',tipo:'Com fio',modelo:'',pedal:'Não uso'},'Guitarra':{sai:['Pedaleira, preciso de DI'],st:'Mono',amp:'Não uso'}},levo:'Suporte de celular\nCapotraste e corda reserva\nBateria 9V'});
+  S.fichas.kaspar=F({fs:['Backing vocal','Baixo'],r:{'Backing vocal':{mic:'Não tenho',pedal:'Não uso'},'Baixo':{amp:'Levo o meu',asai:'Saída de linha XLR'}}});
+  S.fichas.guido=F({fs:['Bateria'],r:{'Bateria':{kit:'Completo',kobs:'Bumbo 20", 1 tom, 1 surdo, 3 pratos',mod:'Não uso'}},obs:'Levo a bateria no meu carro. Se o piso for liso, preciso de tapete.'});
+  S.fichas.ramon=F({fs:['Técnico de som'],tec:['Testador de tomada','Fita crepe e caneta (etiquetar canais)','iPad e roteador carregados','Cena da mesa salva (backup)'],levo:'Notebook com a cena da MR18'});
+  const sh=S.show;sh.temCam=sh.temCam||'nao';sh.dress=sh.dress||'Roupa clara, sem estampa';sh.amb=sh.amb||'coberto';sh.chuva=sh.chuva||'O palco fica na varanda coberta';sh.acesso=sh.acesso||'terreo';sh.distTom=sh.distTom||'15';
+  const z=(id,t,txt,ini,fim,o)=>Object.assign({id,t,txt,ini,fim,aprox:false,nota:'',quem:''},o||{});
+  sh.rot=[z('rc','marco','Chegada da banda','11h','',{quem:'Banda'}),z('rp','marco','Passagem de som','11h30','11h50',{quem:'Banda'}),z('rm1','mom','Abertura com o diretor','11h55','',{aprox:true,quem:'Contratante',nota:'Microfone de fala ligado'}),
+    z('rb1','bloco','','12h','13h',{bid:'b1'}),z('rm2','pausa','Almoço da equipe','13h','15h30',{quem:'DJ / som ambiente',nota:'Som ambiente nos canais 8 e 9'}),
+    z('rb2','bloco','','15h30','17h',{bid:'b2'}),z('rm3','mom','Sorteio de brindes','17h','17h15',{aprox:true,quem:'Cerimonial',nota:'Banda faz a vinheta; microfone de fala'}),z('rf','marco','Fim e desmontagem','17h15','',{quem:'Banda'})];
+  if(!S.recados.length)S.recados=[{id:'r1',de:'gui',para:'todos',txt:'Chegada 11h em ponto: a montagem é curta antes do primeiro set.',h:'09/12 10:00',vi:{},fix:true},{id:'r2',de:'ramon',para:'guido',txt:'Davi, me manda a foto do teu kit para eu separar os pedestais.',h:'09/12 10:20',vi:{}},{id:'r3',de:'guido',para:'prod',txt:'O tapete da bateria fica comigo, não precisa levar.',h:'09/12 11:05',vi:{}}];
+}
+if(APP){document.querySelector('.dev').remove();document.querySelector('.pver').remove();document.querySelector('.kick').insertAdjacentHTML('afterbegin','<button class="voltar" data-x="fechar" aria-label="Voltar para o Calisto" title="Voltar para o Calisto">‹</button>');document.title=S.show.nome+' · Modo Banda'}
+draw();histReset();
+if(NUV)NUV.ouvir(nuvemRecebe);
+</script>
+</body>
+</html>
