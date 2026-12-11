@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Roteiro de teste · Modo Banda</title>
+<style>
+:root{--bg:#120a07;--card:#1d110b;--line:#3a2418;--fg:#f6e7cb;--mut:#b89a80;--ocre:#e8b46a;--ok:#8fd19e;--no:#f08a7a;--dono:#e8b46a;--mus:#8ec5ff}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,system-ui,sans-serif;padding-bottom:90px}
+main{max-width:760px;margin:0 auto;padding:18px 14px}
+h1{font-size:1.5rem;margin:6px 0 2px;letter-spacing:-.01em}h1 small{display:block;font-size:.85rem;color:var(--mut);font-weight:500;letter-spacing:0}
+h2{font-size:1.1rem;margin:0;display:flex;gap:10px;align-items:center}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ocre);color:#1a0f0a;display:grid;place-items:center;font-weight:800;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0}
+.links a{display:block;background:#2a170e;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;color:var(--fg);text-decoration:none}
+.links a b{color:var(--ocre)}.links a span{display:block;color:var(--mut);font-size:.8rem;word-break:break-all}
+.quem{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.quem div{border-radius:12px;padding:10px;background:#2a170e;font-size:.9rem}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:1px;letter-spacing:.03em}
+.D{background:var(--dono);color:#1a0f0a}.M{background:var(--mus);color:#06223d}.T{background:#c9a7ff;color:#22104a}.A{background:#555;color:#fff}
+.passo{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px}
+.passo p{margin:0 0 6px}.esp{color:var(--mut);font-size:.88rem;margin:4px 0 8px}.esp b{color:var(--fg)}
+.bt{display:flex;gap:8px;flex-wrap:wrap}
+.bt button{font:700 .9rem system-ui;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#2a170e;color:var(--fg);cursor:pointer}
+.bt button.on.s{background:var(--ok);color:#0d2614;border-color:var(--ok)}.bt button.on.x{background:var(--no);color:#2e0c06;border-color:var(--no)}
+.bt input{flex:1 1 160px;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#120a07;color:var(--fg)}
+.dica{background:#24160c;border-left:3px solid var(--ocre);padding:8px 10px;border-radius:8px;font-size:.88rem;color:#e9dcc6;margin:8px 0}
+.barra{position:fixed;left:0;right:0;bottom:0;background:rgba(18,10,7,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
+.barra button{font:800 1rem system-ui;padding:12px 18px;border:0;border-radius:12px;background:var(--ocre);color:#1a0f0a;cursor:pointer}
+#prog{color:var(--mut);font-size:.9rem}
+</style></head><body><main>
+<h1>🎸 Teste do Modo Banda<small>Calisto · cópia de teste · leva uns 40 minutos</small></h1>
+
+<div class="card">
+  <h2><span class="n">0</span>Antes de começar</h2>
+  <div class="quem">
+    <div><span class="tag D">DONO</span><br>💻 <b>Computador</b>: dono do set<br>📱 <b>Celular</b>: o mesmo dono, 2º aparelho</div>
+    <div><span class="tag M">MÚSICO</span><br>📱 <b>iPhone</b>: músico, com a conta Google dele<br>📲 <b>Tablet</b>: começa sem conta</div>
+  </div>
+  <div class="links">
+    <a href="./" target="_blank" rel="noopener"><b>Link do DONO</b> (computador e celular): abra a playlist <b>Teste Modo Banda</b> › ⋯ › 🎸 Modo banda › <b>Abrir o Modo Banda</b><span>estudiojupiter.github.io/calisto/teste-banda/</span></a>
+    <a href="./?banda=etb7pfmzwg" target="_blank" rel="noopener"><b>Link do MÚSICO</b> (iPhone e tablet)<span>estudiojupiter.github.io/calisto/teste-banda/?banda=etb7pfmzwg</span></a>
+  </div>
+  <div class="dica">Use <b>dados inventados</b> (documento, valores, contatos). Em cada passo, marque <b>✅ Deu</b> ou <b>❌ Não deu</b> e escreva o que viu se der errado. No fim, toque em <b>Copiar relatório</b> e mande para a ClaudIA.</div>
+  <div class="dica">No celular, quando uma mudança não aparecer em ~5 segundos, <b>não recarregue</b>: anote ❌ e espere mais 10 s antes de seguir.</div>
+</div>
+
+<div id="passos"></div>
+</main>
+<div class="barra"><span id="prog">0 de 0</span><button id="cop">📋 Copiar relatório</button></div>
+<script>
+const R=[
+ ['Entrar no set',[
+  ['M','No <b>iPhone</b>, abra o Link do MÚSICO, toque em <b>Entrar</b> e entre com a conta Google.','Aparece a setlist do Teste Modo Banda (4 músicas, 2 blocos).'],
+  ['M','No iPhone, abra o <b>Modo Banda</b> e preencha a <b>ficha</b>: Violão + Voz (com microfone "Não tenho").','A ficha salva sem erro.'],
+  ['D','No <b>computador</b>, abra o Modo Banda pelo Link do DONO e vá em <b>Informações técnicas › Equipe, contatos e recados</b>.','O músico aparece na equipe com Violão e Voz, sem recarregar.'],
+  ['A','No <b>tablet</b>, abra o Link do MÚSICO <b>sem entrar</b>.','Vê a setlist, mas <b>não</b> vê endereço, contatos, cachês nem recados.']]],
+ ['Central do evento (produção)',[
+  ['D','No computador, abra <b>Central do evento</b> e preencha local, horário de chegada e um contato inventado.','—'],
+  ['M','No iPhone, olhe o Início e as Informações do show.','O local e o horário chegam sozinhos em poucos segundos.'],
+  ['M','No iPhone, tente mudar o local ou o horário.','O músico <b>não consegue</b> mudar a produção (não aparece campo para editar ou não grava).']]],
+ ['Dono em 2 aparelhos',[
+  ['D','No <b>celular do dono</b>, abra o Link do DONO (já com a conta) e entre no Modo Banda do Teste Modo Banda.','Aparece tudo o que foi preenchido no computador.'],
+  ['D','<b>Ao mesmo tempo</b>: no celular mude o horário de chegada; no computador mude o local.','Nos dois aparelhos ficam <b>as duas</b> mudanças (nenhuma apaga a outra).'],
+  ['D','No computador, mude o nome do contato e toque em <b>↶ desfazer</b>.','Volta só o contato. O horário mudado no celular continua.']]],
+ ['Cachê (cada um vê só o seu)',[
+  ['D','No computador, na Central, ponha um cachê inventado para o músico (ex.: 123).','—'],
+  ['M','No iPhone, procure o cachê.','O músico vê <b>só o dele</b> (123), nenhum outro valor.'],
+  ['A','No tablet (sem conta), procure valores.','Nenhum valor aparece.']]],
+ ['Recados',[
+  ['D','No computador, mande 3 recados: um para <b>todos</b>, um <b>só para o músico</b> e um para <b>produção e técnico</b>.','—'],
+  ['M','No iPhone, abra os recados.','Vê o de todos e o privado. <b>Não</b> vê o de produção e técnico.'],
+  ['M','No iPhone, marque os recados como vistos e mande um recado para o dono.','—'],
+  ['D','No computador, confira os recados.','Aparece o "visto" do músico e o recado novo dele.'],
+  ['D','No computador, <b>fixe</b> o recado para todos.','No iPhone, ele aparece fixado.']]],
+ ['Ficha × ajuste da produção',[
+  ['D','No computador, no <b>Rider</b>, mude um detalhe do canal de violão do músico (ex.: a saída).','—'],
+  ['M','<b>Depois</b>, no iPhone, mude a ficha do violão (outra saída).','—'],
+  ['D','No computador, olhe o Início ou a Central.','Aparece o cartão: o músico mudou a ficha e o seu ajuste foi substituído, com <b>Ok</b> e <b>Manter o meu</b>.'],
+  ['D','Toque em <b>Manter o meu</b>.','O seu ajuste volta no Rider.'],
+  ['D','Repita (o músico muda a ficha de novo) e agora toque em <b>Ok</b>.','O Rider fica com o que está na ficha do músico.']]],
+ ['Promover a produtor',[
+  ['M','No iPhone, marque <b>Produtor</b> na ficha.','—'],
+  ['D','No computador, aparece o pedido. Aprove <b>sem</b> liberar os cachês.','—'],
+  ['M','No iPhone, abra a Central do evento e mude o local.','Agora consegue. O computador recebe a mudança.'],
+  ['M','No iPhone, procure cachês.','Ainda vê <b>só o seu</b>.'],
+  ['D','No computador, libere os cachês para esse produtor.','No iPhone passam a aparecer os cachês de todos, e dá para editar.']]],
+ ['Técnico e credenciamento',[
+  ['T','<b>Se houver outra conta Google</b>: no tablet, entre com ela e preencha a ficha como <b>Técnico de som</b>. Sem outra conta, marque ✅ e escreva "pulei".','O técnico passa a ver o recado de <b>produção e técnico</b>.'],
+  ['M','No iPhone, preencha o <b>credenciamento</b> com dados inventados.','—'],
+  ['D','No computador, procure o credenciamento.','O dono vê os dados do músico. O técnico (tablet) <b>não</b> vê.']]],
+ ['Sem internet',[
+  ['M','No iPhone, ligue o <b>modo avião</b>, mude algo na ficha (ex.: "O que você leva") e feche o Modo Banda.','—'],
+  ['M','Desligue o modo avião e abra o Modo Banda de novo.','Em poucos segundos o computador recebe a mudança.']]],
+ ['Mapa do palco',[
+  ['D','No computador, arraste um item do mapa do palco.','O iPhone vê o item no lugar novo.'],
+  ['D','Toque em <b>↺ Voltar o mapa ao automático</b> (toque de novo para confirmar) e depois em <b>Desfazer</b>.','O mapa volta ao automático e, com Desfazer, volta o ajuste.']]],
+ ['Fechamento',[
+  ['D','No computador, gere o <b>Rider</b> (PDF).','O PDF sai com a ficha do músico e o local.'],
+  ['M','No iPhone, marque um item em <b>Meu checklist</b>.','Fica só no aparelho dele: o dono não vê.'],
+  ['A','Nos 4 aparelhos: alguma tela travou, ficou em branco ou mostrou erro em algum momento?','Marque ✅ se não houve nada estranho.']]]
+];
+const K='roteiro.banda.v1',E=JSON.parse(localStorage.getItem(K)||'{}'),T={D:'DONO',M:'MÚSICO',T:'TÉCNICO',A:'TODOS'};
+let h='',i=0;R.forEach(([t,L],g)=>{h+=`<div class="card"><h2><span class="n">${g+1}</span>${t}</h2>`;L.forEach(([q,f,esp])=>{const id='p'+(++i);const e=E[id]||{};
+  h+=`<div class="passo" data-id="${id}"><p><span class="tag ${q}">${T[q]}</span>${f}</p>${esp!=='—'?`<p class="esp">Esperado: <b>${esp}</b></p>`:''}
+  <div class="bt"><button class="s${e.r==='s'?' on':''}" data-r="s">✅ Deu</button><button class="x${e.r==='x'?' on':''}" data-r="x">❌ Não deu</button><input placeholder="O que aconteceu (se deu errado)" value="${(e.o||'').replace(/"/g,'&quot;')}"></div></div>`});h+='</div>'});
+document.getElementById('passos').innerHTML=h;const N=i;
+const prog=()=>{document.getElementById('prog').textContent=Object.values(E).filter(e=>e.r).length+' de '+N+' feitos'};prog();
+const grava=()=>{localStorage.setItem(K,JSON.stringify(E));prog()};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const p=b.closest('.passo'),id=p.dataset.id;E[id]=E[id]||{};E[id].r=E[id].r===b.dataset.r?'':b.dataset.r;
+  p.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x.dataset.r===E[id].r));grava()});
+document.addEventListener('input',ev=>{const p=ev.target.closest('.passo');if(!p)return;const id=p.dataset.id;E[id]=E[id]||{};E[id].o=ev.target.value;grava()});
+document.getElementById('cop').onclick=async()=>{let t='Teste Modo Banda · relatório\n',j=0;R.forEach(([tt,L])=>{t+='\n'+tt+'\n';L.forEach(([q,f])=>{const e=E['p'+(++j)]||{};
+  t+=`${e.r==='s'?'✅':e.r==='x'?'❌':'⬜'} ${j}. [${T[q]}] ${f.replace(/<[^>]+>/g,'')}${e.o?' → '+e.o:''}\n`})});
+  try{await navigator.clipboard.writeText(t)}catch(x){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+  const b=document.getElementById('cop');b.textContent='Copiado ✓';setTimeout(()=>b.textContent='📋 Copiar relatório',2000)};
+</script>
+</body></html>
