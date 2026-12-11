@@ -28,7 +28,7 @@ const GT_LIN=GT_SAI.slice(0,2),GT_ASAI=GT_SAI.slice(2);
 const gtLig=a=>{const amp=a.amp==='Levo o meu';return {usaAmp:amp,s:amp?(a.asai||[]):(a.sai||[]).filter(x=>GT_LIN.includes(x)),pedal:!amp&&(a.sai||[]).some(x=>/Pedaleira/.test(x))}};
 const BX_ASAI=['Saída de linha XLR','Saída de linha P10','Microfonado'];
 const BX_LIN=['Pedal/pré com saída XLR','Preciso de DI'];
-const OBS_PH='Especificações do seu equipamento, pedidos, sugestões, horário de chegada… tudo o que a produção e o técnico precisam saber.';
+const OBS_PH='Ex.: vou de carona · preciso sair às 23h · posso levar um acompanhante? · chego direto do outro show'; // 11/12 (v5.20): recado para a produção, não vai para o rider
 const CORDAS=['Violino','Viola','Cello','Baixo acústico','Outro'];
 const CORDA_CAP=['Captador com saída P10 (preciso de DI)','Captador ou pré com saída XLR','Microfone de clipe (eu levo)','Sem captação (microfonar)'];
 const temCajon=a=>(a.pc||[]).includes('Cajón');
@@ -256,7 +256,8 @@ function nuvemPoe(k,v){const S=S_(),C=CB(),i=k.indexOf('|'),pt=k.slice(0,i),cp=k
     if(cp==='produtores'){for(const x in S.prodOk)if(S.prodOk[x]==='ok'&&!L.has(x)){delete S.prodOk[x];delete S.prodDado[x]}L.forEach(x=>{S.prodOk[x]='ok';S.prodDado[x]=1})}
     else if(cp==='prodNao'){for(const x in S.prodOk)if(S.prodOk[x]==='nao'&&!L.has(x))delete S.prodOk[x];L.forEach(x=>{if(S.prodOk[x]!=='ok')S.prodOk[x]='nao'})}
     else if(cp==='prodCache'){S.prodCache={};L.forEach(x=>S.prodCache[x]=true)}
-    else if(cp==='admins'){S.admins={};L.forEach(x=>S.admins[x]=true)}}
+    else if(cp==='admins'){S.admins={};L.forEach(x=>S.admins[x]=true)}
+    else if(cp==='tecnicos')S.tecDoc=[...L]}
   else if(tipo==='rec'){let r=S.recados.find(x=>x.id===id);
     if(!r){if(cp!=='*')return;r={id,vi:{}};S.recados.push(r)}
     if(cp==='*')Object.assign(r,{de:v.autor,para:v.para,txt:v.txt,h:v.h},v.auto?{auto:v.auto}:{});
@@ -492,7 +493,7 @@ function riderHtml(J){ // 11/12 (Etapa 2): só o rider (sem botões): vai para o
   const forma=EQ_().filter(p=>okF(p.id)).map(p=>`<li><b>${esc(p.nome)}</b> · ${esc(okF(p.id).fs.filter(fn=>fn!=='Produtor'||prodAprov(p.id)).map(fnLab).join(', ').toLowerCase())}</li>`).join('');
   const micList=Object.keys(J.mics).map(k=>`${esc(k)} ×${J.mics[k]}`).join(' · ');
   const pedList=Object.keys(J.ped).map(k=>`${k.toLowerCase()} ×${J.ped[k]}`).join(' · ');
-  const obs=obsEquipe(),oiR=obsInst().filter(o=>o.fi.length||o.prod);const regN=new Set(J.can.filter(c=>c.reg).map(c=>c.quem));let n=0;const H=(t,sm)=>`<h3><i>${String(++n).padStart(2,'0')}</i>${t}${sm?`<small>${sm}</small>`:''}</h3>`;
+  const oiR=obsInst().filter(o=>o.fi.length||o.prod);const regN=new Set(J.can.filter(c=>c.reg).map(c=>c.quem));let n=0;const H=(t,sm)=>`<h3><i>${String(++n).padStart(2,'0')}</i>${t}${sm?`<small>${sm}</small>`:''}</h3>`;
   const kpi=[['Passagem',esc(hPass()||'—')],['Show',esc(showHor()||'—')],['Canais',`${J.can.length} de ${sh.entradas}`],['Retornos',`${J.vias.length} de ${sh.vias} vias`],['Tomadas',`${J.tomTot} · ${esc(String(sh.volt).replace(/\s*\(.*\)/,''))}`]];
   return `<div class="rider">
     ${riderCab()}
@@ -502,11 +503,9 @@ function riderHtml(J){ // 11/12 (Etapa 2): só o rider (sem botões): vai para o
       <div><div class="lb">Formação</div>${forma?`<ul>${forma}</ul>`:'<p>—</p>'}</div></div>
     <div class="blk">${H('Equipamentos',`mesa com ${sh.entradas} entradas e ${sh.vias} vias de retorno`)}${equipTabela(1)}</div>
     <div class="two blk"><div>${H('Energia')}<p>${J.tomTot} tomadas no palco (${J.tom.map(t=>`${esc(t.quem)} ${t.n}`).join(', ')}${J.tom.length?', ':''}som ${sh.tomSis}).</p><p>Voltagem: ${esc(sh.volt)}. Energia estável e aterrada.</p>${sh.distTom?`<p>Tomada mais próxima a ${esc(sh.distTom)} m do palco.</p>`:''}</div><div>${H('Camarim e alimentação')}<p>${esc(camTxt())}</p>${sh.alim?`<p>${esc(sh.alim)}</p>`:''}<p>${EQ_().length} pessoas na equipe${Object.keys(J.cam).length?' · '+Object.keys(J.cam).map(k=>J.cam[k]+' '+k.toLowerCase()).join(' · '):''}</p>${J.camx.map(x=>`<p>${esc(x)}</p>`).join('')}${camPed().length?`<p style="margin-top:1.5mm"><b>Pedidos para o camarim</b></p>${camPed().map(x=>`<p>• ${esc(x)}</p>`).join('')}`:''}</div></div>
-    ${obs.length?`<div class="blk">${H('Observações da equipe')}${obs.map(([nm,o])=>`<p><b>${esc(nm)}:</b> ${esc(o)}</p>`).join('')}</div>`:''}
     <div class="nova"><div class="rtop r2"><span class="fo">Folha 2</span><b class="bd">${esc(sh.banda)}</b><span>${esc(sh.nome)} · ${esc(sh.data)}</span><span class="ve">${esc(verTxt())}</span>${CALM()}</div>
       <div class="rh2">${tec?`<span>Técnico de som: <b>${esc(tec.nome)}</b> · ${esc(foneFmt(waDe(tec.id)))}</span>`:''}<span>Produção: <b>${esc(DONO().nome)}</b> · ${esc(foneFmt(waDe(DONO().id)))}</span></div>
       ${H('Input list',`${J.can.length} canais`)}${J.can.length?`<table><thead><tr><th>#</th><th>Fonte</th><th>Microfone / DI</th><th>Pedestal</th><th>48V</th><th>Obs.</th></tr></thead><tbody>${J.can.map((c,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(c.fonte)}</b></td><td>${esc(c.lig)}</td><td>${esc(c.ped)}</td><td>${c.p48?'●':''}</td><td>${esc(c.obs)}</td></tr>`).join('')}</tbody></table>`:'<p>(preencher as fichas)</p>'}${oiR.length?`<div class="blk">${H('Observações por instrumento')}${oiR.map(o=>`<p><b>${esc(o.lab)}:</b> ${o.fi.map(([n,t])=>esc(n)+': '+esc(t)).concat(o.prod?['Produção: '+esc(o.prod)]:[]).join(' · ')}</p>`).join('')}</div>`:''}</div>
-    ${(()=>{const O=obsInst().filter(o=>o.fi.length||o.prod);return O.length?`<div class="blk">${H('Observações por instrumento')}${O.map(o=>`<p><b>${esc(o.lab)}</b>${o.fi.map(([n,t])=>` · ${esc(n)}: ${esc(t)}`).join('')}${o.prod?` · <b>Produção:</b> ${esc(o.prod)}`:''}</p>`).join('')}</div>`:''})()}
     <div class="blk mapbox">${H('Mapa de palco')}${mapaSvg(J,1)}${legenda(1,J.can.some(c=>c.reg),temFone())}</div>
     <div class="two blk"><div>${H('Monitores / retornos')}${J.vias.map((v,i)=>`<p><b>Via ${i+1}</b> · ${esc(v.quem)}: ${esc(v.tipo)}${regN.has(v.quem)?' + <b>mic de regência</b>':''}</p>`).join('')||'<p>—</p>'}${[...regN].filter(q=>!J.vias.some(v=>v.quem===q)).map(q=>`<p><b>Mic de regência</b> · ${esc(q)}</p>`).join('')}${regN.size?'<p><small>Mic de regência: só nos in-ears, não vai para o P.A.</small></p>':''}</div><div>${H('Para o técnico separar')}<p><b>Microfones:</b> ${micList||'—'}</p><p><b>DIs:</b> ${J.n.di} · <b>Phantom 48V:</b> ${plural(J.n.p48,'canal','canais')}</p><p><b>Pedestais:</b> ${pedList||'—'}</p></div></div>
     ${(sh.evItens||[]).length?`<div class="blk">${H('Exigências do evento','não são da banda')}<table><tr><th>Item</th><th>Mesa</th><th>Ligação</th><th>Detalhe</th><th>Quem fornece</th></tr>${sh.evItens.map(x=>`<tr><td><b>${esc(x.txt||'Item sem nome')}</b></td><td>${+x.ch?plural(+x.ch,'canal','canais'):'—'}</td><td>${esc(+x.ch?x.lig||'A definir':'')}</td><td>${esc(x.obs||'')}</td><td>${esc(x.q==='contratante'?'Contratante':quemRider(x.q))}</td></tr>`).join('')}</table></div>`:''}

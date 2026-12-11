@@ -311,7 +311,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.19</span><span style="flex:1"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.20</span><span style="flex:1"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -420,7 +420,8 @@ var NUV=APP&&PONTE.nuvem?PONTE.nuvem:null,NV={ult:S.nuvUlt||{},visto:new Set(),a
 function grupoDe(k){const t=k.slice(0,k.indexOf('|')).split(':')[0];return t==='ficha'?'equipe':t}
 function hj(v){const t=JSON.stringify(v===undefined?null:v);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
 function podeGravar(k){const i=k.indexOf('|'),t=grupoDe(k),cp=k.slice(i+1),id=k.slice(0,i).split(':')[1]||'';if(visita())return false;
-  if(t==='prod'||t==='marca')return chefe();
+  if(t==='marca')return chefe();
+  if(t==='prod')return chefe()||(tecnico()&&(S.tecDoc||[]).includes(S.eu)&&campoTec(cp)); // técnico: só depois que a nuvem já o tem como técnico (é o que a regra confere)
   if(t==='equipe')return id===S.eu;
   if(t==='valores')return eu().papel==='dono'||(chefe()&&!!S.prodCache[S.eu]);
   if(t==='cred')return id===S.eu;
@@ -431,7 +432,8 @@ function nuvemEnvia(){if(!NUV)return;const C=nuvemCampos(),ops=[];
   for(const k in C){if(!NV.visto.has(grupoDe(k)))continue;const h=hj(C[k]);if(NV.ult[k]===h||!podeGravar(k))continue;NV.ult[k]=h;ops.push({k,v:JSON.parse(JSON.stringify(C[k]===undefined?null:C[k]))})}
   if(!ops.length)return;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NUV.gravar(ops)}
 function nuvemRecebe(parte,d){
-  if(parte==='erro'){if(!NV.errou++)toast(d&&d.code==='permission-denied'?'A nuvem não deixou salvar uma mudança (sem permissão)':'Não deu para salvar na nuvem agora');return}
+  if(parte==='erro'){((d&&d.ks)||[]).forEach(k=>delete NV.ult[k]); // 11/12: o que a nuvem recusou volta a ser tentado na próxima mudança (ex.: técnico recém-registrado)
+    if(!NV.errou++)toast(d&&d.code==='permission-denied'?'A nuvem não deixou salvar uma mudança (sem permissão)':'Não deu para salvar na nuvem agora');return}
   if(parte==='equipe'){const L=(d&&d.lista)||[];if(!L.some(p=>p.id===S.eu)&&P(S.eu).id)L.push(P(S.eu));if(L.length)EQUIPE.splice(0,EQUIPE.length,...L);d=(d&&d.fichas)||{}}
   const R=nuvemDe(parte,d),mud=[];
   for(const k in R){const h=hj(R[k]);if(NV.ult[k]===h)continue;NV.ult[k]=h;nuvemPoe(k,R[k]);mud.push(k)}
@@ -455,6 +457,11 @@ const eu=()=>P(S.eu);
 const chefe=()=>!visita()&&prodAprov(S.eu); // Central do evento: só o dono e os produtores que ele aprovou
 const tecnico=()=>eu().papel==='tecnico';
 const produz=()=>chefe()||tecnico(); // recebem os recados "produção e técnico"
+// 11/12 (v5.19): o técnico de som da equipe edita a parte técnica do rider (som, backline, retornos, itens do evento, canais e mapa)
+const editaTec=()=>chefe()||tecnico();
+const TEC_BLOCOS=['som','backline','retorno','evento2','mics','mapa'];
+const TEC_NAO=new Set(['nome','data','banda','publico','local','enc','contato','contatoWa','grupo','cheg','pass','hor','dress','momentos','rot','temCam','camDesc','camPed','alim','todos','prodLevar','credOn','credCampos','credPrazo','credWa','amb','chuva','acesso','acessoObs','palco','carga']); // igual à regra do Firebase
+const campoTec=cp=>cp.startsWith('show.')?!TEC_NAO.has(cp.slice(5)):['mapa','mapaOculto','mapaExtra','mapaIc','carT'].includes(cp);
 const celular=()=>S.simCel||innerWidth<=600; // 10/12 (v5.4): celular até 600 px; iPad e computador usam as 2 colunas
 const waLink=(num,txt)=>{let d=dig(num);if(d&&d.length<=11)d='55'+d;return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'')};
 const httpsOk=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||'').trim())?String(u).trim():'';
@@ -497,7 +504,7 @@ function topo(){
   document.body.classList.toggle('cel',S.simCel);
   larg();
 }
-const larg=()=>document.body.classList.toggle('wide',S.aba==='tec'&&!!S.gav.prod&&chefe()&&!celular());
+const larg=()=>document.body.classList.toggle('wide',S.aba==='tec'&&!!S.gav.prod&&editaTec()&&!celular());
 const chips=(L,on,attr,lab)=>`<div class="chips">${L.map(x=>`<button class="${on(x)?'on':''}" ${attr}="${esc(x)}">${esc(lab?lab(x):x)}</button>`).join('')}</div>`;
 const setChips=(key,L)=>`<div class="chips">${L.map(([v,l])=>`<button class="${String(S.show[key])===String(v)?'on':''}" data-set="${key}|${v}">${esc(l)}</button>`).join('')}</div>`;
 
@@ -573,13 +580,14 @@ function faltaCard(J){
 function tecCard(J){const sh=S.show;
   return `<div class="card"><h2>🎛️ Resumo técnico<small>${J.faltam.length?plural(J.faltam.length,'ficha falta','fichas faltam'):'fichas completas ✓'}</small></h2>
     <div class="kpis"><div><small>Canais</small><b>${J.can.length}/${sh.entradas}</b></div><div><small>Retornos</small><b>${J.vias.length}/${sh.vias}</b></div><div><small>Tomadas</small><b>${J.tomTot}</b></div><div><small>DI · 48V</small><b>${J.n.di} · ${J.n.p48}</b></div></div>
+    <div class="btns" style="margin:8px 0"><button data-ir="prod" data-bl="mics">✎ Editar canais, mapa e som</button></div>
     ${J.avisos.length?`<ul class="pend">${J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`).join('')}</ul>`:''}
     <div class="btns"><button class="pri" data-ir="rider">Abrir o rider</button><button data-ir="ck">Meu checklist</button></div></div>`}
 function ckResumo(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],ok=tudo.filter(k=>ck[k]).length,falta=tudo.filter(k=>!ck[k]);
   return `<div class="card"><h2>🎒 Meu checklist<small>${ok} de ${tudo.length} na mochila</small></h2><div class="bar"><i style="width:${tudo.length?ok/tudo.length*100:0}%"></i></div>
     <p class="sub">${falta.length?'Falta: '+esc(falta.slice(0,4).join(' · '))+(falta.length>4?' e mais '+(falta.length-4):''):'Tudo na mochila ✓'}</p><button class="big" data-ir="ck">Abrir o checklist ›</button></div>`}
 // 11/12 (v5.16): a ficha mudou depois do ajuste da produção: vale a ficha, e o dono e os produtores decidem (Ok · Manter o meu)
-function subCard(){if(!chefe())return '';const L=substituidos();if(!L.length)return '';
+function subCard(){if(!editaTec())return '';const L=substituidos();if(!L.length)return '';
   return `<div class="card subst"><h2>✋ Uma ficha mudou depois do seu ajuste<small>${plural(L.length,'caso','casos')}</small></h2>${L.map(x=>{const D=subDetalhe(x);return `<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha · seu ajuste em <b>${esc(x.nome)}</b>${x.onde||''}`+(D.ficha.length?`<span class="subd"><i>Na ficha</i>${D.ficha.map(t=>esc(t)).join('<br>')}</span>`:'')+(D.meu.length?`<span class="subd"><i>Seu ajuste</i>${D.meu.map(t=>esc(t)).join('<br>')}</span>`:'')+`</span><span class="subb"><button class="mini" data-sub="${esc(x.k)}|ok">Usar a da ficha</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`}).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Confira o que mudou: <b>Usar a da ficha</b> aceita a mudança; <b>Manter o meu</b> devolve o seu ajuste.</p></div>`}
 function abaInicio(){
   const p=eu(),f=okF(p.id),J=juntar(),nv=recNovos().filter(r=>!(p.papel==='dono'&&String(r.auto||'').startsWith('prod-')));let h=avisosTopo()+subCard()+pedidoCard();
@@ -613,7 +621,7 @@ function perguntas(fn,a){let h='';
     else if(q.t==='txt')h+=`<input class="f" data-rt="${esc(fn)}|${q.k}" value="${esc(a[q.k]||'')}" placeholder="${esc(q.ph||'')}">`;
     else h+=chips(q.o,x=>q.t==='many'?(a[q.k]||[]).includes(x):a[q.k]===x,`data-q="${esc(fn)}|${q.k}|${q.t}" data-v`);
     h+='</div>'}
-  h+=`<div class="q"><div class="lb">Observação sobre ${esc(fn.toLowerCase())} <small>(o técnico vê junto dos canais)</small></div><textarea class="f" data-rt="${esc(fn)}|ob" rows="2" placeholder="${esc(OBI_PH[fn]||'Pedido, especificação ou detalhe só deste instrumento')}">${esc(a.ob||'')}</textarea></div>`; // 11/12 (v5.5): observação por instrumento
+  h+=`<div class="q"><div class="lb">Observação técnica sobre ${esc(fn.toLowerCase())} <small>(vai para o rider, logo depois da input list)</small></div><textarea class="f" data-rt="${esc(fn)}|ob" rows="2" placeholder="${esc(OBI_PH[fn]||'Pedido, especificação ou detalhe só deste instrumento')}">${esc(a.ob||'')}</textarea></div>`; // 11/12 (v5.5): observação por instrumento
   return h}
 function abaFicha(){
   const p=eu(),f=fichaDe(p.id),sh=S.show;let h='';
@@ -641,7 +649,7 @@ function abaFicha(){
           <div class="step"><button data-tom="-1">−</button><b>${tomDe(f,p.id)}</b><button data-tom="1">+</button><span class="note" style="margin:0">${minTom(f,p.id)?'mínimo '+minTom(f,p.id)+' pelo que você marcou':'carregador, efeitos…'}</span></div></div></div>`}
     h+=`<div class="card"><div class="eye">Alimentação</div><h2>Restrições</h2><p class="sub">O que o evento oferece (camarim e comida) está no Início.</p>
       <div class="q">${chips(CAMS,x=>f.cam.includes(x),'data-cam')}<input class="f" data-t="camx" placeholder="Alergia ou restrição? Qual?" value="${esc(f.camx)}" style="margin-top:8px"></div></div>
-    <div class="card"><div class="eye">Para a produção</div><h2>Observações</h2><p class="sub">A produção e o técnico veem. Na dúvida, escreva: é melhor sobrar do que faltar.</p><textarea class="f" data-t="obs" rows="3" placeholder="${esc(OBS_PH)}" style="margin-top:10px">${esc(f.obs)}</textarea></div>
+    <div class="card"><div class="eye">Para a produção</div><h2>Recado para a produção</h2><p class="sub">Carona, horário, pedidos: o que a produção precisa saber. <b>Não vai para o rider.</b> O que for técnico (equipamento, som, palco) vai na observação técnica do instrumento, aqui em cima.</p><textarea class="f" data-t="obs" rows="3" placeholder="${esc(OBS_PH)}" style="margin-top:10px">${esc(f.obs)}</textarea></div>
     <div class="card"><div class="eye">Checklist</div><h2>Itens a mais que você leva</h2><p class="sub">Uma coisa por linha. Entra no seu checklist e fica guardado para os próximos shows.</p><textarea class="f" data-t="levo" placeholder="Ex.: suporte de celular&#10;capotraste&#10;carregador" style="margin-top:10px">${esc(f.levo)}</textarea></div>
     <button class="big pri" data-x="salvar">${f.ok?'Salvar mudanças':'Salvar minha ficha'}</button>`}
   return h}
@@ -689,7 +697,8 @@ function abaTec(){
   const nv=recNovos().length,ck=S.check[S.eu]||{},L=listaDe(S.eu),tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],J=juntar();
   const pend=J.faltam.length+J.credF.length+J.avisos.length;
   return gaveta('eq','👥','Equipe, contatos e recados',plural(EQUIPE.length,'pessoa','pessoas')+' · '+(nv?'recados novos':'recados em dia'),equipeHtml,nv?plural(nv,'novo','novos'):'')
-    +(chefe()?gaveta('prod','🎛️','Central do evento','só dono e produção · '+(pend?plural(pend,'pendência','pendências'):'tudo certo'),()=>subCard()+prodHtml(J)):'') // 11/12: a Central logo depois da Equipe (pedido do Gui)
+    +(chefe()?gaveta('prod','🎛️','Central do evento','só dono e produção · '+(pend?plural(pend,'pendência','pendências'):'tudo certo'),()=>subCard()+prodHtml(J))
+      :tecnico()?gaveta('prod','🎛️','Central do evento','técnico de som · som, canais, retornos e mapa',()=>subCard()+prodHtml(J)):'') // 11/12: a Central logo depois da Equipe (pedido do Gui)
     +gaveta('rider','📄','Rider','o que o técnico e a casa recebem · PDF',()=>abaRider(J))
     +gaveta('ck','🎒','Meu checklist',tudo.length?tudo.filter(k=>ck[k]).length+' de '+tudo.length+' na mochila':'monta sozinho pela ficha',checkHtml)}
 
@@ -721,13 +730,13 @@ function fsBot(J){const its=mapaItens(J),o=SEL&&its.find(i=>i.id===SEL&&!ocu(i.i
     <div class="fsl" style="margin-top:4px">Formato</div><div class="chips mxch">${MXF.map(([k,n,g])=>`<button class="${(x.f||'ret')===k?'on':''}" data-mxtroca="${k}" title="${n}">${mxSvg(g('currentColor'))} ${n}</button>`).join('')}${Object.entries(MAPIC).map(([k,[n,g]])=>`<button class="${x.f==='ic'&&x.ic===k?'on':''}" data-mxtroca="ic|${k}" title="Ícone solto: ${esc(n)}" aria-label="Ícone solto: ${esc(n)}">${mxSvg(g('currentColor'))}</button>`).join('')}</div>`:''}
     ${ACOPLA[o.cls]?`<div class="fsl" style="margin-top:8px">Ícones dentro <small>(toque para pôr ou tirar)</small></div><div class="chips mxch">${Object.entries(MAPIC).map(([k,[n,g]])=>`<button class="${icDe(o.id).includes(k)?'on':''}" data-mxac="${k}">${mxSvg(g('currentColor'))} ${esc(n)}</button>`).join('')}</div>`:''}
     <div class="btns" style="margin-top:6px">${x?'<button data-mxtam="0.85">− Menor</button><button data-mxtam="1.18">+ Maior</button>':''}${x?`<button data-mdel="${x.id}">Apagar</button>`:`<button data-mhide="${o.id}">Esconder do mapa</button>`}<button class="pri" data-x="mxok">✓ Ok</button></div>`}
-function mapFs(){let el=$('mapfs');const on=MFS&&!visita()&&chefe();document.body.classList.toggle('fsOn',on);if(!on){if(el)el.remove();return}
+function mapFs(){let el=$('mapfs');const on=MFS&&!visita()&&editaTec();document.body.classList.toggle('fsOn',on);if(!on){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='mapfs';document.body.appendChild(el)}const J=juntar();
   el.innerHTML=`<div class="fsbar"><b>🗺️ Mapa</b><span style="flex:1"></span><button data-x="undo" aria-label="Desfazer" title="Desfazer">↶</button><button data-x="mz-" aria-label="Diminuir o zoom">−</button><button class="fsz" data-x="mz0" title="Ver o mapa inteiro"></button><button data-x="mz+" aria-label="Aumentar o zoom">+</button><button class="pri" data-x="mapfs">Pronto</button></div>
     <div class="fsmap">${mapaSvg(J,0,1)}</div><div class="fsbot">${fsBot(J)}</div>`;vzAplica()}
 const fsSvg=()=>{const m=document.querySelector('#mapfs .fsmap');if(!m)return;m.innerHTML=mapaSvg(juntar(),0,1);vzAplica()};
 const BLOCOS=[['evento','📍','Evento e local'],['roteiro','🗒️','Roteiro'],['equipe','👥','Equipe'],['som','🔊','Sistema de som e energia'],['backline','🥁','Backline'],['retorno','🎧','Monitores / Retornos'],['evento2','🎉','Itens do evento'],['mics','🎙️','Microfonação e canais'],['mapa','🗺️','Mapa de palco'],['camarim','🍽️','Camarim e alimentação'],['check','🎒','Checklist da equipe'],['cred','🪪','Credenciamento'],['valores','🔒','Valores'],['marca','🏷️','Sua marca no rider']];
-const blocosVis=()=>BLOCOS.filter(b=>!(b[0]==='valores'&&!prodCache(S.eu))); // 11/12 (v5.10): Valores só para o dono e o produtor a quem o dono liberou os cachês
+const blocosVis=()=>BLOCOS.filter(b=>chefe()?!(b[0]==='valores'&&!prodCache(S.eu)):tecnico()&&TEC_BLOCOS.includes(b[0])); // 11/12 (v5.10): Valores só para o dono e o produtor a quem o dono liberou os cachês
 function status(k,J){const sh=S.show;
   const ok=t=>({c:'st-ok',t:t||'✓'}),w=t=>({c:'st-w',t}),n=t=>({c:'st-n',t});
   if(k==='evento'){const f=['local','contato','contatoWa','palco','amb','acesso'].filter(x=>!String(sh[x]||'').trim()).length;return f?w('faltam '+f):ok()}
@@ -746,7 +755,7 @@ function status(k,J){const sh=S.show;
   if(k==='marca')return S.logo?ok('com logo'):n('sem logo');
   return n('')}
 function prodHtml(J){const B=blocosVis();
-  if(!B.some(b=>b[0]===S.bloco))S.bloco='evento';
+  if(!B.some(b=>b[0]===S.bloco))S.bloco=B[0][0];
   if(celular()){ // 10/12 (v5.4): no celular a produção também edita. Lista de etapas → etapa em tela cheia → Próximo
     if(!S.pAb)return `<p class="sub" style="margin-top:8px">Toque numa etapa para preencher.</p><nav class="side cel">${B.map(([k,ic,nm])=>{const s=status(k,J);return `<button data-bloco="${k}"><span>${ic} ${nm}</span><small class="${s.c}">${s.t} ›</small></button>`}).join('')}</nav>`;
     const i=B.findIndex(b=>b[0]===S.bloco),cur=B[i],ant=B[i-1],prox=B[i+1],st=status(cur[0],J);
@@ -785,7 +794,7 @@ const BLOCO={
     <h4>Como a equipe vê</h4>${rotLista(1)}`},
   equipe:J=>{const sh=S.show;return `<label class="fl"><span>Link do grupo do show no WhatsApp</span><div class="inwa"><input class="f" data-sh="grupo" value="${esc(sh.grupo)}" placeholder="https://chat.whatsapp.com/…">${httpsOk(sh.grupo)?`<a class="btn mini wa" href="${esc(httpsOk(sh.grupo))}" target="_blank" rel="noopener">Abrir grupo</a>`:''}</div></label>
     <table style="margin-top:12px"><tr><th>Pessoa</th><th>Faz</th><th>Acesso${qmBtn()}</th><th>WhatsApp</th><th>Ficha</th></tr>${EQUIPE.map(p=>{const f=okF(p.id);return `<tr><td><b>${esc(p.nome)}</b></td><td>${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'—')}</td><td>${acessoCel(p)}</td><td><div class="inwa"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" placeholder="DDD e número" style="min-width:9em">${dig(waDe(p.id))?waBtn(waDe(p.id)):''}</div></td><td>${f?'<span class="st-ok">✓</span>':'<span class="st-w">falta</span>'}${credFalta(p.id)?'<br><small class="st-w">falta credenciamento</small>':''}</td></tr>`}).join('')}</table>
-    ${prodQbox()}<p class="note">Acesso: <b>Admin</b> mexe na setlist no Calisto. <b>Produtor</b> edita também tudo daqui; <b>Produtor + cachês</b> mexe também nos cachês. Produtor só o dono dá ou tira. Quem pede para ser produtor na ficha aparece com ⏳.</p>${obsEquipe().length?`<h4>Observações das fichas</h4>${obsEquipe().map(([n,o])=>`<p style="margin:4px 0"><b>${esc(n)}:</b> ${esc(o)}</p>`).join('')}`:''}`},
+    ${prodQbox()}<p class="note">Acesso: <b>Admin</b> mexe na setlist no Calisto. <b>Produtor</b> edita também tudo daqui; <b>Produtor + cachês</b> mexe também nos cachês. Produtor só o dono dá ou tira. Quem pede para ser produtor na ficha aparece com ⏳.</p>${obsEquipe().length?`<h4>Recados das fichas para a produção</h4><p class="note" style="margin-top:0">Não vão para o rider.</p>${obsEquipe().map(([n,o])=>`<p style="margin:4px 0"><b>${esc(n)}:</b> ${esc(o)}</p>`).join('')}`:''}`},
   som:J=>{const sh=S.show;
     const pede={mics:Object.keys(J.mics).map(k=>k+' ×'+J.mics[k]).join(', '),di:J.n.di?J.n.di+' DI'+(J.n.di>1?'s':''):'',ret:J.chao.length?(J.porPessoa?J.chao.length+' caixa(s) de chão':'caixa de chão dividida'):'',ped:Object.keys(J.ped).map(k=>k.toLowerCase()+' ×'+J.ped[k]).join(', ')};
     return `<p class="sub"><b style="color:var(--ink)">Sistema de som</b> é o que capta, mistura e amplifica para todo mundo. Sabe que tem? Toque em <b>Ok</b> e já está preenchido. Marca, modelo e quem leva deixam o rider mais completo.</p>
@@ -962,7 +971,7 @@ function histTrack(){if(!HIS)return;const s=histSnap();if(s===HIS.cur){HIS.edEl=
 function histGo(dir){if(!HIS)return;const A=dir<0?HIS.u:HIS.r,B=dir<0?HIS.r:HIS.u;if(!A.length)return;B.push(HIS.cur);Object.assign(S,JSON.parse(A.pop()));HIS.el=null;
   carimbar();ST.set(JSON.stringify(S));const y=scrollY;draw();scrollTo(0,y);HIS.cur=histSnap();undoBar();nuvemEnvia();toast(dir<0?'↶ Desfeito':'↷ Refeito')}
 function undoBar(){let b=$('undo');if(!b){b=document.createElement('div');b.id='undo';b.className='undo';b.innerHTML='<button data-x="undo" aria-label="Desfazer" title="Desfazer">↶</button><button data-x="redo" aria-label="Refazer" title="Refazer">↷</button>';document.querySelector('.top .kick').appendChild(b)}
-  const on=!!HIS&&celular()&&!visita()&&S.aba==='tec'&&!!S.gav.prod&&!!S.pAb&&chefe()&&(HIS.u.length+HIS.r.length>0);
+  const on=!!HIS&&celular()&&!visita()&&S.aba==='tec'&&!!S.gav.prod&&!!S.pAb&&editaTec()&&(HIS.u.length+HIS.r.length>0);
   b.classList.toggle('v',on);if(on){b.children[0].disabled=!HIS.u.length;b.children[1].disabled=!HIS.r.length}}
 // 11/12 (v5.5): quando a tela é mais estreita que a folha A4, o rider é desenhado em tamanho real e reduzido inteiro (igual a um PDF no celular)
 function ajRider(){document.querySelectorAll('.rzoom').forEach(z=>{const r=z.firstElementChild;if(!r)return;r.querySelectorAll('img').forEach(im=>{if(!im.complete&&!im._aj){im._aj=1;im.addEventListener('load',ajRider)}});r.style.transform='';r.style.width='';z.style.height='';z.classList.remove('esc');
@@ -1102,7 +1111,7 @@ document.addEventListener('change',e=>{
 // arrastar no mapa (só dono e produção)
 let drag=null;
 const svgPt=(sv,e)=>{const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())};
-document.addEventListener('pointerdown',e=>{const g=e.target.closest('svg.mapa[data-mapa="1"] .it');if(!g||!chefe())return;e.preventDefault();const sv=g.ownerSVGElement,p=svgPt(sv,e),m=g.getAttribute('transform').match(/translate\(([-\d.]+),([-\d.]+)\)/),id=g.dataset.id,x=+m[1],y=+m[2];
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('svg.mapa[data-mapa="1"] .it');if(!g||!editaTec())return;e.preventDefault();const sv=g.ownerSVGElement,p=svgPt(sv,e),m=g.getAttribute('transform').match(/translate\(([-\d.]+),([-\d.]+)\)/),id=g.dataset.id,x=+m[1],y=+m[2];
   limpaVelho('m|'+id);const o=mapaItens(juntar()).find(i=>i.id===id);
   drag=e.target.closest('.rz')?{rz:1,sq:o.cls!=='ext',g,sv,id,x,y,w0:o.w,h0:o.h,px:p.x,py:p.y}:{g,sv,id,dx:p.x-x,dy:p.y-y};drag.fs=!!g.closest('#mapfs');if(drag.fs&&SEL!==id){SEL=id;sv.querySelectorAll('.it').forEach(k=>k.classList.toggle('sel',k.dataset.id===SEL))}sv.setPointerCapture(e.pointerId)});
 document.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(drag.sv,e),Q=posDe(drag.id)||{};
@@ -1122,7 +1131,7 @@ document.addEventListener('pointermove',e=>{if(!PAN||!PT.has(e.pointerId))return
   if(!PAN.pin){const dx=e.clientX-PAN.x0,dy=e.clientY-PAN.y0;if(Math.abs(dx)+Math.abs(dy)>4)PAN.mov=1;VZ.x=PAN.vx-dx/PAN.k;VZ.y=PAN.vy-dy/PAN.k;vzAplica()}});
 const panFim=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(PT.size===0){const tap=PAN&&!PAN.mov;PAN=null;if(tap&&SEL){SEL=null;mapFs()}}else if(PT.size===1&&PAN&&PAN.pin){const [a]=[...PT.values()];PAN={sv:PAN.sv,k:PAN.k,x0:a.x,y0:a.y,vx:VZ.x,vy:VZ.y,mov:1}}};
 document.addEventListener('pointerup',panFim);
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mapinl svg')&&chefe()){MFS=true;SEL=null;VZ.z=1;VZ.x=VZ.y=0;salvar();draw()}});document.addEventListener('pointercancel',panFim);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mapinl svg')&&editaTec()){MFS=true;SEL=null;VZ.z=1;VZ.x=VZ.y=0;salvar();draw()}});document.addEventListener('pointercancel',panFim);
 document.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closest('#mapfs svg.mapa');if(!sv)return;e.preventDefault();const p=svgPt(sv,e);vzZoom(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false});
 
 // exemplo inventado para ver tudo junto (troque à vontade)
@@ -1131,7 +1140,7 @@ function exemplo(){
   const F=o=>Object.assign({fs:[],r:{},tom:0,levo:'',cam:['Sem restrições'],camx:'',obs:'',fone:'Tenho',tec:[],ok:true},o);
   S.fichas.gui=F({fs:['Voz','Guitarra','Produtor'],r:{'Voz':{mic:'Levo o meu',tipo:'Com fio',modelo:'',pedal:'Não uso'},'Guitarra':{sai:['Pedaleira, preciso de DI'],st:'Mono',amp:'Não uso'}},levo:'Suporte de celular\nCapotraste e corda reserva\nBateria 9V'});
   S.fichas.kaspar=F({fs:['Backing vocal','Baixo'],r:{'Backing vocal':{mic:'Não tenho',pedal:'Não uso'},'Baixo':{amp:'Levo o meu',asai:'Saída de linha XLR'}}});
-  S.fichas.guido=F({fs:['Bateria'],r:{'Bateria':{kit:'Completo',kobs:'Bumbo 20", 1 tom, 1 surdo, 3 pratos',mod:'Não uso'}},obs:'Levo a bateria no meu carro. Se o piso for liso, preciso de tapete.'});
+  S.fichas.guido=F({fs:['Bateria'],r:{'Bateria':{kit:'Completo',kobs:'Bumbo 20", 1 tom, 1 surdo, 3 pratos',mod:'Não uso',ob:'Se o piso for liso, preciso de tapete.'}},obs:'Levo a bateria no meu carro.'});
   S.fichas.ramon=F({fs:['Técnico de som'],tec:['Testador de tomada','Fita crepe e caneta (etiquetar canais)','iPad e roteador carregados','Cena da mesa salva (backup)'],levo:'Notebook com a cena da MR18'});
   const sh=S.show;sh.temCam=sh.temCam||'nao';sh.dress=sh.dress||'Roupa clara, sem estampa';sh.amb=sh.amb||'coberto';sh.chuva=sh.chuva||'O palco fica na varanda coberta';sh.acesso=sh.acesso||'terreo';sh.distTom=sh.distTom||'15';
   const z=(id,t,txt,ini,fim,o)=>Object.assign({id,t,txt,ini,fim,aprox:false,nota:'',quem:''},o||{});

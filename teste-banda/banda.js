@@ -224,7 +224,7 @@ function nuvemPalco(F, db, cod, uid, cad) {
             else if (c === 'vistos' && (v || []).includes(uid)) await F.updateDoc(r, { vistos: F.arrayUnion(uid) });
           }
         }
-      } catch (e) { console.warn('Calisto palco gravar', p, e); manda('erro', { p, code: e && e.code }); }
+      } catch (e) { console.warn('Calisto palco gravar', p, e); manda('erro', { p, code: e && e.code, ks: C.map(x => p + '|' + x[0]) }); } // ks: a tela tenta de novo depois
     }
   }
   return { ouvir, gravar, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
