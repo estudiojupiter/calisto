@@ -111,7 +111,7 @@ function permsDe(id){const fn=funcDe(id),L=[];
   return {fn,nome:FUNC_NOME[fn],itens:L}}
 const prodPed=()=>EQ_().filter(p=>p.papel!=='dono'&&(okF(p.id)?.fs||[]).includes('Produtor')&&!S_().prodOk[p.id]);
 const toca=f=>(f.fs||[]).some(x=>TOCA.includes(x));
-const waDe=id=>S_().wa[id]!=null?S_().wa[id]:P(id).wa;
+const waDe=id=>id===S_().eu&&S_().meuWa!=null?S_().meuWa:S_().wa[id]!=null?S_().wa[id]:P(id).wa; // 11/12 (teste real): o próprio número fica na ficha da pessoa (equipe/<uid>.wa); S.wa = retoque da produção
 const dig=w=>String(w||'').replace(/\D/g,'');
 const foneFmt=w=>{const d=dig(w);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:w};
 const quemNome=q=>q==='casa'?'Disponível na casa':q?'Produção · '+primeiro(q):'a definir';
@@ -192,6 +192,7 @@ const ehMic=lig=>!/^DI|^Linha|^Click|^A definir/.test(lig);
 // Etapa 4: na nuvem, a ficha guarda t:{instrumento:hora} e cada ajuste guarda a própria hora (ver firestore-regras-v5.txt).
 let TK=0,SUBC=[];
 const agora=()=>TK=Math.max(Date.now(),TK+1);
+const viuHora=t=>{if(+t>TK)TK=+t}; // 11/12 (teste real): relógio de outro aparelho adiantado fazia o arraste no mapa "perder" para a ficha e voltar
 const deOnde=(c,o)=>{if(o)Object.defineProperty(c,'orig',{value:o,enumerable:false});return c};
 const CB=()=>{const S=S_(),c=S.carimbo=S.carimbo||{};c.sig=c.sig||{};c.t=c.t||{};return c};
 const tF=(pid,fn)=>{const t=CB().t;return Math.max(t['f|'+pid+'|_fs']||0,fn?t['f|'+pid+'|'+fn]||0:0)};
@@ -202,15 +203,16 @@ const posDe=id=>mapaVale(id)?(S_().mapa||{})[id]:undefined;
 const ocu=id=>!!(S_().mapaOculto||{})[id]&&mapaVale(id);
 const icDe=id=>mapaVale(id)?((S_().mapaIc||{})[id]||[]):[];
 function carimbar(semHora){const S=S_(),C=CB(),N={},E=(S.show||{}).canEd||{}; // semHora: o que chegou da nuvem já vem com a hora de quem mudou
-  for(const id in S.fichas||{}){const f=S.fichas[id];if(!f||!f.ok)continue;N['f|'+id+'|_fs']=JSON.stringify((f.fs||[]).slice().sort());for(const fn of f.fs||[])N['f|'+id+'|'+fn]=JSON.stringify((f.r||{})[fn]||{})}
+  for(const id in S.fichas||{}){const f=S.fichas[id];if(!f||!f.ok)continue;N['f|'+id+'|_fs']=JSON.stringify((f.fs||[]).filter(x=>x!=='Produtor').slice().sort());for(const fn of f.fs||[])N['f|'+id+'|'+fn]=JSON.stringify((f.r||{})[fn]||{})}
   for(const k in E.ov||{})N['c|'+k]=JSON.stringify(['ov',E.ov[k]]);
   for(const k in E.off||{})if(E.off[k])N['c|'+k]=JSON.stringify(['off',E.ov&&E.ov[k]||0]);
   const mo=S.mapaOculto||{},ids=new Set([...Object.keys(S.mapa||{}),...Object.keys(mo).filter(k=>mo[k]),...Object.keys(S.mapaIc||{})]);
   for(const id of ids)N['m|'+id]=JSON.stringify([(S.mapa||{})[id]||0,!!mo[id],(S.mapaIc||{})[id]||0]);
-  const ini=!C.ok||semHora,h=agora();
-  for(const k in N)if(C.sig[k]!==N[k]){C.sig[k]=N[k];if(!ini)C.t[k]=h}
+  const v2=C.v===2,ini=!C.ok||semHora||!v2,h=agora();C.ant=C.ant||{};
+  for(const k in N)if(C.sig[k]!==N[k]){if(v2&&C.ok&&k[0]==='f'&&C.sig[k]!=null)C.ant[k]=C.sig[k];C.sig[k]=N[k];if(!ini)C.t[k]=h}
   for(const k in C.sig)if(!(k in N)){delete C.sig[k];delete C.t[k]}
-  C.ok=1}
+  for(const k in C.ant)if(!(k in C.sig))delete C.ant[k];
+  C.ok=1;C.v=2}
 // ---------- 11/12 (Etapa 4): a tela ↔ a nuvem ----------
 // Cada campo tem uma chave 'pedaço|campo'. Pedaços: prod (priv/prod: cada chave do show, mapa, retoques de WhatsApp, horas dos ajustes)
 // · marca (priv/marca) · ficha:<uid> (equipe/<uid>: palco + palcoT) · valores:<uid> · cred:<uid> · doc (papéis no doc do show) · rec:<id> (recados/<id>)
@@ -223,6 +225,7 @@ function nuvemCampos(){const S=S_(),C=CB(),O={},dono=DONO().id;
   NV_PROD.forEach(k=>{O['prod|'+k]=S[k]||(k==='mapaExtra'?[]:{})});
   O['prod|carT']=pegaT(C.t,k=>/^[cm]\|/.test(k));
   O['marca|logo']=S.logo||'';O['marca|nome']=S.marcaNome||'';O['marca|cont']=S.marcaCont||'';
+  if(S.eu&&S.meuWa!=null)O['ficha:'+S.eu+'|wa']=S.meuWa;
   for(const id in S.fichas){O['ficha:'+id+'|palco']=S.fichas[id];O['ficha:'+id+'|palcoT']=pegaT(C.t,k=>k.startsWith('f|'+id+'|'))}
   for(const id in S.valores)O['valores:'+id+'|*']=S.valores[id];
   for(const id in S.cred)O['cred:'+id+'|*']=S.cred[id];
@@ -238,15 +241,15 @@ function nuvemDe(parte,d){const O={};if(!d)return O;
   if(parte==='prod'){for(const k in d.show||{})O['prod|show.'+k]=d.show[k];NV_PROD.forEach(k=>{if(d[k]!==undefined)O['prod|'+k]=d[k]});if(d.carT)O['prod|carT']=d.carT}
   else if(parte==='marca'){['logo','nome','cont'].forEach(k=>{if(d[k]!==undefined)O['marca|'+k]=d[k]})}
   else if(parte==='doc'){['produtores','prodNao','prodCache','admins','tecnicos'].forEach(k=>{O['doc|'+k]=ordena(d[k]||[])})}
-  else if(parte==='equipe'){for(const id in d){if(d[id].palco){O['ficha:'+id+'|palco']=d[id].palco;O['ficha:'+id+'|palcoT']=d[id].palcoT||{}}}}
+  else if(parte==='equipe'){for(const id in d){if(id===S_().eu&&d[id].wa!=null)O['ficha:'+id+'|wa']=String(d[id].wa);if(d[id].palco){O['ficha:'+id+'|palco']=d[id].palco;O['ficha:'+id+'|palcoT']=d[id].palcoT||{}}}}
   else if(parte==='valores'||parte==='cred'){for(const id in d)O[parte+':'+id+'|*']=d[id]}
   else if(parte==='rec'){for(const r of d){const k='rec:'+r.id;O[k+'|*']={autor:r.autor,para:r.para,txt:r.txt,h:r.h||'',auto:r.auto||''};O[k+'|fix']=!!r.fix;O[k+'|vistos']=ordena(r.vistos||[])}}
   return O}
 // põe no estado da tela um campo que veio da nuvem
 function nuvemPoe(k,v){const S=S_(),C=CB(),i=k.indexOf('|'),pt=k.slice(0,i),cp=k.slice(i+1),[tipo,id]=pt.split(':');
-  if(tipo==='prod'){if(cp.startsWith('show.'))S.show[cp.slice(5)]=v;else if(cp==='carT'){for(const t in v)C.t[t]=Math.max(C.t[t]||0,v[t])}else S[cp]=v}
+  if(tipo==='prod'){if(cp.startsWith('show.'))S.show[cp.slice(5)]=v;else if(cp==='carT'){for(const t in v){C.t[t]=Math.max(C.t[t]||0,v[t]);viuHora(v[t])}}else S[cp]=v}
   else if(tipo==='marca'){S[cp==='logo'?'logo':cp==='nome'?'marcaNome':'marcaCont']=v}
-  else if(tipo==='ficha'){if(cp==='palco')S.fichas[id]=v;else for(const t in v)C.t[t]=v[t]}
+  else if(tipo==='ficha'){if(cp==='palco')S.fichas[id]=v;else if(cp==='wa')S.meuWa=v;else for(const t in v){C.t[t]=v[t];viuHora(v[t])}}
   else if(tipo==='valores')S.valores[id]=v;
   else if(tipo==='cred')S.cred[id]=v;
   else if(tipo==='doc'){const L=new Set(v||[]);
@@ -263,8 +266,20 @@ function nuvemTiraRec(ids){const S=S_();S.recados=S.recados.filter(r=>!ids.inclu
 // os ajustes da produção que a ficha passou por cima (para o aviso com Ok · Manter o meu)
 function substituidos(){const S=S_(),R=[];juntar();SUBC.forEach(x=>R.push(x));
   const mo=S.mapaOculto||{},ids=new Set([...Object.keys(S.mapa||{}),...Object.keys(mo).filter(k=>mo[k]),...Object.keys(S.mapaIc||{})]);
-  for(const id of ids){const pid=pidItem(id);if(pid&&!mapaVale(id)&&EQ_().some(p=>p.id===pid))R.push({k:'m|'+id,pid,nome:id[0]==='m'?primeiro(pid):id[0]==='f'?'Fone de '+primeiro(pid):'Retorno de '+primeiro(pid),onde:' no mapa'})}
+  for(const id of ids){const pid=pidItem(id);if(pid&&!mapaVale(id)&&EQ_().some(p=>p.id===pid))R.push({k:'m|'+id,pid,fn:'_fs',nome:id[0]==='m'?primeiro(pid):id[0]==='f'?'Fone de '+primeiro(pid):'Retorno de '+primeiro(pid),onde:' no mapa'})}
   return R}
+// 11/12 (teste real): o que mudou na ficha (antes → agora) e o que era o seu ajuste, para decidir na hora
+const CAN_L={fonte:'Fonte',lig:'Microfone / ligação',ped:'Pedestal',p48:'Phantom 48V',obs:'Observação'};
+const vTxt=v=>v===true?'sim':v===false?'não':Array.isArray(v)?v.join(', '):String(v==null||v===''?'—':v);
+function subDetalhe(x){const C=CB(),k='f|'+x.pid+'|'+(x.fn||'_fs'),J=t=>{try{return JSON.parse(t)}catch(e){return null}},a=J(C.ant[k]),b=J(C.sig[k]),ficha=[],meu=[];
+  if(x.fn==='_fs'||!x.fn){if(a&&b)ficha.push('Funções: '+vTxt(a)+' → '+vTxt(b))}
+  else{const Q=((INST[x.fn]||{}).q||[]).filter(q=>q.k),ks=new Set([...Object.keys(a||{}),...Object.keys(b||{})]);
+    for(const kk of ks){const va=(a||{})[kk],vb=(b||{})[kk];if(JSON.stringify(va)===JSON.stringify(vb))continue;const q=Q.find(q=>q.k===kk);ficha.push((q?(typeof q.l==='function'?q.l():q.l):kk)+': '+vTxt(va)+' → '+vTxt(vb))}
+    if(!a&&b)ficha.unshift(fnLab(x.fn)+' entrou na ficha')}
+  if(x.meu==='off')meu.push('Você tinha tirado este canal. A ficha pede: '+[x.ficha.fonte,x.ficha.lig].filter(Boolean).join(' · '));
+  else if(x.meu)for(const c in CAN_L)if(c in x.meu&&JSON.stringify(x.meu[c])!==JSON.stringify(x.ficha[c]))meu.push(CAN_L[c]+': o seu era '+vTxt(x.meu[c])+' · a ficha pede '+vTxt(x.ficha[c]));
+  if(x.k[0]==='m')meu.push('Você tinha mexido na posição, no tamanho ou nos ícones deste item. Com a ficha, ele volta para o lugar automático.');
+  return {ficha,meu}}
 // a produção mexeu de novo num ajuste que a ficha tinha passado por cima: o ajuste velho sai antes (não volta escondido)
 const limpaVelho=k=>{if(substituidos().some(x=>x.k===k))subResolve(k,false)};
 // Ok: aceita a ficha (o ajuste sai) · Manter o meu: o ajuste volta e fica sendo o mais recente
@@ -276,7 +291,7 @@ function subResolve(k,manter){const S=S_(),C=CB();
   delete C.sig[k];delete C.t[k]}
 const canEd=()=>{const e=S_().show.canEd=S_().show.canEd||{};e.ov=e.ov||{};e.off=e.off||{};e.extra=e.extra||[];e.ordem=e.ordem||[];return e};
 function edCanais(auto){const E=canEd(),off=[];let L=[];SUBC=[];
-  auto.forEach(c=>{c.key=c.grp+'|'+c.fonte;const tem=E.off[c.key]||E.ov[c.key];if(tem&&!vale('c|'+c.key,c.orig)){SUBC.push({k:'c|'+c.key,pid:c.orig.pid,nome:c.fonte});L.push(c);return} // v5.16: a ficha mudou depois: vale a ficha
+  auto.forEach(c=>{c.key=c.grp+'|'+c.fonte;const tem=E.off[c.key]||E.ov[c.key];if(tem&&!vale('c|'+c.key,c.orig)){SUBC.push({k:'c|'+c.key,pid:c.orig.pid,fn:c.orig.fn,nome:c.fonte,meu:E.off[c.key]?'off':E.ov[c.key],ficha:{fonte:c.fonte,lig:c.lig,ped:c.ped,p48:c.p48,obs:c.obs}});L.push(c);return} // v5.16: a ficha mudou depois: vale a ficha
     if(E.off[c.key]){off.push(c);return}const o=E.ov[c.key];if(o){Object.assign(c,o);c.mao=true;c.mic=ehMic(c.lig)}L.push(c)});
   E.extra.forEach(x=>L.push(Object.assign({grp:'extra',quem:'',ped:'—',p48:false,obs:''},x,{key:'x|'+x.id,mao:true,novo:true,mic:ehMic(x.lig||'')})));
   if(E.ordem.length){let pv=-1;const v=new Map();L.forEach(c=>{const i=E.ordem.indexOf(c.key);pv=i>=0?i:pv+0.001;v.set(c,pv)});L=L.slice().sort((a,b)=>v.get(a)-v.get(b))}
@@ -491,6 +506,7 @@ function riderHtml(J){ // 11/12 (Etapa 2): só o rider (sem botões): vai para o
     <div class="nova"><div class="rtop r2"><span class="fo">Folha 2</span><b class="bd">${esc(sh.banda)}</b><span>${esc(sh.nome)} · ${esc(sh.data)}</span><span class="ve">${esc(verTxt())}</span>${CALM()}</div>
       <div class="rh2">${tec?`<span>Técnico de som: <b>${esc(tec.nome)}</b> · ${esc(foneFmt(waDe(tec.id)))}</span>`:''}<span>Produção: <b>${esc(DONO().nome)}</b> · ${esc(foneFmt(waDe(DONO().id)))}</span></div>
       ${H('Input list',`${J.can.length} canais`)}${J.can.length?`<table><thead><tr><th>#</th><th>Fonte</th><th>Microfone / DI</th><th>Pedestal</th><th>48V</th><th>Obs.</th></tr></thead><tbody>${J.can.map((c,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(c.fonte)}</b></td><td>${esc(c.lig)}</td><td>${esc(c.ped)}</td><td>${c.p48?'●':''}</td><td>${esc(c.obs)}</td></tr>`).join('')}</tbody></table>`:'<p>(preencher as fichas)</p>'}${oiR.length?`<div class="blk">${H('Observações por instrumento')}${oiR.map(o=>`<p><b>${esc(o.lab)}:</b> ${o.fi.map(([n,t])=>esc(n)+': '+esc(t)).concat(o.prod?['Produção: '+esc(o.prod)]:[]).join(' · ')}</p>`).join('')}</div>`:''}</div>
+    ${(()=>{const O=obsInst().filter(o=>o.fi.length||o.prod);return O.length?`<div class="blk">${H('Observações por instrumento')}${O.map(o=>`<p><b>${esc(o.lab)}</b>${o.fi.map(([n,t])=>` · ${esc(n)}: ${esc(t)}`).join('')}${o.prod?` · <b>Produção:</b> ${esc(o.prod)}`:''}</p>`).join('')}</div>`:''})()}
     <div class="blk mapbox">${H('Mapa de palco')}${mapaSvg(J,1)}${legenda(1,J.can.some(c=>c.reg),temFone())}</div>
     <div class="two blk"><div>${H('Monitores / retornos')}${J.vias.map((v,i)=>`<p><b>Via ${i+1}</b> · ${esc(v.quem)}: ${esc(v.tipo)}${regN.has(v.quem)?' + <b>mic de regência</b>':''}</p>`).join('')||'<p>—</p>'}${[...regN].filter(q=>!J.vias.some(v=>v.quem===q)).map(q=>`<p><b>Mic de regência</b> · ${esc(q)}</p>`).join('')}${regN.size?'<p><small>Mic de regência: só nos in-ears, não vai para o P.A.</small></p>':''}</div><div>${H('Para o técnico separar')}<p><b>Microfones:</b> ${micList||'—'}</p><p><b>DIs:</b> ${J.n.di} · <b>Phantom 48V:</b> ${plural(J.n.p48,'canal','canais')}</p><p><b>Pedestais:</b> ${pedList||'—'}</p></div></div>
     ${(sh.evItens||[]).length?`<div class="blk">${H('Exigências do evento','não são da banda')}<table><tr><th>Item</th><th>Mesa</th><th>Ligação</th><th>Detalhe</th><th>Quem fornece</th></tr>${sh.evItens.map(x=>`<tr><td><b>${esc(x.txt||'Item sem nome')}</b></td><td>${+x.ch?plural(+x.ch,'canal','canais'):'—'}</td><td>${esc(+x.ch?x.lig||'A definir':'')}</td><td>${esc(x.obs||'')}</td><td>${esc(x.q==='contratante'?'Contratante':quemRider(x.q))}</td></tr>`).join('')}</table></div>`:''}
@@ -529,7 +545,7 @@ async function riderPdf(){
 
 G.PalcoNucleo = {
   usar(o) { if (o.S) _S = o.S; if (o.EQUIPE) _E = o.EQUIPE; if (o.SET) _L = o.SET; },
-  nuvemCampos, nuvemDe, nuvemPoe, nuvemTiraRec,
+  subDetalhe, viuHora, nuvemCampos, nuvemDe, nuvemPoe, nuvemTiraRec,
   carimbar, substituidos, subResolve, limpaVelho, ocu, icDe, posDe, mapaVale,
   ACESSO, ACOPLA, camPed, AMB, BATMIC, FUNC_NOME, MAPIC, FONEI, temFone, adminDe, funcDe, BOLT, BX_ASAI, BX_LIN, CALM, CAMS, COLCHEIA, COLN, CORDAS, CORDA_CAP, CRED_CAMPOS, DONO, EV_SUG, FUNCS, GRP, GT_ASAI, GT_LIN, GT_SAI, INST, INSTI, LIBS, MESAS, MIC3, MICPED, OBI_G, OBI_PH, OBS_PH, P, RETN, RETOP, ROT_QUEM, ROT_SUG, ROT_TIPO, TEC_SUG, TOCA, acessoTxt, ambTxt, backline, blocoSet, blocosPl, brl, bxLig, cajMic, camTxt, canEd, carregar, contatosRider, cordaNome, credFalta, credVal, dig, dtxt, edCanais, ehMic, equipTabela, esc, extTxt, fichaDe, fnLab, foneFmt, gtLig, hCheg, hPass, hhmm, instDe, itensFicha, juntar, legenda, libsPdf, ligDe, linhas, listaDe, localCurto, mapaItens, mapaSvg, marcoH, minTom, money, musicos, obsEquipe, obsInst, okF, pdfNome, percDec, percOutras, percPlano, permsDe, plural, primeiro, prodAprov, prodCache, prodPed, prodSt, quemNome, quemRider, regDe, regentes, retDe, riderCab, riderHtml, riderPdf, rotItens, showHor, sisOk, tamBanda, temBaterista, temCajon, tfmt, tmin, toca, tomDe, tomTotal, verChave, verTxt, vozQ, waDe
 };

@@ -211,7 +211,8 @@ body.fsOn{overflow:hidden}
 .mxch button{display:inline-flex;align-items:center;gap:5px}
 .acs{min-width:9.5em;padding:6px 8px;font-size:.85rem}.acped{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:.8rem}
 .voltar{min-width:36px;min-height:30px!important;padding:0 10px!important;margin-right:6px;border-radius:999px;font-size:1.1rem;line-height:1} /* Etapa 3: volta para o Calisto */
-.subst{border-color:var(--accent)}.subl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.subl:last-of-type{border-bottom:0}.subb{display:flex;gap:6px;flex:none} /* v5.16 */
+.subst{border-color:var(--accent)}.subl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.subl:last-of-type{border-bottom:0}.subd{display:block;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:.86rem;line-height:1.4}.subd i{display:block;font-style:normal;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.subb{display:flex;gap:6px;flex:none} /* v5.16 */
 .qm.nv{background:var(--accent);color:#fff;position:relative}.qm.nv::after{content:'';position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e5484d;border:2px solid var(--bg,#fff)} /* 11/12 (v5.11): a função mudou e a pessoa ainda não abriu o ? */
 .perm h2{display:flex;align-items:center;gap:8px}.perm ul{margin:8px 0 0;padding-left:20px;line-height:1.5}.perm li{margin:3px 0}.perm .x{margin-left:auto}
 .qbox{background:var(--soft);border-radius:8px;padding:9px 12px;margin:8px 0 0;font-size:.86rem;line-height:1.45}.qbox ul{margin:6px 0 0;padding-left:18px}
@@ -310,7 +311,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.18</span><span style="flex:1"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.19</span><span style="flex:1"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -320,7 +321,7 @@ body.cel .rider table{display:table;overflow:visible}
 <script src="palco-nucleo.js"></script>
 <script>
 // 11/12 (Etapa 2): a lógica pura mora no palco-nucleo.js (o mesmo arquivo que vai para o Calisto)
-const {nuvemCampos,nuvemDe,nuvemPoe,nuvemTiraRec,carimbar,substituidos,subResolve,limpaVelho,ocu,icDe,posDe,mapaVale,ACESSO,ACOPLA,camPed,AMB,BATMIC,FUNC_NOME,MAPIC,FONEI,temFone,adminDe,funcDe,BOLT,BX_ASAI,BX_LIN,CALM,CAMS,COLCHEIA,COLN,CORDAS,CORDA_CAP,CRED_CAMPOS,DONO,EV_SUG,FUNCS,GRP,GT_ASAI,GT_LIN,GT_SAI,INST,INSTI,LIBS,MESAS,MIC3,MICPED,OBI_G,OBI_PH,OBS_PH,P,RETN,RETOP,ROT_QUEM,ROT_SUG,ROT_TIPO,TEC_SUG,TOCA,acessoTxt,ambTxt,backline,blocoSet,blocosPl,brl,bxLig,cajMic,camTxt,canEd,carregar,contatosRider,cordaNome,credFalta,credVal,dig,dtxt,edCanais,ehMic,equipTabela,esc,extTxt,fichaDe,fnLab,foneFmt,gtLig,hCheg,hPass,hhmm,instDe,itensFicha,juntar,legenda,libsPdf,ligDe,linhas,listaDe,localCurto,mapaItens,mapaSvg,marcoH,minTom,money,musicos,obsEquipe,obsInst,okF,pdfNome,percDec,percOutras,percPlano,permsDe,plural,primeiro,prodAprov,prodCache,prodPed,prodSt,quemNome,quemRider,regDe,regentes,retDe,riderCab,riderHtml,riderPdf,rotItens,showHor,sisOk,tamBanda,temBaterista,temCajon,tfmt,tmin,toca,tomDe,tomTotal,verChave,verTxt,vozQ,waDe}=PalcoNucleo;
+const {subDetalhe,viuHora,nuvemCampos,nuvemDe,nuvemPoe,nuvemTiraRec,carimbar,substituidos,subResolve,limpaVelho,ocu,icDe,posDe,mapaVale,ACESSO,ACOPLA,camPed,AMB,BATMIC,FUNC_NOME,MAPIC,FONEI,temFone,adminDe,funcDe,BOLT,BX_ASAI,BX_LIN,CALM,CAMS,COLCHEIA,COLN,CORDAS,CORDA_CAP,CRED_CAMPOS,DONO,EV_SUG,FUNCS,GRP,GT_ASAI,GT_LIN,GT_SAI,INST,INSTI,LIBS,MESAS,MIC3,MICPED,OBI_G,OBI_PH,OBS_PH,P,RETN,RETOP,ROT_QUEM,ROT_SUG,ROT_TIPO,TEC_SUG,TOCA,acessoTxt,ambTxt,backline,blocoSet,blocosPl,brl,bxLig,cajMic,camTxt,canEd,carregar,contatosRider,cordaNome,credFalta,credVal,dig,dtxt,edCanais,ehMic,equipTabela,esc,extTxt,fichaDe,fnLab,foneFmt,gtLig,hCheg,hPass,hhmm,instDe,itensFicha,juntar,legenda,libsPdf,ligDe,linhas,listaDe,localCurto,mapaItens,mapaSvg,marcoH,minTom,money,musicos,obsEquipe,obsInst,okF,pdfNome,percDec,percOutras,percPlano,permsDe,plural,primeiro,prodAprov,prodCache,prodPed,prodSt,quemNome,quemRider,regDe,regentes,retDe,riderCab,riderHtml,riderPdf,rotItens,showHor,sisOk,tamBanda,temBaterista,temCajon,tfmt,tmin,toca,tomDe,tomTotal,verChave,verTxt,vozQ,waDe}=PalcoNucleo;
 PalcoNucleo.usar({S:()=>S,EQUIPE:()=>EQUIPE,SET:()=>SET});
 "use strict";
 const $=id=>document.getElementById(id);
@@ -564,7 +565,7 @@ function showCard(){const sh=S.show,fix=S.recados.filter(r=>r.fix&&(chefe()||par
   const mapa='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(sh.local.replace(/^[^·]*·\s*/,''));
   return `<div class="card"><h2>📍 O show<small>${esc(sh.data)}</small></h2>
     <div class="hrs">${[['Chegada',hCheg()],['Passagem de som',hPass()],['Show',showHor()]].filter(x=>x[1]).map(([l,v])=>`<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div>
-    <div class="info">${I('Local',sh.local?esc(sh.local)+` <a class="btn mini" href="${mapa}" target="_blank" rel="noopener">Mapa</a>`:'')}${I('Carga',esc(sh.carga))}${I('Acesso',esc(acessoTxt()))}${I('Ambiente',esc(ambTxt()))}${I('Dress code','<b>'+esc(sh.dress)+'</b>')}${I('Camarim',esc(camTxt()))}${I('Comida',esc(sh.alim))}</div>
+    <div class="info">${I('Encontro',esc(sh.enc||''))}${I('Local',sh.local?esc(sh.local)+` <a class="btn mini" href="${mapa}" target="_blank" rel="noopener">Mapa</a>`:'')}${I('Carga',esc(sh.carga))}${I('Acesso',esc(acessoTxt()))}${I('Ambiente',esc(ambTxt()))}${I('Dress code','<b>'+esc(sh.dress)+'</b>')}${I('Camarim',esc(camTxt()))}${I('Comida',esc(sh.alim))}</div>
     ${fix.length?`<div class="fixos">${fix.map(r=>`<p>📌 ${esc(r.txt)} <small class="st-n">· ${esc(primeiro(r.de))}</small></p>`).join('')}</div>`:''}</div>`}
 function faltaCard(J){
   const L=[...J.faltam.map(id=>`<li class="w"><span>Falta a ficha de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.credF.map(id=>`<li class="w"><span>Falta o credenciamento de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`)];
@@ -579,7 +580,7 @@ function ckResumo(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,..
     <p class="sub">${falta.length?'Falta: '+esc(falta.slice(0,4).join(' · '))+(falta.length>4?' e mais '+(falta.length-4):''):'Tudo na mochila ✓'}</p><button class="big" data-ir="ck">Abrir o checklist ›</button></div>`}
 // 11/12 (v5.16): a ficha mudou depois do ajuste da produção: vale a ficha, e o dono e os produtores decidem (Ok · Manter o meu)
 function subCard(){if(!chefe())return '';const L=substituidos();if(!L.length)return '';
-  return `<div class="card subst"><h2>✋ Fichas mudaram depois do seu ajuste<small>${plural(L.length,'ajuste','ajustes')}</small></h2>${L.map(x=>`<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha: seu ajuste em '${esc(x.nome)}'${x.onde||''} foi substituído</span><span class="subb"><button class="mini" data-sub="${esc(x.k)}|ok">Ok</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Ok aceita a ficha; Manter o meu devolve o seu ajuste.</p></div>`}
+  return `<div class="card subst"><h2>✋ Uma ficha mudou depois do seu ajuste<small>${plural(L.length,'caso','casos')}</small></h2>${L.map(x=>{const D=subDetalhe(x);return `<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha · seu ajuste em <b>${esc(x.nome)}</b>${x.onde||''}`+(D.ficha.length?`<span class="subd"><i>Na ficha</i>${D.ficha.map(t=>esc(t)).join('<br>')}</span>`:'')+(D.meu.length?`<span class="subd"><i>Seu ajuste</i>${D.meu.map(t=>esc(t)).join('<br>')}</span>`:'')+`</span><span class="subb"><button class="mini" data-sub="${esc(x.k)}|ok">Usar a da ficha</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`}).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Confira o que mudou: <b>Usar a da ficha</b> aceita a mudança; <b>Manter o meu</b> devolve o seu ajuste.</p></div>`}
 function abaInicio(){
   const p=eu(),f=okF(p.id),J=juntar(),nv=recNovos().filter(r=>!(p.papel==='dono'&&String(r.auto||'').startsWith('prod-')));let h=avisosTopo()+subCard()+pedidoCard();
   if(!f)h+=`<button class="alerta" data-aba="ficha">📝 <b>Falta a sua ficha</b><span>leva 1 minuto e monta o seu checklist</span><i>Preencher ›</i></button>`;
@@ -762,7 +763,7 @@ const txa=(k,l,ph)=>`<label class="fl"><span>${l}</span><textarea class="f" data
 const quemSel=(attr,q,contr)=>`<select class="f" ${attr}><option value="">a definir</option>${EQUIPE.map(p=>`<option value="${p.id}"${q===p.id?' selected':''}>Produção · ${esc(primeiro(p.id))}</option>`).join('')}<option value="casa"${q==='casa'?' selected':''}>Disponível na casa</option>${contr?`<option value="contratante"${q==='contratante'?' selected':''}>Contratante / cerimonial</option>`:''}</select>`;
 const BLOCO={
   evento:()=>{const sh=S.show;return `<p class="sub">Nome, data e local são os mesmos da playlist no Calisto: mudou aqui, muda lá. Os horários ficam no <button class="mini" data-bloco="roteiro">🗒️ Roteiro</button>.</p>
-    <div class="grid2">${fld('nome','Nome do evento')}${fld('data','Data')}</div>${fld('local','Local (endereço)')}
+    <div class="grid2">${fld('nome','Nome do evento')}${fld('data','Data')}</div>${fld('local','Local (endereço)')}${fld('enc','Ponto de encontro (opcional)','Ex.: a van sai do estúdio às 9h · ou: encontro na porta de serviço')}
     <div class="grid2">${fld('publico','Público esperado','Ex.: 120 pessoas')}${fld('dress','Dress code','Ex.: roupa clara, sem estampa')}</div>
     <div class="grid2">${fld('contato','Contato no local','Nome de quem recebe a banda')}<label class="fl"><span>WhatsApp do contato</span><div class="inwa"><input class="f" data-sh="contatoWa" value="${esc(sh.contatoWa)}" placeholder="DDD e número">${dig(sh.contatoWa)?waBtn(sh.contatoWa):''}</div></label></div>
     <h4>Ambiente</h4><div class="q" style="margin-top:6px">${setChips('amb',Object.entries(AMB))}</div>
@@ -1078,7 +1079,7 @@ const onInput=e=>{
   else if(d.oi){(sh.obsInst=sh.obsInst||{})[d.oi]=t.value}
   else if(d.cx){sh.caixasRet=Math.max(0,+t.value||0);sh.cxMan=true}
   else if(d.sh){sh[d.sh]=t.type==='number'?+t.value:t.value;if(d.sh==='nome'||d.sh==='data')$('tit').textContent=sh.nome+' · '+sh.data}
-  else if(d.wa){S.wa[d.wa]=t.value}
+  else if(d.wa){if(APP&&d.wa===S.eu)S.meuWa=dig(t.value).slice(0,20);else S.wa[d.wa]=t.value} // 11/12: o próprio número vai para a ficha (a equipe toda vê)
   else if(d.cred){(S.cred[S.eu]=S.cred[S.eu]||{})[d.cred]=t.value}
   else if(d.mk){S.marcaNome=t.value}
   else if(d.mkc){S.marcaCont=t.value}
