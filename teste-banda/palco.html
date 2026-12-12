@@ -315,7 +315,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.21</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.22</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -431,13 +431,19 @@ if(!S.prodCache)S.prodCache={}; // 11/12 (v5.10): na aprovação, o dono escolhe
 if(APP){S.eu=PONTE.eu;S.simCel=false;const I=PONTE.info||{};if(I.nome)S.show.nome=I.nome;if(I.data)S.show.data=I.data;if(PONTE.aba==='ficha')S.aba='ficha'} // no app: quem sou vem da conta
 if(!S.admins)S.admins={};if(!S.mapaIc)S.mapaIc={};if(!S.prodDado)S.prodDado={};if(!S.permVisto)S.permVisto={}; // 11/12 (v5.11): admin dado pelo dono/produtor · o ? de permissões avisa quando muda
 // 11/12 (v5.7): a "versão" do rider muda quando muda algo que aparece nele
-const salvar=()=>{carimbar();const k=verChave();if(k!==S.verK){S.verK=k;S.ver=Date.now()}ST.set(JSON.stringify(S));histTrack();nuvemEnvia()};
+// v5.22: a nuvem recebe quando a pessoa para de mexer por 1,2 s (antes cada letra digitada era uma gravação, e cada aparelho lia todas)
+let envT=0;const nuvemLogo=()=>{clearTimeout(envT);envT=setTimeout(()=>{envT=0;nuvemEnvia()},1200)};
+const nuvemJa=()=>{if(envT){clearTimeout(envT);envT=0;nuvemEnvia()}};addEventListener('pagehide',nuvemJa);document.addEventListener('visibilitychange',()=>{if(document.hidden)nuvemJa()});
+const salvar=()=>{carimbar();const k=verChave();if(k!==S.verK){S.verK=k;S.ver=Date.now()}ST.set(JSON.stringify(S));histTrack();if(NUV){NV.pend=true;nuvSt()}nuvemLogo()};
 // ---------- 11/12 (Etapa 4): a nuvem. Só no app com conta (a ponte traz PONTE.nuvem); no protótipo e sem conta, nada disto roda ----------
 // NV.ult = a última versão de cada campo vista na nuvem (hash, guardado no aparelho). Mudou aqui e a nuvem não mudou → manda.
 // Mudou na nuvem → entra na tela (e no desfazer de todo mundo, para ninguém desfazer o que o outro fez). Só manda o que a pessoa pode gravar.
 var NUV=APP&&PONTE.nuvem?PONTE.nuvem:null,NV={ult:S.nuvUlt||{},visto:new Set(),adiado:false,errou:0};
 function grupoDe(k){const t=k.slice(0,k.indexOf('|')).split(':')[0];return t==='ficha'?'equipe':t}
-function hj(v){const t=JSON.stringify(v===undefined?null:v);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
+// 11/12 (v5.22): o Firestore devolve os campos de cada mapa em ordem alfabética. Com a ordem no hash, as horas (carT, palcoT) nunca batiam
+// e a tela regravava sem parar (20 mil gravações numa hora, o limite do dia). Agora o hash ignora a ordem das chaves.
+const emOrdem=v=>Array.isArray(v)?v.map(emOrdem):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=emOrdem(v[k]),o),{}):v;
+function hj(v){const t=JSON.stringify(emOrdem(v===undefined?null:v));let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
 function podeGravar(k){const i=k.indexOf('|'),t=grupoDe(k),cp=k.slice(i+1),id=k.slice(0,i).split(':')[1]||'';if(visita())return false;
   if(t==='marca')return chefe();
   if(t==='prod')return chefe()||(tecnico()&&tecAprov(S.eu)&&campoTec(cp)); // técnico: aprovado pelo dono (no aparelho dele, tecOk vem da nuvem: é o que a regra confere)
@@ -453,14 +459,17 @@ function nuvSt(){const el=$('nuvSt');if(!el||!APP)return;let t='',c='';
   else if(NV.falhou){t='⚠ A nuvem recusou uma mudança';c='w'}else if(NV.visto.size<7){t='⏳ Conectando…'}else if(NV.pend){t='⏳ Salvando…'}else{t='☁︎ Salvo na nuvem';c='ok'}
   el.textContent=t;el.className='nuvst'+(c?' '+c:'')}
 addEventListener('online',()=>nuvSt());addEventListener('offline',()=>nuvSt());
+// v5.22: freio de segurança. Se a mesma chave tentar subir mais de 12 vezes num minuto, espera o minuto acabar (o que mudou não se perde: sobe depois)
+const FREIO={},freado=k=>{const t=Date.now(),L=(FREIO[k]||[]).filter(x=>t-x<60000);FREIO[k]=L;if(L.length>=12)return true;L.push(t);return false};let freioT=0;
 function nuvemEnvia(){if(!NUV)return;const C=nuvemCampos(),ops=[];
-  for(const k in C){if(!NV.visto.has(grupoDe(k)))continue;const h=hj(C[k]);if(NV.ult[k]===h||!podeGravar(k))continue;NV.ult[k]=h;ops.push({k,v:JSON.parse(JSON.stringify(C[k]===undefined?null:C[k]))})}
-  if(!ops.length)return;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NV.pend=true;nuvSt();NUV.gravar(ops)}
+  for(const k in C){if(!NV.visto.has(grupoDe(k)))continue;const h=hj(C[k]);if(NV.ult[k]===h||!podeGravar(k))continue;
+    if(freado(k)){if(!freioT){console.warn('Calisto palco: freio na chave',k);freioT=setTimeout(()=>{freioT=0;nuvemEnvia()},60000);NV.pend=true;nuvSt()}continue}NV.ult[k]=h;ops.push({k,v:JSON.parse(JSON.stringify(C[k]===undefined?null:C[k]))})}
+  if(!ops.length){if(NV.pend&&!NV.voando&&!freioT){NV.pend=false;nuvSt()}return}NV.voando=true;S.nuvUlt=NV.ult;ST.set(JSON.stringify(S));NV.pend=true;nuvSt();NUV.gravar(ops)}
 // 11/12 (v5.21): a ficha do Modo Banda nasce com as funções que a pessoa marcou no cadastro do link (antes eram duas fichas soltas)
 function preFs(){if(!APP||visita())return false;const f=S.fichas[S.eu];if(f&&(f.ok||(f.fs||[]).length))return false;const fu=(P(S.eu).funcs||[]).filter(x=>FUNCS.includes(x));if(!fu.length)return false;fichaDe(S.eu).fs=fu.slice();return true}
 function nuvemRecebe(parte,d){
-  if(parte==='salvo'){NV.pend=false;NV.falhou=false;nuvSt();return}
-  if(parte==='erro'){((d&&d.ks)||[]).forEach(k=>delete NV.ult[k]);NV.falhou=true;NV.pend=false;nuvSt(); // 11/12: o que a nuvem recusou volta a ser tentado na próxima mudança (ex.: técnico recém-registrado)
+  if(parte==='salvo'){NV.voando=false;NV.pend=!!(envT||freioT);NV.falhou=false;nuvSt();return}
+  if(parte==='erro'){((d&&d.ks)||[]).forEach(k=>delete NV.ult[k]);NV.falhou=true;NV.pend=false;NV.voando=false;nuvSt(); // 11/12: o que a nuvem recusou volta a ser tentado na próxima mudança (ex.: técnico recém-registrado)
     if(!NV.errou++)toast(d&&d.code==='permission-denied'?'A nuvem não deixou salvar uma mudança (sem permissão)':'Não deu para salvar na nuvem agora');return}
   if(parte==='equipe'){const L=(d&&d.lista)||[];if(!L.some(p=>p.id===S.eu)&&P(S.eu).id)L.push(P(S.eu));if(L.length)EQUIPE.splice(0,EQUIPE.length,...L);d=(d&&d.fichas)||{}}
   const R=nuvemDe(parte,d),mud=[];
