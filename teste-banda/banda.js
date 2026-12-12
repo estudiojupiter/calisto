@@ -164,6 +164,7 @@ const FS = { doc, collection, onSnapshot, updateDoc, setDoc, query, where, array
 function nuvemPalco(F, db, cod, uid, cad) {
   const ref = (...p) => F.doc(db, 'bandas', cod, ...p), col = (...p) => F.collection(db, 'bandas', cod, ...p);
   let cb = null, d = null, eq = null, rec = {}, papelAnt = '';
+  const criada = new Set(); // 12/12: fichas criadas por aqui antes de a equipe da nuvem avisar
   const subs = {};
   const manda = (p, x) => { if (cb) try { cb(p, x); } catch (e) { console.warn('Calisto palco tela', p, e); } };
   const ouve = (k, alvo, fn) => { if (subs[k]) subs[k](); subs[k] = F.onSnapshot(alvo, fn, e => { console.warn('Calisto palco ouvir', k, e && e.code); fn(null); }); };
@@ -212,8 +213,11 @@ function nuvemPalco(F, db, cod, uid, cad) {
         if (tipo === 'prod' || tipo === 'marca') { const r = ref('priv', tipo); await F.updateDoc(r, junta(C)).catch(e => { if (semDoc(e)) return F.setDoc(r, aninha(C), { merge: true }); throw e; }); }
         else if (tipo === 'ficha') {
           if (id !== uid) continue;
-          const r = ref('equipe', id);
-          await F.updateDoc(r, junta(C)).catch(e => { if (semDoc(e)) return F.setDoc(r, Object.assign({ nome: String(cad.nome || 'Sem nome').slice(0, 60), wa: String(cad.wa || '').slice(0, 20), func: String(cad.func || '').slice(0, 30) }, junta(C))); throw e; });
+          const r = ref('equipe', id), base = () => Object.assign({ nome: String(cad.nome || 'Sem nome').slice(0, 60), wa: String(cad.wa || '').slice(0, 20), func: String(cad.func || '').slice(0, 30) }, junta(C));
+          // 12/12 (teste falado): o dono não passa pelo cadastro do link, então a ficha dele não existia na nuvem. O updateDoc num doc que não existe
+          // volta "sem permissão" pela regra (falta nome/wa/func), não "não existe", e o setDoc de reserva nunca rodava. Agora cria quando a equipe ainda não tem a pessoa.
+          if (eq && !eq[id] && !criada.has(id)) { await F.setDoc(r, base(), { merge: true }); criada.add(id); }
+          else await F.updateDoc(r, junta(C)).catch(e => { if (semDoc(e)) return F.setDoc(r, base()); throw e; });
         }
         else if (tipo === 'valores' || tipo === 'cred') await F.setDoc(ref(tipo, id), C[0][1] || {});
         else if (tipo === 'doc') await F.updateDoc(ref(), junta(C));
@@ -259,9 +263,9 @@ function cadastro({ titulo, intro, conta, depois, pular }) {
   const P = perfil(); let fs = funcsDe(P).slice();
   const html = () => `${intro ? `<p style="margin:0 0 10px">${intro}</p>` : ''}<input class="f" id="cdN" maxlength="40" placeholder="Seu nome" value="${esc(P.nome)}" autocomplete="name">
     ${conta ? `<input class="f" id="cdW" maxlength="20" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(P.wa)}" autocomplete="tel" style="margin-top:8px">` : ''}
-    <div class="spnote" style="margin:10px 0 4px">O que você faz no show</div><div class="row" style="flex-wrap:wrap;gap:6px">${FUNCS.filter(x => conta || x !== 'Produtor').map(x => `<button class="mini${fs.includes(x) ? ' on' : ''}" data-fn="${x}">${x}</button>`).join('')}</div><p class="spnote" style="margin:4px 0 0">Pode marcar mais de uma (ex.: Guitarra e Voz).</p>
+    <div class="spnote" style="margin:10px 0 4px">O que você faz no show</div><div class="row" style="flex-wrap:wrap;gap:6px">${FUNCS.filter(x => conta || (x !== 'Produtor' && x !== 'Técnico de som')).map(x => `<button class="mini${fs.includes(x) ? ' on' : ''}" data-fn="${x}">${x}</button>`).join('')}</div><p class="spnote" style="margin:4px 0 0">Pode marcar mais de uma (ex.: Guitarra e Voz).</p>
     ${fs.includes('Produtor') ? '<p class="spnote">Produtor mexe no set e nas informações, como quem criou. Quem criou o set confirma antes.</p>' : ''}${fs.some(f => /bateria|percuss/i.test(f)) ? '<p class="spnote">Bateria e percussão abrem as músicas em "Só letra" (dá para trocar no ⋯ de cada música).</p>' : ''}
-    <button class="big primary" data-a="ok" style="margin-top:10px">Pronto <span>›</span></button>${conta ? '<p class="spnote">Aparece para a banda. Fica guardado para os próximos shows.</p>' : ''}`;
+    <button class="big primary" data-a="ok" style="margin-top:10px">Pronto <span>›</span></button>${conta ? '<p class="spnote">Aparece para a banda. Fica guardado para os próximos shows.</p>' : '<p class="spnote">Sem a conta, isto fica só neste aparelho e a banda não recebe. Para entrar na equipe (e pedir acesso de técnico de som ou de produtor), toque em Entrar com Google.</p>'}`;
   app.modal(titulo || 'Quem é você na banda?', html(), e => {
     const c = e.target.closest('[data-fn]');
     if (c) { P.nome = document.getElementById('cdN').value; const w = document.getElementById('cdW'); if (w) P.wa = w.value; const f = c.dataset.fn; fs = fs.includes(f) ? fs.filter(x => x !== f) : fs.concat(f); fs.sort((a, b) => FUNCS.indexOf(a) - FUNCS.indexOf(b)); document.getElementById('mBody').innerHTML = html(); return; }
