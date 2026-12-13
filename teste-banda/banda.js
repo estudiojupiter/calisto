@@ -696,7 +696,7 @@ function dono() {
       const cod = p.lixo.cod;
       try {
         for (const sub of ['notas', 'abriu', 'equipe', 'priv']) { const q = await getDocs(collection(db, 'bandas', cod, sub)).catch(() => null); if (!q) continue; const b = writeBatch(db); q.forEach(x => b.delete(x.ref)); await b.commit(); }
-        await deleteDoc(doc(db, 'bandas', cod)); delete p.lixo; app.save();
+        await deleteDoc(doc(db, 'bandas', cod)); const q = app.state().pls.find(x => x.id === p.id); if (q) delete q.lixo; delete p.lixo; app.save(); // a sincronização pode ter trocado a playlist por uma cópia
       } catch (x) { console.warn('Calisto banda lixeira', x); }
     }
   }
