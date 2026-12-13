@@ -14,7 +14,7 @@
 // "trava" no info = as informações sensíveis já estão na parte protegida. Sem ela (regras antigas), tudo continua no info, como antes.
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, collection, serverTimestamp, writeBatch, onSnapshot, arrayUnion, arrayRemove, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, collection, serverTimestamp, writeBatch, onSnapshot, arrayUnion, arrayRemove, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CFG = {
   apiKey: 'AIzaSyBuAc6ADu1qf5RIIGPdY_oB_jHRGCB5WXs',
@@ -666,7 +666,7 @@ async function visita(cod) {
 
   onSnapshot(doc(db, 'bandas', cod), snap => {
     if (!snap.exists()) return fim(true);
-    const d = snap.data(); if (!d.ativo) return fim(false);
+    const d = snap.data(); if (!d.ativo) return fim(!!d.apagadoEm); // 13/12: na lixeira conta como apagado
     if (snap.metadata.hasPendingWrites && D) { D = d; return; } // o que este aparelho acabou de mandar já está na tela
     D = d; por(DK, { info: d.info, set: d.set, donoNome: d.donoNome, admins: d.admins || [], produtores: d.produtores || [], dono: d.dono });
     aplicar(); desenhar(); app.avisos();
@@ -684,11 +684,23 @@ async function visita(cod) {
 // =====================================================================================================
 // PORTA 2 · o app. Quem criou o set (p.banda) e quem tem o set ligado (p.lig, veio do "Adicionar ao meu Calisto")
 // =====================================================================================================
+const LIXO_DIAS = 30; // 13/12: dias que um set apagado fica na lixeira
 function dono() {
   const fb = getApps().length ? getApp() : initializeApp(CFG); // o mesmo app da sincronização: o login é o mesmo
   const auth = getAuth(fb), db = getFirestore(fb);
   let user = null;
-  onAuthStateChanged(auth, u => { user = u && !u.isAnonymous ? u : null; if (user) { agendar(); ligar(); } });
+  // 13/12 (lixeira): set apagado há mais de 30 dias sai de vez (equipe, fichas, notas, quem abriu e o próprio set). Se falhar, tenta na próxima entrada
+  async function limparLixo() {
+    for (const p of app.state().pls) {
+      if (!p.lixo || Date.now() - p.lixo.em < LIXO_DIAS * 864e5) continue;
+      const cod = p.lixo.cod;
+      try {
+        for (const sub of ['notas', 'abriu', 'equipe', 'priv']) { const q = await getDocs(collection(db, 'bandas', cod, sub)).catch(() => null); if (!q) continue; const b = writeBatch(db); q.forEach(x => b.delete(x.ref)); await b.commit(); }
+        await deleteDoc(doc(db, 'bandas', cod)); delete p.lixo; app.save();
+      } catch (x) { console.warn('Calisto banda lixeira', x); }
+    }
+  }
+  onAuthStateChanged(auth, u => { user = u && !u.isAnonymous ? u : null; if (user) { agendar(); ligar(); limparLixo(); } });
 
   const linkDe = cod => base() + '?banda=' + cod;
   const novoCod = () => { const A = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10)); return [...r].map(x => A[x % A.length]).join(''); };
@@ -817,10 +829,12 @@ function dono() {
       return;
     }
     if (!p.banda) {
-      app.modal('🎸 Modo banda', `<p style="margin:0 0 10px">Manda <b>${esc(p.name)}</b> para a banda com um link. Os músicos abrem no celular <b>sem baixar nada</b>: setlist na ordem, tom e capo do show, cifras, blocos, falas e recados.</p>
+      const lx = p.lixo && Date.now() - p.lixo.em < LIXO_DIAS * 864e5 ? p.lixo : null, dm = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      app.modal('🎸 Modo banda', `${lx ? `<div class="spnote" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">🗑️ <b>Você apagou o set desta playlist em ${dm(lx.em)}.</b> Dá para recuperar até ${dm(lx.em + LIXO_DIAS * 864e5)}, com a equipe, as fichas e o link de antes.<button class="big" data-a="recuperar" style="margin-top:8px">↩︎ Recuperar o set <span>›</span></button></div>` : ''}<p style="margin:0 0 10px">Manda <b>${esc(p.name)}</b> para a banda com um link. Os músicos abrem no celular <b>sem baixar nada</b>: setlist na ordem, tom e capo do show, cifras, blocos, falas e recados.</p>
         <p class="spnote">O que você mudar nesta playlist chega sozinho para eles. Quem entra com a conta vê também endereço, contatos e combinados, e se cadastra na equipe.</p>
         <button class="big primary" data-a="criar">Criar o set de banda <span>›</span></button>`,
-        async e => { const b = e.target.closest('[data-a="criar"]'); if (!b) return; b.disabled = true; b.firstChild.textContent = 'Criando…';
+        async e => { const rc = e.target.closest('[data-a="recuperar"]'); if (rc && lx) { rc.disabled = true; try { await updateDoc(doc(db, 'bandas', lx.cod), { ativo: !lx.b.parado, apagadoEm: deleteField(), u: serverTimestamp() }); p.banda = lx.b; delete p.lixo; enviados.set(lx.cod, null); app.save(); app.redraw(); app.toast('Set recuperado. O link voltou a funcionar.'); painel(p, 'banda'); } catch (x) { console.warn('Calisto banda', x); rc.disabled = false; toastErro('Não deu para recuperar agora. Tente de novo.'); } return; }
+          const b = e.target.closest('[data-a="criar"]'); if (!b) return; b.disabled = true; b.firstChild.textContent = 'Criando…';
           try { await criar(p); app.toast('Set de banda criado. Preencha as Informações e mande o link.'); painel(p, 'infoEd'); }
           catch (x) { console.warn('Calisto banda', x); b.disabled = false; b.firstChild.textContent = 'Criar o set de banda '; toastErro('Não consegui criar agora. Tente de novo daqui a pouco.'); } }, null, 'Fechar');
       return;
@@ -874,9 +888,10 @@ function dono() {
       else if (a === 'apagar') {
         if (!(t.dataset.arm && Date.now() - t.dataset.arm < 3000)) { t.dataset.arm = Date.now(); t.firstChild.textContent = 'Toque de novo para apagar o set '; return; }
         try {
-          for (const sub of ['notas', 'abriu', 'equipe', 'priv']) { const q = await getDocs(collection(db, 'bandas', B.cod, sub)).catch(() => null); if (!q) continue; const b = writeBatch(db); q.forEach(x => b.delete(x.ref)); await b.commit(); }
-          await deleteDoc(doc(db, 'bandas', B.cod));
-          enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast('Set de banda apagado. A playlist continua aqui.');
+          // 13/12 (lixeira): o set não some na hora. Fica desligado 30 dias e dá para recuperar no 🎸 desta playlist; depois sai de vez (limparLixo)
+          await updateDoc(doc(db, 'bandas', B.cod), { ativo: false, apagadoEm: serverTimestamp(), u: serverTimestamp() });
+          p.lixo = { cod: B.cod, em: Date.now(), b: B };
+          enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast('Set apagado. Dá para recuperar por 30 dias no 🎸 Modo banda desta playlist.');
         } catch (x) { console.warn('Calisto banda', x); toastErro('Não consegui apagar agora. Tente de novo.'); }
       }
     }, null, 'Pronto');
@@ -937,7 +952,7 @@ function dono() {
     const S = app.state(), p = S.pls.find(x => x.lig === cod); if (!p) return;
     if (!d || !d.ativo) {
       ligD[cod] = null;
-      if (!p.ligFim) { p.ligFim = d ? 'parado' : 'apagado'; delete p.ligH; app.save(); app.redraw(); app.toast(`O set "${p.name}" ${d ? 'parou de ser compartilhado' : 'foi apagado'}. A playlist fica como cópia.`, true); }
+      if (!p.ligFim) { p.ligFim = d && !d.apagadoEm ? 'parado' : 'apagado'; delete p.ligH; app.save(); app.redraw(); app.toast(`O set "${p.name}" ${d && !d.apagadoEm ? 'parou de ser compartilhado' : 'foi apagado'}. A playlist fica como cópia.`, true); }
       return;
     }
     ligD[cod] = d;
