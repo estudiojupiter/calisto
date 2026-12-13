@@ -7,7 +7,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
   sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp,
-  Timestamp, onSnapshot, setDoc, addDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  Timestamp, onSnapshot, setDoc, addDoc, deleteField, getDocFromServer, getDocsFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const fb = getApps().length ? getApp() : initializeApp({ // 06/12: o banda.js usa o mesmo app (mesmo login)
   apiKey: 'AIzaSyBuAc6ADu1qf5RIIGPdY_oB_jHRGCB5WXs',
@@ -63,8 +63,9 @@ async function pull() {
   // 20/11: busca tudo da nuvem ANTES de ler o aparelho. Antes lia o aparelho, esperava a rede e aplicava a foto velha:
   // o que a pessoa criava ou editava durante a espera (ex.: "Gravar agora" quando o outro aparelho mandava o sinal) sumia.
   const [snap, m] = await Promise.all([
-    getDocs(query(collection(db, 'users', user.uid, 'songs'), where('u', '>', Timestamp.fromMillis(Math.max(0, st.last - 60000))))),
-    getDoc(doc(db, 'users', user.uid, 'meta', 'state'))]);
+    getDocsFromServer(query(collection(db, 'users', user.uid, 'songs'), where('u', '>', Timestamp.fromMillis(Math.max(0, st.last - 60000))))),
+    getDocFromServer(doc(db, 'users', user.uid, 'meta', 'state'))]);
+  // 13/12: só do servidor. Antes, sem rede, a leitura vinha da cópia guardada (velha) e o envio seguinte passava por cima da nuvem
   // daqui até o fim não há mais espera: nada que a pessoa fizer se perde
   const S = app.state();
   let songs = S.songs.slice(), pls = S.pls, prefs = S.prefs, singers = (S.ui.singers || []).slice();
@@ -109,8 +110,9 @@ async function pull() {
         singers = [...new Set(rm.singers.concat(singers))];
       } else { pls = rm.pls; prefs = rm.prefs; singers = rm.singers; st.mh = hash(JSON.stringify(rm)); st.mb = v.j; }
       changed = true;
-    } else if (ms > st.mlast && localDirty && st.mb) { // mexeu aqui e no outro aparelho: junta (e o push manda o resultado)
-      const mg = merge3(JSON.parse(st.mb), metaOf(S), JSON.parse(v.j));
+    } else if (ms > st.mlast && localDirty) { // mexeu aqui e no outro aparelho: junta (e o push manda o resultado)
+      // 13/12: sem a base (aparelho antigo), junta assim mesmo: nada que só existe na nuvem some
+      const mg = merge3(st.mb ? JSON.parse(st.mb) : { pls: [], prefs: {}, singers: [] }, metaOf(S), JSON.parse(v.j));
       pls = mg.pls; prefs = mg.prefs; singers = mg.singers; changed = true;
     }
     if (ms > st.mlast) st.mlast = ms;
@@ -146,9 +148,19 @@ async function push() {
     keep();
   }
   if (metaDirty) {
-    const b = writeBatch(db);
-    b.set(doc(db, 'users', user.uid, 'meta', 'state'), { j: mj, u: serverTimestamp() });
-    await b.commit(); st.mh = mh; st.mb = mj; keep();
+    // 13/12: confere e grava junto (transação). Se outro aparelho subiu depois da última puxada, não passa por cima: puxa e junta de novo.
+    // E guarda a versão que estava na nuvem (users/<id>/versoes/v0..v47: uma por hora, as últimas 48 horas), para dar para voltar.
+    const ref = doc(db, 'users', user.uid, 'meta', 'state'), hora = Math.floor(Date.now() / 3600e3);
+    const ok = await runTransaction(db, async tx => {
+      const cur = await tx.get(ref), cu = cur.exists() && cur.data().u ? cur.data().u.toMillis() : 0;
+      if (cu > st.mlast) return false;
+      if (cur.exists() && st.vh !== hora) tx.set(doc(db, 'users', user.uid, 'versoes', 'v' + (hora % 48)), { j: cur.data().j, de: cur.data().u || null, dev: DEV, u: serverTimestamp() });
+      tx.set(ref, { j: mj, u: serverTimestamp() });
+      return true;
+    });
+    if (!ok) { again = true; return ops.length; }
+    st.vh = hora; st.mh = mh; st.mb = mj;
+    keep();
   }
   try { await setDoc(doc(db, 'users', user.uid, 'meta', 'ping'), { dev: DEV, u: serverTimestamp() }); } catch (e) {}
   return ops.length + (metaDirty ? 1 : 0);
