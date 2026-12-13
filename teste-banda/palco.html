@@ -315,7 +315,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.23</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.24</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -635,7 +635,7 @@ function ckResumo(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,..
     <p class="sub">${falta.length?'Falta: '+esc(falta.slice(0,4).join(' · '))+(falta.length>4?' e mais '+(falta.length-4):''):'Tudo na mochila ✓'}</p><button class="big" data-ir="ck">Abrir o checklist ›</button></div>`}
 // 11/12 (v5.16): a ficha mudou depois do ajuste da produção: vale a ficha, e o dono e os produtores decidem (Ok · Manter o meu)
 function subCard(){if(!editaTec())return '';const L=substituidos();if(!L.length)return '';
-  return `<div class="card subst"><h2>✋ Uma ficha mudou depois do seu ajuste<small>${plural(L.length,'caso','casos')}</small></h2>${L.map(x=>{const D=subDetalhe(x);return `<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha · seu ajuste em <b>${esc(x.nome)}</b>${x.onde||''}`+(D.ficha.length?`<span class="subd"><i>Na ficha</i>${D.ficha.map(t=>esc(t)).join('<br>')}</span>`:'')+(D.meu.length?`<span class="subd"><i>Seu ajuste</i>${D.meu.map(t=>esc(t)).join('<br>')}</span>`:'')+`</span><span class="subb"><button class="mini" data-sub="${esc(x.k)}|ok">Usar a da ficha</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`}).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Confira o que mudou: <b>Usar a da ficha</b> aceita a mudança; <b>Manter o meu</b> devolve o seu ajuste.</p></div>`}
+  return `<div class="card subst"><h2>✋ Uma ficha mudou depois do seu ajuste<small>${plural(L.length,'caso','casos')}</small></h2>${L.map(x=>{const D=subDetalhe(x);return `<div class="subl"><span><b>${esc(primeiro(x.pid))}</b> mudou a ficha · seu ajuste em <b>${esc(x.nome)}</b>${x.onde||''}`+(D.ficha.length?`<span class="subd"><i>Na ficha</i>${D.ficha.map(t=>esc(t)).join('<br>')}</span>`:'')+(D.meu.length?`<span class="subd"><i>Seu ajuste</i>${D.meu.map(t=>esc(t)).join('<br>')}</span>`:'')+`</span><span class="subb">${x.k[0]==='m'?`<button class="mini" data-vermapa="${esc(x.k.slice(2))}">🔎 Ver no mapa</button>`:`<button class="mini" data-ir="prod" data-bl="mics">🔎 Ver na lista</button>`}<button class="mini" data-sub="${esc(x.k)}|ok">Usar a da ficha</button><button class="mini" data-sub="${esc(x.k)}|manter">Manter o meu</button></span></div>`}).join('')}<p class="note" style="margin:8px 0 0">Vale sempre a mudança mais recente. Confira o que mudou: <b>Usar a da ficha</b> aceita a mudança; <b>Manter o meu</b> devolve o seu ajuste.</p></div>`}
 function abaInicio(){
   const p=eu(),f=okF(p.id),J=juntar(),nv=recNovos().filter(r=>!(p.papel==='dono'&&String(r.auto||'').startsWith('prod-')));let h=avisosTopo()+subCard()+pedidoCard();
   if(!f)h+=eu().papel==='dono'?`<button class="alerta" data-aba="ficha">🎸 <b>O que você toca neste show?</b><span>você já é o dono; só falta o seu instrumento para o mapa e o rider</span><i>Marcar ›</i></button>`:`<button class="alerta" data-aba="ficha">📝 <b>Falta a sua ficha</b><span>leva 1 minuto e monta o seu checklist</span><i>Preencher ›</i></button>`; // 12/12: o dono não precisa se apresentar, só dizer o instrumento
@@ -1083,6 +1083,7 @@ document.addEventListener('click',e=>{
   if(d.credc){sh.credCampos=sh.credCampos.includes(d.credc)?sh.credCampos.filter(y=>y!==d.credc):CRED_CAMPOS.filter(c=>c===d.credc||sh.credCampos.includes(c));return keep()}
   if(d.sisok){const x=S.show.sis.find(y=>y.k===d.sisok);if(String(x.t||'').trim()&&x.ok!==false){toast('Já está ok pela marca e modelo');return}x.ok=!x.ok;return keep()}
   if(d.lg){const [id,v]=d.lg.split('|');S.valores[id]=S.valores[id]||{};S.valores[id].tr=v;return keep()}
+  if(d.vermapa){MFS=true;SEL=d.vermapa;VZ.z=1;VZ.x=VZ.y=0;salvar();draw();return} // 13/12: do aviso "ficha mudou" direto para o item no mapa ampliado
   if(d.mhide){if(d.mhide===SEL)SEL=null;limpaVelho('m|'+d.mhide);S.mapaOculto[d.mhide]=!ocu(d.mhide);return keep()}
   if(d.sub){const i=d.sub.lastIndexOf('|'),manter=d.sub.slice(i+1)==='manter';subResolve(d.sub.slice(0,i),manter);keep();toast(manter?'Seu ajuste voltou e vale de novo':'Ok: vale a ficha',!manter);return}
   if(d.mxf){S.mxF=d.mxf;return keep()}

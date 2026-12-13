@@ -294,14 +294,22 @@ function substituidos(){const S=S_(),R=[];juntar();SUBC.forEach(x=>R.push(x));
 // 11/12 (teste real): o que mudou na ficha (antes → agora) e o que era o seu ajuste, para decidir na hora
 const CAN_L={fonte:'Fonte',lig:'Microfone / ligação',ped:'Pedestal',p48:'Phantom 48V',obs:'Observação'};
 const vTxt=v=>v===true?'sim':v===false?'não':Array.isArray(v)?v.join(', '):String(v==null||v===''?'—':v);
-function subDetalhe(x){const C=CB(),k='f|'+x.pid+'|'+(x.fn||'_fs'),J=t=>{try{return JSON.parse(t)}catch(e){return null}},a=J(C.ant[k]),b=J(C.sig[k]),ficha=[],meu=[];
+function subDetalhe(x){const C=CB(),k='f|'+x.pid+'|'+(x.fn||'_fs'),J=t=>{try{return JSON.parse(t)}catch(e){return null}},a=J((C.ant||{})[k]),b=J((C.sig||{})[k]),ficha=[],meu=[];
   if(x.fn==='_fs'||!x.fn){if(a&&b)ficha.push('Funções: '+vTxt(a)+' → '+vTxt(b))}
   else{const Q=((INST[x.fn]||{}).q||[]).filter(q=>q.k),ks=new Set([...Object.keys(a||{}),...Object.keys(b||{})]);
     for(const kk of ks){const va=(a||{})[kk],vb=(b||{})[kk];if(JSON.stringify(va)===JSON.stringify(vb))continue;const q=Q.find(q=>q.k===kk);ficha.push((q?(typeof q.l==='function'?q.l():q.l):kk)+': '+vTxt(va)+' → '+vTxt(vb))}
     if(!a&&b)ficha.unshift(fnLab(x.fn)+' entrou na ficha')}
   if(x.meu==='off')meu.push('Você tinha tirado este canal. A ficha pede: '+[x.ficha.fonte,x.ficha.lig].filter(Boolean).join(' · '));
   else if(x.meu)for(const c in CAN_L)if(c in x.meu&&JSON.stringify(x.meu[c])!==JSON.stringify(x.ficha[c]))meu.push(CAN_L[c]+': o seu era '+vTxt(x.meu[c])+' · a ficha pede '+vTxt(x.ficha[c]));
-  if(x.k[0]==='m')meu.push('Você tinha mexido na posição, no tamanho ou nos ícones deste item. Com a ficha, ele volta para o lugar automático.');
+  if(x.k[0]==='m'){ // 13/12 (pedido do Gui): dizer exatamente qual foi o ajuste do mapa, não "posição, tamanho ou ícones"
+    const S=S_(),id=x.k.slice(2),Q=(S.mapa||{})[id],ic=(S.mapaIc||{})[id]||[],o=mapaItens(juntar()).find(i=>i.id===id);
+    if((S.mapaOculto||{})[id])meu.push('Você tinha tirado este item do mapa.');
+    if(Q&&Q.w&&o&&(Q.w!==o.w||Q.h!==o.h))meu.push('Você tinha mudado o tamanho.');
+    if(Q&&Q.x!=null&&o&&(Q.x!==o.x||Q.y!==o.y))meu.push('Você tinha arrastado para outro lugar do palco.');
+    if(ic.length)meu.push('Você tinha posto '+(ic.length>1?'os ícones ':'o ícone ')+ic.map(k=>(MAPIC[k]||[k])[0]).join(', ')+'.');
+    if(!meu.length)meu.push('Você tinha mexido neste item do mapa.');
+    meu.push('Usando a ficha, ele volta para o lugar e o jeito automáticos.');
+    if(!ficha.length)ficha.push('Mudou o que vai no mapa (instrumento, retorno ou fone).')}
   return {ficha,meu}}
 // a produção mexeu de novo num ajuste que a ficha tinha passado por cima: o ajuste velho sai antes (não volta escondido)
 const limpaVelho=k=>{if(substituidos().some(x=>x.k===k))subResolve(k,false)};
