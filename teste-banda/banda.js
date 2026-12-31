@@ -74,7 +74,7 @@ const NOME_PAPEL = { dono: 'Quem criou o set', produtor: 'Produtor', admin: 'Adm
 const waNum = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d.length >= 12 ? d : ''; };
 const waFmt = t => { const d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : t; };
 
-// data do show ("qua 16/12", "16/12/2026") → para ordenar a pasta 🎸 e arquivar o que já passou
+// data do show ("qua 16/12", "16/12/2026") → para ordenar a aba Eventos
 function quandoDe(txt) {
   const m = String(txt || '').match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/); if (!m) return null;
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
@@ -612,7 +612,7 @@ async function visita(cod) {
     const songs = L.map(id => Object.assign({ id }, so[id]));
     for (const id of L) { const t = (D.set.tr || {})[id] || 0, c = (D.set.cp || {})[id] || 0; if (t || c) prefs[id] = Object.assign(t ? { tr: t } : {}, c ? { c } : {}); }
     const nome = '🎸 ' + ((D.info && D.info.nome) || D.set.nome || 'Set da banda');
-    app.modal('Adicionar ao meu Calisto', `<p style="margin:0 0 10px">O show <b>${esc(nome)}</b> vai para a pasta 🎸 do seu Calisto, com as ${L.length} músicas, as Informações, o tom e o capo.</p>
+    app.modal('Adicionar ao meu Calisto', `<p style="margin:0 0 10px">O show <b>${esc(nome)}</b> vai para a aba Eventos do seu Calisto, com as ${L.length} músicas, as Informações, o tom e o capo.</p>
       <p class="spnote">Daí em diante você abre por lá, sem precisar deste link: o que a banda mudar chega sozinho, e quem criou o set continua vendo quem abriu. Entre na sua conta do Calisto para o show aparecer.</p>
       <button class="big primary" data-a="ok">Adicionar e abrir meu Calisto <span>›</span></button>`, e => {
       if (!e.target.closest('[data-a="ok"]')) return;
@@ -993,7 +993,7 @@ function dono() {
     const K = 'calisto.banda.cad.' + cod; if (ler(K, 0)) return; // pergunta uma vez por aparelho; depois fica em 📋 Infos › Banda › Meu cadastro
     let tem = false; try { tem = (await getDoc(doc(db, 'bandas', cod, 'equipe', user.uid))).exists(); } catch (e) { return; }
     por(K, 1); if (tem) return;
-    const intro = `<b>${esc(p.name)}</b> já está no seu Calisto, na pasta 🎸. Daqui pra frente, abra por aqui: não precisa mais do link. O que mudar no set chega sozinho.<br><br>Para a banda saber quem é quem:`;
+    const intro = `<b>${esc(p.name)}</b> já está no seu Calisto, na aba Eventos. Daqui pra frente, abra por aqui: não precisa mais do link. O que mudar no set chega sozinho.<br><br>Para a banda saber quem é quem:`;
     setTimeout(() => cadastro({ titulo: 'Você está no show', intro, conta: true, depois: P => gravarEquipe(db, cod, user.uid, P).then(() => { ligAbriu[cod] = 0; ligAplicar(cod, ligD[cod]); app.toast(pedeProd(P) ? 'Pronto. Quem criou o set vai confirmar você como produtor.' : 'Pronto, você está na equipe.'); }).catch(() => toastErro('Não deu para salvar o cadastro agora.')) }), primeira ? 600 : 0);
   }
   // admin e produtor no app: o que mexem na playlist ligada vai para a banda (mesma tela, mesmo jeito do dono)
@@ -1079,16 +1079,9 @@ function dono() {
     app.save(); app.close(); app.redraw(); app.toast('Pronto: a playlist ficou como cópia.');
   }
 
-  // ---------- pasta 🎸: data do show e arquivo automático do que já passou (uma vez; se a pessoa desarquivar, fica) ----------
+  // ---------- aba Eventos: data do show. 31/12 (Gui): nada é arquivado sozinho, só quando a pessoa escolhe ----------
   const quando = p => quandoDe(p.banda ? (p.banda.info || {}).data : p.ligData);
-  function arquivarPassados() {
-    const ontem = Date.now() - 36 * 3600e3; let mudou = false;
-    for (const p of app.state().pls) { if (!(p.banda || p.lig) || p.arqAuto || p.arch) continue; const q = quando(p); if (q && q.t < ontem) { p.arch = true; p.arqAuto = 1; mudou = true; } }
-    return mudou;
-  }
-  if (arquivarPassados()) app.save();
-
   window.calistoBanda = { painel, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
     edita: p => !!(user && p && p.lig && !p.ligFim && ligD[p.lig] && editaSet(papel(ligD[p.lig], user.uid))), quando };
-  app.redraw(); // a gaveta 🎸 aparece agora que o módulo está no app
+  app.redraw(); // as datas da aba Eventos aparecem agora que o módulo está no app
 }
