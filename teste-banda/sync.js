@@ -1,6 +1,7 @@
 // Calisto · login e sincronização (Firebase). Só entra na versão oficial (montar-site.py).
 // Modelo: users/{uid}/songs/{id} = {j: JSON da música, u: hora do servidor, del?: true}
 //         users/{uid}/meta/state  = {j: JSON {pls, prefs, singers}, u}
+//         users/{uid}/meta/pastas = {j: JSON [{id, nome, em}], u}   (31/12)
 // O aparelho continua guardando tudo (funciona sem internet); a nuvem só junta Mac e celular.
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
@@ -166,13 +167,42 @@ async function push() {
   return ops.length + (metaDirty ? 1 : 0);
 }
 
+// ---------- 31/12: pastas das playlists (users/{uid}/meta/pastas) ----------
+// Num documento só delas, de propósito: o app antigo regrava o meta/state sem as pastas, e os dois ficariam regravando um por cima do outro.
+// Lê e grava na mesma transação e só grava se mudou. O que este aparelho já sincronizou fica numa chave própria: {uid, b: JSON da última versão junta}.
+const PKEY = 'calisto.pastas.sync';
+let P = {}; try { P = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) {} // lida uma vez, junto com as pastas desta aba: outra aba do mesmo navegador não troca a base por baixo
+const keepP = b => { P.b = b; try { localStorage.setItem(PKEY, J(P)); } catch (e) {} };
+async function pastasSync() {
+  if (!app.juntaPastas) return 0;
+  const uid = user.uid, ref = doc(db, 'users', uid, 'meta', 'pastas');
+  if (P.uid !== uid) P = { uid };
+  const loc = app.state().pastas, lj = J(loc);
+  const r = await runTransaction(db, async tx => {
+    const d = await tx.get(ref), rem = d.exists() ? JSON.parse(d.data().j) : null;
+    const out = !rem ? loc                                  // conta ainda sem pastas na nuvem: sobe as daqui
+      : !P.b ? app.juntaPastas(rem, loc)                    // 1ª vez neste aparelho: vale a nuvem, e entram as que só existem aqui
+      : lj === P.b ? rem                                    // não mexeu aqui: vale a nuvem
+      : merge3({ pls: JSON.parse(P.b) }, { pls: loc }, { pls: rem }).pls; // mexeu aqui: junta pasta por pasta
+    const oj = J(out), grava = !rem || oj !== J(rem);
+    if (grava) tx.set(ref, { j: oj, u: serverTimestamp() });
+    return { oj, grava };
+  });
+  if (!user || user.uid !== uid) return 0;
+  if (r.grava) { try { await setDoc(doc(db, 'users', uid, 'meta', 'ping'), { dev: DEV, u: serverTimestamp() }); } catch (e) {} }
+  if (J(app.state().pastas) !== lj) { keepP(lj); again = true; return 0; } // mexeu durante a espera: a base vira o que já foi levado em conta, e a próxima volta junta só o que mudou depois
+  if (r.oj !== lj) app.apply({ pastas: JSON.parse(r.oj) });
+  keepP(r.oj);
+  return r.grava ? 1 : 0;
+}
+
 async function sync(manual) {
   if (!user) return;
   if (busy) { again = true; return; }
   busy = true; show('sync');
   try {
     await pull();
-    const n = await push();
+    const n = await push() + await pastasSync();
     try { await histSync(); } catch (e) { console.warn('Calisto histórico', e); }
     lastOk = Date.now(); show('ok');
     if (manual) app.toast(n ? `Sincronizado (${n} mudança${n > 1 ? 's' : ''} enviada${n > 1 ? 's' : ''})` : 'Tudo sincronizado');
