@@ -858,7 +858,7 @@ function dono() {
     }
     aba = aba || 'info';
     const B = p.banda, link = linkDe(B.cod), d = { dono: user.uid, admins: B.admins || [], produtores: B.prod || [] };
-    const tabs = abas(aba), nomeEv = app.evNome(p); // 31/12: playlist de evento = tela do evento (título, playlist em cima e ⋯)
+    const tabs = abas(aba, app.evSimples && app.evSimples(p)), nomeEv = app.evNome(p); // 31/12: playlist de evento = tela do evento (título, playlist em cima e ⋯)
     let corpo = '';
     if (aba === 'info') {
       const J = infoDe(p);
@@ -950,7 +950,7 @@ function dono() {
     } else { const L = ligD[cod] || {}; d = L; seq = (L.set && L.set.seq) || []; Object.assign(so, L.songs || {}); tr = (L.set && L.set.tr) || {}; }
     return { eu: user ? user.uid : 'visita', nuvem: user ? nuvemPalco(FS, db, cod, user.uid, { nome: quemSou(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(EQ, d || {}), set: setPalco(seq, so, tr), info: { nome: (I && I.nome) || (p && p.name) || '', data: (I && I.data) || '' } };
   }
-  const abas = aba => `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações'], ['banda', 'Banda'], ['palco', '🎛️ Palco']].map(([k, n]) => `<button class="${aba.startsWith(k) ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
+  const abas = (aba, simples) => `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações'], ['banda', 'Banda'], ['palco', '🎛️ Palco']].filter(x => !simples || x[0] !== 'palco' || aba === 'palco').map(([k, n]) => `<button class="${aba.startsWith(k) ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
 
   // anotações e recados da banda também aparecem no palco de quem criou o set e de quem tem o set ligado
   const codDe = plId => { const p = plId && app.state().pls.find(x => x.id === plId); return !p ? '' : p.lig ? (p.ligFim ? '' : p.lig) : p.banda && p.banda.cod && !p.banda.parado ? p.banda.cod : ''; };
@@ -1060,7 +1060,7 @@ function dono() {
       try { await setDoc(doc(db, 'bandas', p.lig, 'priv', 'info'), Object.assign(pick(infoNovo, PRIV), { u: serverTimestamp() })); await updateDoc(doc(db, 'bandas', p.lig), { info: pub, u: serverTimestamp() }); }
       catch (x) { console.warn('Calisto banda info', x); toastErro('Não deu para salvar as Informações agora.'); }
     };
-    app.modal(p.name, abas(aba) + corpo, async e => {
+    app.modal(p.name, abas(aba, app.evSimples && app.evSimples(p)) + corpo, async e => {
       if (app.evToque(e)) return;
       const t = e.target.closest('[data-tab],[data-a],[data-adm],[data-prod],[data-pal]'); if (!t) return;
       if (t.dataset.tab) { if (infoNovo) { clearTimeout(tI); await gravar(); } return ligPainel(p, t.dataset.tab); }
