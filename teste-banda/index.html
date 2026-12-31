@@ -497,7 +497,7 @@ html{-webkit-tap-highlight-color:transparent}
   <div id="vSpo" hidden><p class="spnote" id="spNote"></p></div>
   <div id="vEv" hidden><div class="row"><button class="primary" id="newEv">+ Evento</button></div></div>
   <div id="vPl" hidden>
-    <div class="plhead"><button id="plBack" aria-label="Voltar às playlists">←</button><h2 id="plName"></h2><button class="mini" id="plRen">Renomear</button></div>
+    <div class="plhead"><button id="plBack" aria-label="Voltar">←</button><h2 id="plName"></h2><button class="mini" id="plRen">Renomear</button></div>
     <div class="plmeta" id="plMeta"></div>
     <div class="row plbar">
       <button class="primary" id="plPlay" hidden>▶ Tocar</button>
@@ -843,7 +843,7 @@ window.calistoApp={state:()=>({songs,pls,prefs,ui,pastas,eventos}),juntaPastas,j
   hist:{fila:()=>histFila.slice(),tira:n=>{histFila.splice(0,n);store.set('histFila',histFila)},junta:o=>{for(const d in o){hist[d]=Object.assign({},o[d],hist[d]||{});if(!Object.keys(hist[d]).length)delete hist[d]}store.set('hist',hist)},dados:()=>hist},
   pl:{tr:(p,id)=>plTr(p,id),capo:(p,s)=>plCapo(p,s),cuts:p=>cutsOf(p)},
   tocar:(ids,i,plid)=>open(ids,i,'',plid),key:(k,n)=>trKey(k,n),avisos:()=>refreshAv(),
-  abrirPl:id=>{if(!plOf(id))return;plCasa=temEv(plOf(id))?'ev':'pls';curPl=id;view='pl';plSnapId=id;plSnap=JSON.stringify(plOf(id));$('q').value='';$('lib').hidden=false;$('stage').hidden=true;drawList();$('list').scrollTop=0}, /* 08/12: o link abre a tela de playlist para o admin editar */
+  abrirPl:id=>{if(!plOf(id))return;plCasa=temEv(plOf(id))?'ev':'pls';deEv=null;curPl=id;view='pl';plSnapId=id;plSnap=JSON.stringify(plOf(id));$('q').value='';$('lib').hidden=false;$('stage').hidden=true;drawList();$('list').scrollTop=0}, /* 08/12: o link abre a tela de playlist para o admin editar */
   tempo:ids=>fmtTotal(totalDur(ids).sum),texto:id=>{const p=plOf(id);if(p)shareText(p)},pdf:id=>{const p=plOf(id);if(p)printSet(p)},podePdf:()=>!inFrame,imprimir:html=>printHtml(html),
   reshow:()=>{if(!$('stage').hidden&&cur){const y=$('sheet').scrollTop;show();$('sheet').scrollTop=y}}}; /* 06/12: banda.js monta o set com o mesmo tom, capo e blocos da playlist */
 /* 06/12: baixar backup (toda a biblioteca num arquivo, sem os áudios) e voltar com ele por Importar arquivos, sem apagar nada do que já existe */
@@ -984,10 +984,18 @@ function formEv(id,plId,copia){const x=id&&evOf(id);if(id&&!x)return;const v=x||
   if(!x)setTimeout(()=>{const i=$('evN');if(i)i.focus()},60)}
 /* 31/12 (Gui): tela única do evento: Informações · Banda · Palco, com a playlist em cima. Com o link criado, quem desenha as abas é o painel do banda.js (mesma tela); sem link, é aqui, e as Informações ficam no evento (e.info) */
 function evTopo(p,id){if(view==='pl'&&p&&curPl===p.id)return '';
-  return p?`<div class="evc evp"><button data-evt="abre" data-id="${h(p.id)}"><b>🎵 ${h(p.name)}</b><small>${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}</small></button>${p.items.length?`<button data-evt="toca" data-id="${h(p.id)}" aria-label="Tocar ${h(p.name)}">▶</button>`:''}</div>`
-    :`<div class="evc evp falta"><button data-evt="poe" data-id="${h(id)}"><b>🎵 Pôr uma playlist</b><small>pode ser depois</small></button><span aria-hidden="true">›</span></div>`}
+  return p?`<div class="evc evp" data-evt="abre" data-id="${h(p.id)}"><button><b>🎵 ${h(p.name)}</b><small>${nMus(p.items.length)}${p.items.length?' · ≈ '+fmtTotal(totalDur(p.items).sum):''}</small></button><span aria-hidden="true">›</span></div>`
+    :`<div class="evc evp falta" data-evt="poe" data-id="${h(id)}"><button><b>🎵 Pôr uma playlist</b><small>pode ser depois</small></button><span aria-hidden="true">›</span></div>`}
+/* 31/12 (Gui): a playlist mora num lugar só, em Playlists. Aberta pelo evento, o ← volta para ele (deEv = id da playlist) */
+let deEv=null;
+function abreEv(p){if(!p)return false;const e=evDaPl(p),B=window.calistoBanda;if(e)evFicha(e.id);else if(ehEv(p)&&B)B.painel(p,'info');else return false;return true}
+function irEv(p){if(view==='pl')leavePl();view='ev';$('q').value='';drawList();topo();return abreEv(p)}
+function evCard(I){const B=window.calistoBanda,t=B?B.pecas.info(I):[['Data',I.data],['Horários',I.hor],['Endereço',I.end]].filter(x=>x[1]).map(x=>`<div class="bdi" style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--muted)">${x[0]}</small><div style="white-space:pre-wrap">${h(x[1])}</div></div>`).join('');return `<div class="evc">${t||'<p class="spnote">Nada preenchido ainda.</p>'}</div>${B?B.pecas.botoes(I,'big'):''}`}
+/* 📋 Infos da playlist: só para olhar. O evento se edita na aba Eventos */
+function plInfos(p){const e=evDaPl(p),B=window.calistoBanda,I=(B&&B.infos&&B.infos(p))||(p.banda?p.banda.info:e?evInfoDe(e):null);
+  modal(e?e.nome:(I&&I.nome)||p.name,(I?evCard(I):'<p class="spnote">Ainda buscando as informações. Tente de novo daqui a pouco.</p>')+'<p class="spnote">Só para ver. Para mudar, abra o evento na aba <b>Eventos</b>.</p>',null,null,'Fechar')}
 function evToque(ev){const t=ev.target.closest('[data-evt]');if(!t)return false;const k=t.dataset.evt,id=t.dataset.id;closeModal();
-  if(k==='poe')setTimeout(()=>evPoe(id),250);else{const p=plOf(id);if(!p)return true;if(k==='toca')playPl(id,0);else{calistoApp.abrirPl(id);if(!p.arch)recente(id)}}return true}
+  if(k==='poe')setTimeout(()=>evPoe(id),250);else{const p=plOf(id);if(!p)return true;view='ev';shotPls(id);calistoApp.abrirPl(id);deEv=id;if(!p.arch)recente(id)}return true}
 function evCab(id){const b=document.createElement('button');b.id='evMais';b.textContent='⋯';b.setAttribute('aria-label','Opções do evento');b.addEventListener('click',()=>{if(ghost())return;closeModal();setTimeout(()=>evMenu(id),250)});$('mClose').before(b)}
 function evFicha(id,aba){const e=evOf(id);if(!e)return;aba=aba||'info';const p=(e.pl&&plOf(e.pl))||null,b=p&&p.banda,B=window.calistoBanda;
   if(b&&B&&B.logado()){B.painel(p,aba);return}
@@ -996,7 +1004,7 @@ function evFicha(id,aba){const e=evOf(id);if(!e)return;aba=aba||'info';const p=(
   if(aba==='infoEd')corpo=B.pecas.form(I,'Salva sozinho.')+bt('verinfo','✓ Pronto',' primary');
   else if(aba==='banda')corpo=!B?semB:p?`<p style="margin:0 0 10px">Os músicos recebem um link e abrem no celular <b>sem baixar nada</b>: informações do show, setlist, tons e cifras. O que você mudar depois chega sozinho.</p>`+bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):evTopo(null,id)+nota('Para mandar o evento para a banda, primeiro ponha uma playlist.');
   else if(aba==='palco')corpo=!B?semB:p?`<p style="margin:0 0 10px">Rider, mapa de palco, som, equipe e roteiro do dia.</p>`+bt('rider','🎛️ Abrir o Modo Evento',' primary')+nota('Ninguém vê nada até você mandar o link, na aba Banda.'):evTopo(null,id)+nota('Para abrir o rider e o palco, primeiro ponha uma playlist.');
-  else corpo=evTopo(p,id)+`<div class="evc">${B?B.pecas.info(I):[['Data',I.data],['Horários',I.hor],['Endereço',I.end]].filter(x=>x[1]).map(x=>`<div class="bdi" style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--muted)">${x[0]}</small><div style="white-space:pre-wrap">${h(x[1])}</div></div>`).join('')}${Object.keys(I).length>1?'':'<p class="spnote">Nada preenchido ainda.</p>'}</div>${B?B.pecas.botoes(I,'big'):''}`+bt('edit','✏️ Editar Informações')+(p&&B?bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):'');
+  else corpo=evTopo(p,id)+evCard(I)+bt('edit','✏️ Editar Informações')+(p&&B?bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):'');
   modal(e.nome,(B?B.pecas.abas(aba):'')+corpo,ev=>{if(evToque(ev))return;const t=ev.target.closest('[data-tab],[data-a]');if(!t)return;const a=t.dataset.a;
     if(t.dataset.tab||a==='verinfo'){if(!evOf(id)){closeModal();toast('Este evento foi apagado em outro aparelho');return}drawList();evFicha(id,t.dataset.tab||'info')}
     else if(a==='edit')evFicha(id,'infoEd');
@@ -1056,7 +1064,7 @@ function arquiva(p){snap(p.arch?'desarquivar':'arquivar');if(p.arch){delete p.ar
 function drawList(){{const q=view==='pl'&&plOf(curPl),ed=!!(q&&q.lig&&window.calistoBanda&&calistoBanda.edita&&calistoBanda.edita(q));document.body.classList.toggle('plLig',!!(q&&q.lig)&&!ed);document.body.classList.toggle('plLigEd',ed);if(q&&q.ligNovo){delete q.ligNovo;save()}} /* 08/12: admin e produtor editam o set ligado aqui mesmo */ /* 07/12: set ligado: a ordem e as músicas vêm da banda */
   const LIB=songs.filter(s=>!s.comp);$('nBib').textContent=LIB.length?`(${LIB.length})`:'';$('nPls').textContent=pls.length?`(${pls.length})`:'';
   $('vBib').hidden=view!=='bib';$('vPls').hidden=view!=='pls';$('vPl').hidden=view!=='pl';$('vEv').hidden=view!=='ev';$('vSpo').hidden=!(view==='pls'&&abaPl()==='spo');$('list').classList.toggle('cards',view==='ev'||(view==='pls'&&abaPl()!=='spo'));$('vComp').hidden=view!=='comp';$('tComp').classList.toggle('on',view==='comp');
-  $('tBib').classList.toggle('on',view==='bib');$('tPls').classList.toggle('on',view==='pls'||(view==='pl'&&plCasa==='pls'));$('tEv').classList.toggle('on',view==='ev'||(view==='pl'&&plCasa==='ev'));
+  $('tBib').classList.toggle('on',view==='bib');$('tPls').classList.toggle('on',view==='pls'||view==='pl');$('tEv').classList.toggle('on',view==='ev');
   $('q').placeholder=view==='bib'?'Buscar música ou artista':view==='comp'?'Buscar ideia':view==='pl'?'Buscar na playlist e na biblioteca':view==='ev'?'Buscar evento':'Buscar playlist';$('q').nextElementSibling.hidden=!$('q').value;
   const qq=norm($('q').value.trim()),plMatch=p=>!qq||norm(p.name).includes(qq);
   if(view!=='bib'){$('bibZero').hidden=true;$('bibN').hidden=true}
@@ -1174,7 +1182,7 @@ $('list').addEventListener('click',e=>{const sh=e.target.closest('[data-spshare]
   else if(d.addto)pickPlaylists(d.addto);
   else if(d.open){const ids=[...$('list').querySelectorAll('[data-open]')].map(x=>x.dataset.open);open(ids,ids.indexOf(d.open),view==='pl'?((plOf(curPl)||{}).singer||''):'')} // abre na ordem da lista: dá para ir à próxima/anterior
   else if(d.pl&&view==='ev'&&ehEv(plOf(d.pl)||{})&&window.calistoBanda&&calistoBanda.logado())calistoBanda.painel(plOf(d.pl),'info'); /* 31/12: show de antes, sem arquivo de evento, abre a mesma tela */
-  else if(d.pl){shotPls(d.pl);plCasa=view==='ev'?'ev':'pls';curPl=d.pl;view='pl';$('q').value='';{const p=plOf(d.pl);plSnapId=d.pl;plSnap=p?JSON.stringify(p):'';if(p&&!p.arch)recente(p.id)}drawList();$('list').scrollTop=0}
+  else if(d.pl){deEv=null;shotPls(d.pl);plCasa=view==='ev'?'ev':'pls';curPl=d.pl;view='pl';$('q').value='';{const p=plOf(d.pl);plSnapId=d.pl;plSnap=p?JSON.stringify(p):'';if(p&&!p.arch)recente(p.id)}drawList();$('list').scrollTop=0}
   else if(d.plplay)playPl(d.plplay,0);
   else{const p=plOf(curPl);if(!p)return;
     if(d.play!=null)playPl(p.id,+d.play);
@@ -1232,8 +1240,8 @@ function ordAz(id,on){const o={};for(const k in ui.az||{})if(k!==id&&plOf(k))o[k
 $('newPl').addEventListener('click',()=>modal('Criar',`<button class="big" data-a="pl"><span>🎵 Playlist<br><small style="color:var(--muted)">guarda músicas</small></span><span>›</span></button><button class="big" data-a="pa"><span>📁 Pasta<br><small style="color:var(--muted)">guarda playlists</small></span><span>›</span></button>`,
   e=>{const a=e.target.closest('[data-a]');if(!a)return;closeModal();setTimeout(()=>a.dataset.a==='pl'?pickSongs(true):formPasta(),250)},null,'Cancelar'));
 let plSnap='',plSnapId=null;
-function leavePl(){const p=plOf(plSnapId);if(p&&!p.arch&&JSON.stringify(p)!==plSnap){const i=pls.indexOf(p);if(i>0){pls.splice(i,1);pls.unshift(p);save()}}plSnapId=null} /* playlist mexida volta para o topo da lista */
-$('plBack').addEventListener('click',()=>{if(BANDA&&window.calistoBanda&&calistoBanda.fimEd){calistoBanda.fimEd();return}const p=plOf(curPl),t=plShot&&plShot.pl===curPl&&!(p&&JSON.stringify(p)!==plSnap)?plShot.top:0;leavePl(); /* playlist mexida sobe para o topo: volta ao topo para vê-la */view=plCasa;$('q').value='';drawList();$('list').scrollTop=t});
+function leavePl(){const p=plOf(plSnapId);if(p&&!p.arch&&JSON.stringify(p)!==plSnap){const i=pls.indexOf(p);if(i>0){pls.splice(i,1);pls.unshift(p);save()}}plSnapId=null;deEv=null} /* playlist mexida volta para o topo da lista */
+$('plBack').addEventListener('click',()=>{if(BANDA&&window.calistoBanda&&calistoBanda.fimEd){calistoBanda.fimEd();return}const p=plOf(curPl),t=plShot&&plShot.pl===curPl&&!(p&&JSON.stringify(p)!==plSnap)?plShot.top:0,k=deEv;leavePl(); /* playlist mexida sobe para o topo: volta ao topo para vê-la */view=plCasa;$('q').value='';drawList();$('list').scrollTop=t;if(k)abreEv(plOf(k))});
 /* na playlist aberta, arrastar o dedo para a direita volta às playlists, com a tela acompanhando (no palco não).
    Por baixo aparece uma cópia da lista de playlists, guardada quando a playlist foi aberta */
 let plShot=null,pd=null;
@@ -1255,10 +1263,10 @@ dragH($('lib'),{ok:e=>view==='pl'&&!$('q').value.trim()&&!pd&&!drag&&$('stage').
   move:dx=>{if(!pd)return;const x=Math.max(0,dx),{W}=pd;pd.els.forEach(el=>tx(el,x));tx(pd.u,(x-W)*.3);pd.dim.style.opacity=.18*(1-x/W)},
   end:(dx,vx)=>{if(!pd)return;const z=pd,{lib,W,u,dim,cover,shot,els}=z,x=Math.max(0,dx),ok=swipeOk(x,vx,W);swNoClick=Date.now();
     slide([...els.map(el=>[el,ok?W:0]),[u,ok?0:-.3*W],[dim,null,ok?0:.18]],slideMs(ok?W-x:x,vx),()=>{
-      if(ok){leavePl();view=plCasa;lib.classList.add('noanim');drawList();plShot=null}
+      const k=ok&&deEv;if(ok){leavePl();view=plCasa;lib.classList.add('noanim');drawList();plShot=null}
       lib.classList.remove('pldrag');[$('vPl'),$('list')].forEach(el=>{el.style.transform=''});cover.remove();dim.remove();u.remove();u.style.transform='';
       if(ok){$('list').scrollTop=shot.top;requestAnimationFrame(()=>requestAnimationFrame(()=>lib.classList.remove('noanim')))}
-      pd=null})}});
+      pd=null;if(k)abreEv(plOf(k))})}});
 $('plRen').addEventListener('click',()=>{const p=plOf(curPl);if(p)askName('Renomear playlist',p.name,name=>{p.name=name;save();drawList()})});
 $('plPlay').addEventListener('click',()=>playPl(curPl,0));
 $('plAdd').addEventListener('click',()=>pickSongs());
@@ -1280,14 +1288,14 @@ function novoBloco(p){snap('novo bloco');const C=cutsOf(p);if(!C.some(isBlk)&&p.
   setTimeout(()=>{const L=$('list');L.scrollTop=L.scrollHeight},30);toast(`"${n}" entrou no fim. Arraste pela ⠿ até onde ele começa; toque no nome para renomear`)}
 $('plSg').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
   pickSinger(`Tom de "${p.name}"`,p.singer||'',sg=>{p.singer=sg||undefined;save();drawList();toast(sg?`Ao tocar esta playlist, cada música abre no tom de ${sg}`:'Playlist no seu tom')},null,'Meu tom')});
-$('plInf').addEventListener('click',()=>{const p=plOf(curPl),e=!BANDA&&evDaPl(p);if(e)evFicha(e.id);else if(p&&window.calistoBanda)calistoBanda.painel(p,'info')}); /* 31/12: playlist de evento abre a tela do evento */
+$('plInf').addEventListener('click',()=>{const p=plOf(curPl),B=window.calistoBanda;if(!p)return;if(!BANDA)plInfos(p);else if(B)B.painel(p,'info')});
 $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(p)plMenu(p)});
 /* o mesmo menu dentro da playlist e no ⋯ da linha */
 function plMenu(p){const naLinha=view!=='pl';
   modal(p.name,`${window.calistoBanda&&p.lig?`<button class="big" data-a="banda"><span>🔗 Set da banda <small style="color:var(--muted)">· ${h(p.ligFim?'encerrado':p.ligDono||'ligado')}</small></span><span>›</span></button>`:window.calistoBanda&&!(evDaPl(p)&&!BANDA)?`<button class="big" data-a="banda"><span>🎸 Modo Evento${p.banda?` <small style="color:var(--muted)">· ${p.banda.parado?'parado':'link no ar'}</small>`:''}</span><span>›</span></button>`:''}${ehEv(p)&&!evDaPl(p)||BANDA?'':`<button class="big" data-a="ev"><span>🗓 ${evDaPl(p)?`Evento <small style="color:var(--muted)">· ${h(evDaPl(p).nome)}</small>`:'Usar num evento'}</span><span>›</span></button>`}<button class="big" data-a="txt">Compartilhar o set em texto <span>›</span></button>${inFrame?'':'<button class="big" data-a="pdf">Gerar PDF do set <span>›</span></button>'}<button class="big" data-a="dup">Duplicar playlist <span>›</span></button>${window.calistoSpotify&&p.spotify&&p.spotify.alheia?`<details class="spg"><summary class="big"><span style="color:#1ed760">Spotify <small style="color:var(--muted)">· da banda</small></span><span class="spsa">›</span></summary><div class="spgin"><a class="big" href="${h(p.spotify.url)}" target="_blank" rel="noopener" data-a="spabre">Abrir no Spotify <span>↗</span></a><button class="big" data-a="splink">Enviar o link <span>›</span></button><button class="big" data-a="sptira" style="color:var(--danger)">Tirar do meu Calisto <span>›</span></button></div></details>`:window.calistoSpotify?(p.spotify?`<details class="spg"><summary class="big"><span style="color:#1ed760">Spotify</span><span class="spsa">›</span></summary><div class="spgin"><button class="big" data-a="spot">Atualizar no Spotify <span>›</span></button><button class="big" data-a="spcheck">Conferir músicas no Spotify <span>›</span></button>${p.spotify.url?`<a class="big" href="${h(p.spotify.url)}" target="_blank" rel="noopener" data-a="spabre">Abrir no Spotify <span>↗</span></a><button class="big" data-a="splink">Enviar o link <span>›</span></button>`:''}<button class="big" data-a="spdel" style="color:var(--danger)">Apagar do Spotify <span>›</span></button></div></details>`:`<button class="big" data-a="spot" style="color:#1ed760">Criar no Spotify <span>›</span></button>`):''}${!naLinha&&podeAz(p)?`<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">Ordem das músicas</div><div class="chips">${[["","Minha ordem"],["az","A–Z"]].map(([k,nm])=>`<button class="mini${!!(ui.az&&ui.az[p.id])===!!k?" on":""}" data-a="ord:${k}">${nm}</button>`).join("")}</div>`:""}${`<div class="mlab" style="margin:10px 0 4px;color:var(--muted);font-size:.85rem">Pasta</div><div class="chips">${[['','Solta'],...pastasV().map(x=>[x.id,pastaTx(x)])].map(([k,nm])=>`<button class="mini${pastaDe(p)===k?' on':''}" data-a="mv:${h(k)}">${nm}</button>`).join('')}<button class="mini" data-a="mvn">+ Nova pasta</button></div>`}${naLinha&&!p.lig?'<button class="big" data-a="ren">Renomear <span>›</span></button>':''}<button class="big" data-a="arch">${p.arch?'📦 Desarquivar':'📦 Arquivar'} <span>›</span></button><button class="big" data-a="del" style="color:var(--danger)">Apagar playlist <span>›</span></button>`,
     e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
-      if(k==='banda'){closeModal();setTimeout(()=>window.calistoBanda.painel(p),250)}
-      else if(k==='ev'){closeModal();setTimeout(()=>{const e=evDaPl(p);e?evFicha(e.id):usaEv(p.id)},250)}
+      if(k==='banda'){closeModal();setTimeout(()=>{if(BANDA||!ehEv(p)||!irEv(p))window.calistoBanda.painel(p)},250)}
+      else if(k==='ev'){closeModal();setTimeout(()=>{if(evDaPl(p))irEv(p);else usaEv(p.id)},250)}
       else if(k==='txt'){closeModal();shareText(p)}
       else if(k==='pdf'){closeModal();printSet(p)}
       else if(k==='spot'){closeModal();window.calistoSpotify.create(p)}
@@ -1388,7 +1396,7 @@ function pickSongs(nova,evId){nova=nova===true;const p0=nova?null:plOf(curPl);if
     const b=$('pkOk');b.textContent=nova?(sel.length?`Criar com ${nMus(sel.length)}`:'Criar sem músicas'):sel.length?`Acrescentar ${nMus(sel.length)}`:'Marque as músicas';b.disabled=!nova&&!sel.length};
   const vai=()=>{const ids=sel.filter(id=>songs.some(s=>s.id===id));
     if(nova){const name=$('pkNm').value.trim();if(!name){$('pkNm').focus();toast('Dê um nome para a playlist');return}
-      const p=poePasta({id:uid(),name,items:ids},'');pls.unshift(p);save();closeModal();view='pls';poeAba('pls');$('q').value='';drawList();shotPls(p.id);plCasa='pls';curPl=p.id;view='pl';plSnapId=p.id;plSnap=JSON.stringify(p);recente(p.id);drawList();topo();const noEv=nova&&evId&&evOf(evId)&&ligaEv(evId,p.id);if(noEv){plCasa='ev';drawList()}toast(noEv?`Playlist "${name}" criada e posta no evento`:`Playlist "${name}" criada`);return}
+      const p=poePasta({id:uid(),name,items:ids},'');pls.unshift(p);save();closeModal();view='pls';poeAba('pls');$('q').value='';drawList();shotPls(p.id);plCasa='pls';curPl=p.id;view='pl';plSnapId=p.id;plSnap=JSON.stringify(p);recente(p.id);drawList();topo();const noEv=nova&&evId&&evOf(evId)&&ligaEv(evId,p.id);if(noEv){plCasa='ev';deEv=p.id;drawList()}toast(noEv?`Playlist "${name}" criada e posta no evento`:`Playlist "${name}" criada`);return}
     const p=plOf(pid);if(!p||!ids.length)return;const n0=ids.filter(id=>!p.items.includes(id));p.items.push(...n0);save();closeModal();drawList();toast(`${nMus(n0.length)} no fim de "${p.name}"`)};
   modal(nova?'Nova playlist':`+ Música em "${p0.name}"`,`${nova?'<input class="f" id="pkNm" maxlength="60" placeholder="Nome da playlist" aria-label="Nome da playlist" style="width:100%;margin-bottom:8px">':''}<span class="qbox"><input type="search" id="pkQ" class="f" placeholder="Buscar música ou artista" aria-label="Buscar música ou artista" autocomplete="off"><button class="qx" type="button" data-qx="pkQ" aria-label="Apagar a busca" hidden>✕</button></span><ul class="list" id="pkL"></ul><div class="pkok"><button class="primary" id="pkOk"></button></div>`,
     e=>{if(e.target.closest('#pkOk')){vai();return}const t=e.target.closest('[data-tg]');if(!t)return;const id=t.dataset.tg,i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else sel.push(id);draw()},null,'Cancelar');

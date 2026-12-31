@@ -1103,7 +1103,7 @@ function dono() {
 
   // ---------- aba Eventos: data do show. 31/12 (Gui): nada é arquivado sozinho, só quando a pessoa escolhe ----------
   const quando = p => quandoDe(p.banda ? (p.banda.info || {}).data : p.ligData);
-  window.calistoBanda = { painel, mandar, logado: () => !!user, pecas: { info: infoHtml, form: formInfo, botoes: botoesHtml, abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
+  window.calistoBanda = { painel, mandar, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, pecas: { info: infoHtml, form: formInfo, botoes: botoesHtml, abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
     edita: p => !!(user && p && p.lig && !p.ligFim && ligD[p.lig] && editaSet(papel(ligD[p.lig], user.uid))), quando };
   app.redraw(); // as datas da aba Eventos aparecem agora que o módulo está no app
 }
