@@ -148,7 +148,7 @@ function abrirPalco(cod, dados, acoes) {
   palcoDados[cod] = dados; palcoAc = acoes || {}; palcoAtual = cod;
   const fs = document.createElement('div'); fs.id = 'palcoFs';
   fs.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#120a07';
-  fs.innerHTML = `<iframe title="Modo Banda" src="${esc((window.calistoPalcoSrc || 'palco.html') + '?cod=' + encodeURIComponent(cod))}" style="border:0;width:100%;height:100%;display:block"></iframe>`;
+  fs.innerHTML = `<iframe title="Modo Evento" src="${esc((window.calistoPalcoSrc || 'palco.html') + '?cod=' + encodeURIComponent(cod))}" style="border:0;width:100%;height:100%;display:block"></iframe>`;
   document.body.appendChild(fs); document.body.style.overflow = 'hidden';
 }
 let palcoAtual = null;
@@ -235,7 +235,7 @@ function nuvemPalco(F, db, cod, uid, cad) {
   }
   return { ouvir, gravar, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
 }
-const palcoCard = (txt) => `<p style="margin:0 0 10px">${txt}</p><button class="big primary" data-pal="tela">🎛️ Abrir o Modo Banda <span>›</span></button>
+const palcoCard = (txt) => `<p style="margin:0 0 10px">${txt}</p><button class="big primary" data-pal="tela">🎛️ Abrir o Modo Evento <span>›</span></button>
   <p class="spnote">Tela inteira do show: Início, Roteiro, Informações técnicas e Minha ficha (com a Central do evento para quem produz). Por enquanto o que você preencher fica neste aparelho.</p>`;
 
 // ---------- pedaços de tela usados pelas duas portas ----------
@@ -281,8 +281,14 @@ function gravarEquipe(db, cod, uid, P) {
   return setDoc(doc(db, 'bandas', cod, 'equipe', uid), { nome: String(P.nome || '').slice(0, 60), wa: String(P.wa || '').slice(0, 20), func: String(P.func || '').slice(0, 30), funcs: funcsDe(P).slice(0, 8), u: serverTimestamp() }, { merge: true }); // merge: a ficha do Meu palco fica
 }
 // formulário das Informações (dono, produtor). gravar(k, v) decide para onde vai
+// 31/12: a data é um calendário. Na nuvem ela continua escrita ("sáb 16/01/2027"), como o app antigo e o link esperam. null = ainda digitando, não gravar
+const valorF = el => { if (el.type !== 'date') return el.value; if (el.validity && el.validity.badInput) return null; return el.value ? app.dataBr(el.value) || null : ''; };
+function campoData(txt) {
+  const q = quandoDe(txt), solta = String(txt || '').trim() && !(q && /^\D{0,15}\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?$/.test(String(txt).trim()));
+  return `<input class="f" type="date" min="2000-01-01" max="2099-12-31" data-f="data" value="${q ? app.isoDe(q.t) : ''}">${solta ? `<small style="color:var(--muted)">Estava escrito: “${esc(txt)}”. Ao escolher no calendário, esse texto é trocado.</small>` : ''}`;
+}
 function formInfo(I, aviso) {
-  return CAMPOS.map(([k, nm, ph, multi, priv]) => `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}${priv ? ' <small>🔒</small>' : ''}</span>${multi
+  return CAMPOS.map(([k, nm, ph, multi, priv]) => `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}${priv ? ' <small>🔒</small>' : ''}</span>${k === 'data' ? campoData(I.data) : multi
     ? `<textarea class="f" data-f="${k}" rows="2" placeholder="${esc(ph)}">${esc(I[k] || '')}</textarea>`
     : `<input class="f" data-f="${k}" value="${esc(I[k] || '')}" placeholder="${esc(ph)}">`}</label>`).join('')
     + `<p class="spnote">🔒 = só quem entrou com a conta vê. O resto fica aberto no link, junto com a setlist.${aviso ? ' ' + aviso : ''}</p>`;
@@ -527,7 +533,7 @@ async function visita(cod) {
         : comanda(r) ? '<div class="row" style="margin:12px 0"><button class="btn" data-bd="info">✏️ Escrever as Informações do show</button></div>' : ''}
       ${botoesHtml(I, 'btn')}
       ${conta() && EQ ? `<details class="bddr"><summary>Equipe<small>${EQ.length}</small></summary>${equipeHtml(EQ, D, u.uid, comanda(r))}${comanda(r) ? '<p class="spnote">Admin mexe na setlist. Quem pediu para ser produtor, quem criou o set confirma.</p>' : ''}</details>` : ''}
-      <div class="row" style="margin:12px 0"><button class="btn pri" data-pal="tela">🎛️ Abrir o Modo Banda</button></div>
+      <div class="row" style="margin:12px 0"><button class="btn pri" data-pal="tela">🎛️ Abrir o Modo Evento</button></div>
       ${editaSet(r) ? `<div class="row" style="margin-top:12px"><button class="btn pri" data-bd="editar">✏️ Editar setlist</button></div><p class="spnote">${esc(NOME_PAPEL[r])}: ordem, tom, blocos, falas, recados e tirar músicas. Chega para toda a banda.${D.set.por ? ' Última mudança: ' + esc(D.set.por) + '.' : ''}</p>`
         : `<p class="spnote" style="margin-top:12px">🔒 A ordem é de quem criou o set. Toque numa música para tocar.</p>`}
       <ul class="bdlist">${linhas || '<li class="bdfala">Set vazio por enquanto.</li>'}</ul>
@@ -559,7 +565,7 @@ async function visita(cod) {
     if (!comanda(meu())) return;
     infoNovo = infoToda();
     app.modal('✏️ Informações do show', formInfo(infoNovo, 'Salva sozinho e chega para a banda.'), null, () => { clearTimeout(infoT); gravarInfo(); }, 'Pronto');
-    document.getElementById('mBody').addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; infoNovo[k] = e.target.value; clearTimeout(infoT); infoT = setTimeout(gravarInfo, 900); });
+    document.getElementById('mBody').addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; clearTimeout(infoT); infoT = setTimeout(gravarInfo, 900); });
   }
   async function gravarInfo() {
     if (!infoNovo || !D) return; const I = infoNovo;
@@ -788,9 +794,10 @@ function dono() {
 
   async function criar(p) {
     const cod = novoCod(), c = conteudo(p);
-    p.banda = { cod, info: { nome: p.name } };
+    const info = (app.evInfo && app.evInfo(p)) || { nome: p.name }; // 31/12: vem do evento, se a playlist já está num
+    p.banda = { cod, info };
     setsVistos.set(cod, hashSet(c.set));
-    await setDoc(doc(db, 'bandas', cod), { v: 1, dono: user.uid, donoNome: nomeU(), ativo: true, admins: [], produtores: [], info: { nome: p.name }, set: c.set, songs: c.songs, u: serverTimestamp() });
+    await setDoc(doc(db, 'bandas', cod), { v: 1, dono: user.uid, donoNome: nomeU(), ativo: true, admins: [], produtores: [], info: { nome: info.nome }, set: c.set, songs: c.songs, u: serverTimestamp() });
     enviados.set(cod, null); p.banda.enviado = Date.now(); app.save(); app.redraw(); agendar(); // o envio seguinte já separa o que é protegido
   }
 
@@ -819,18 +826,18 @@ function dono() {
     } catch (x) { console.warn('Calisto banda papel', x); toastErro('Não deu agora. Tente de novo.'); }
   }
 
-  // ---------- painel do set (⋯ › 🎸 Modo banda e 📋 Infos). Mesmas abas para o dono e para quem tem o set ligado ----------
+  // ---------- painel do set (⋯ › 🎸 Modo Evento e 📋 Infos). Mesmas abas para o dono e para quem tem o set ligado ----------
   async function painel(p, aba) {
     p = app.state().pls.find(x => x.id === p.id) || p; // a sincronização troca a playlist por uma cópia nova; sempre a de agora
     if (p.lig) return ligPainel(p, aba);
     if (!user) {
-      app.modal('🎸 Modo banda', `<p class="spnote" style="font-size:1rem">Para mandar o set para a banda, entre na sua conta do Calisto (é ela que guarda o set na nuvem).</p><button class="big primary" data-a="entrar">Entrar <span>›</span></button>`,
+      app.modal('🎸 Modo Evento', `<p class="spnote" style="font-size:1rem">Para mandar o set para a banda, entre na sua conta do Calisto (é ela que guarda o set na nuvem).</p><button class="big primary" data-a="entrar">Entrar <span>›</span></button>`,
         e => { if (e.target.closest('[data-a="entrar"]')) { app.close(); setTimeout(() => window.calistoSync && calistoSync.entrar(), 250); } }, null, 'Fechar');
       return;
     }
     if (!p.banda) {
       const lx = p.lixo && Date.now() - p.lixo.em < LIXO_DIAS * 864e5 ? p.lixo : null, dm = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-      app.modal('🎸 Modo banda', `${lx ? `<div class="spnote" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">🗑️ <b>Você apagou o set desta playlist em ${dm(lx.em)}.</b> Dá para recuperar até ${dm(lx.em + LIXO_DIAS * 864e5)}, com a equipe, as fichas e o link de antes.<button class="big" data-a="recuperar" style="margin-top:8px">↩︎ Recuperar o set <span>›</span></button></div>` : ''}<p style="margin:0 0 10px">Manda <b>${esc(p.name)}</b> para a banda com um link. Os músicos abrem no celular <b>sem baixar nada</b>: setlist na ordem, tom e capo do show, cifras, blocos, falas e recados.</p>
+      app.modal('🎸 Modo Evento', `${lx ? `<div class="spnote" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">🗑️ <b>Você apagou o set desta playlist em ${dm(lx.em)}.</b> Dá para recuperar até ${dm(lx.em + LIXO_DIAS * 864e5)}, com a equipe, as fichas e o link de antes.<button class="big" data-a="recuperar" style="margin-top:8px">↩︎ Recuperar o set <span>›</span></button></div>` : ''}<p style="margin:0 0 10px">Manda <b>${esc(p.name)}</b> para a banda com um link. Os músicos abrem no celular <b>sem baixar nada</b>: setlist na ordem, tom e capo do show, cifras, blocos, falas e recados.</p>
         <p class="spnote">O que você mudar nesta playlist chega sozinho para eles. Quem entra com a conta vê também endereço, contatos e combinados, e se cadastra na equipe.</p>
         <button class="big primary" data-a="criar">Criar o set de banda <span>›</span></button>`,
         async e => { const rc = e.target.closest('[data-a="recuperar"]'); if (rc && lx) { rc.disabled = true; try { await updateDoc(doc(db, 'bandas', lx.cod), { ativo: !lx.b.parado, apagadoEm: deleteField(), u: serverTimestamp() }); p.banda = lx.b; delete p.lixo; enviados.set(lx.cod, null); app.save(); app.redraw(); app.toast('Set recuperado. O link voltou a funcionar.'); painel(p, 'banda'); } catch (x) { console.warn('Calisto banda', x); rc.disabled = false; toastErro('Não deu para recuperar agora. Tente de novo.'); } return; }
@@ -891,7 +898,7 @@ function dono() {
           // 13/12 (lixeira): o set não some na hora. Fica desligado 30 dias e dá para recuperar no 🎸 desta playlist; depois sai de vez (limparLixo)
           await updateDoc(doc(db, 'bandas', B.cod), { ativo: false, apagadoEm: serverTimestamp(), u: serverTimestamp() });
           p.lixo = { cod: B.cod, em: Date.now(), b: B };
-          enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast('Set apagado. Dá para recuperar por 30 dias no 🎸 Modo banda desta playlist.');
+          enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast('Set apagado. Dá para recuperar por 30 dias no 🎸 Modo Evento desta playlist.');
         } catch (x) { console.warn('Calisto banda', x); toastErro('Não consegui apagar agora. Tente de novo.'); }
       }
     }, null, 'Pronto');
@@ -900,7 +907,7 @@ function dono() {
       let t = 0;
       body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return;
         // 06/12: a sincronização troca a playlist no meio do preenchimento; grava sempre na playlist de agora
-        const P = app.state().pls.find(x => x.id === p.id) || p, Bv = P.banda || B; Bv.info = Bv.info || {}; Bv.info[k] = e.target.value; if (!e.target.value.trim()) delete Bv.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); });
+        const P = app.state().pls.find(x => x.id === p.id) || p, Bv = P.banda || B; Bv.info = Bv.info || {}; const v = valorF(e.target); if (v === null) return; Bv.info[k] = v; if (!v.trim()) delete Bv.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); });
     } else if (aba === 'banda') { vigiar(B.cod).then(() => { d.admins = B.admins || []; d.produtores = B.prod || []; preencherEquipe(B.cod, d, true); }); }
     else if (aba === 'palco') preencherPalco(B.cod, infoDe(p), true);
   }
@@ -984,7 +991,7 @@ function dono() {
     p.name = '🎸 ' + ((d.info && d.info.nome) || d.set.nome || 'Set da banda'); p.ligDono = d.donoNome || ''; p.ligData = (d.info && d.info.data) || '';
     const sp = https(d.info && d.info.spotify); if (sp) p.spotify = { url: sp, alheia: 1 }; else if (p.spotify && p.spotify.alheia) delete p.spotify;
     if (!primeira && !(d.set.por && d.set.por === quemSou())) p.ligNovo = 1;
-    p.ligH = h; arquivarPassados(); app.save(); app.redraw();
+    p.ligH = h; app.save(); app.redraw();
     if (!primeira) app.toast(`${d.set.por || d.donoNome || 'A banda'} mudou o set "${p.name}"`);
     if (!ligCad[cod]) { ligCad[cod] = 1; boasVindas(p, cod, primeira); }
   }
@@ -1051,7 +1058,7 @@ function dono() {
       if (a === 'sair') return sairDoShow(p);
     }, () => { if (infoNovo) { clearTimeout(tI); gravar(); } }, 'Pronto');
     const body = document.getElementById('mBody');
-    if (aba === 'infoEd') body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; infoNovo[k] = e.target.value; clearTimeout(tI); tI = setTimeout(gravar, 900); });
+    if (aba === 'infoEd') body.addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; clearTimeout(tI); tI = setTimeout(gravar, 900); });
     if (aba === 'banda') preencherEquipe(p.lig, d, comanda(r));
     if (aba === 'palco') preencherPalco(p.lig, I, comanda(r));
   }

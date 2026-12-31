@@ -569,7 +569,7 @@ async function riderPdf(){
     const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
     pags.forEach(([a,b],i)=>{const c=document.createElement('canvas'),h=Math.ceil((b-a)*k);c.width=cv.width;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,Math.max(0,Math.floor(a*k)),cv.width,h,0,0,cv.width,h);const vt=pags[i][2];if(i&&vt>a){g.fillStyle='#fff';g.fillRect(0,0,cv.width,Math.max(0,(vt-a-.4*mm)*k))} // folha que continua: o vão de cima fica limpo (o html2canvas desenha a legenda uns pixels abaixo)
       if(i)pdf.addPage();const hm=h/k/mm,es=Math.min(1,275/hm);pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',12+186*(1-es)/2,10,186*es,hm*es);pdf.setFontSize(7);pdf.setTextColor(136);pdf.text('pág. '+(i+1)+' de '+pags.length,198,290,{align:'right'})});
-    pdf.setProperties({title:pdfNome().replace(/\.pdf$/,''),creator:'Calisto · Modo Banda'});
+    pdf.setProperties({title:pdfNome().replace(/\.pdf$/,''),creator:'Calisto · Modo Evento'});
     return new File([pdf.output('blob')],pdfNome(),{type:'application/pdf'});
   }finally{box.remove()}
 }

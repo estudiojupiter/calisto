@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Protótipo · Modo Banda · Calisto</title>
+<title>Protótipo · Modo Evento · Calisto</title>
 <!-- Protótipo LOCAL (v5, 09/12/2026). Não publicar: tem nomes e telefones da equipe. -->
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=panchang@500,700&display=swap">
 <style>
@@ -315,7 +315,7 @@ body.cel .rider table{display:table;overflow:visible}
 <body>
 <div class="dev"><div class="in" id="dev"></div></div>
 <div class="top"><div class="in">
-  <div class="kick"><span class="brand">Calisto</span> Modo Banda<span class="pver"> · protótipo v5.24</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
+  <div class="kick"><span class="brand">Calisto</span> Modo Evento<span class="pver"> · protótipo v5.24</span><span style="flex:1"></span><span id="nuvSt" class="nuvst"></span><span id="permq"></span></div>
   <h1 id="tit"></h1>
 </div></div>
 <div class="wrap" id="main"></div>
@@ -564,7 +564,7 @@ function cacheStrip(){const v=S.valores[S.eu]||{},c=money(v.cache),T=trTxt(v);
   return `<div class="cash"><span>🔒 Meu cachê ${VALVER?`<b>${v.cache?esc(c!=null?brl(c+T.n):v.cache):'ainda não definido'}</b>${v.cache?`<small class="note"> · ${esc([(T.n?'cachê '+(c!=null?brl(c):v.cache)+' + ':'')+T.t,v.prazo||'pagamento a combinar'].filter(Boolean).join(' · '))}</small>`:''}`:'<b>R$ ••••</b>'}</span><button class="mini" data-x="valver">${VALVER?'Esconder':'Ver'}</button></div>`}
 
 // ---------- 11/12 (v5.6): produtor precisa da aprovação do dono do evento ----------
-const prodQbox=()=>S.prodQ?`<div class="qbox"><b>Por que precisa de aprovação?</b> O produtor edita o que vale para a banda inteira e sai no rider:<ul><li>evento, local e roteiro do dia</li><li>sistema de som, backline, retornos e microfonação</li><li>input list e mapa de palco</li><li>canais extra, camarim, credenciamento e checklist da produção</li></ul>Por isso quem aprova é o dono do evento (o dono da playlist no Calisto), aqui no Modo Banda.</div>`:'';
+const prodQbox=()=>S.prodQ?`<div class="qbox"><b>Por que precisa de aprovação?</b> O produtor edita o que vale para a banda inteira e sai no rider:<ul><li>evento, local e roteiro do dia</li><li>sistema de som, backline, retornos e microfonação</li><li>input list e mapa de palco</li><li>canais extra, camarim, credenciamento e checklist da produção</li></ul>Por isso quem aprova é o dono do evento (o dono da playlist no Calisto), aqui no Modo Evento.</div>`:'';
 const qmBtn=()=>`<button class="qm" data-x="prodQ" aria-label="Por que precisa de aprovação?" title="Por que precisa de aprovação?">?</button>`;
 function prodCard(p,f){const st=prodSt(p.id),dn=primeiro(DONO().id);
   const stx=st==='dono'?'<p class="sub">Você é o dono do evento: já edita tudo na Central do evento e aprova quem mais pode editar.</p>'
@@ -1218,7 +1218,7 @@ function exemplo(){
     z('rb2','bloco','','15h30','17h',{bid:'b2'}),z('rm3','mom','Sorteio de brindes','17h','17h15',{aprox:true,quem:'Cerimonial',nota:'Banda faz a vinheta; microfone de fala'}),z('rf','marco','Fim e desmontagem','17h15','',{quem:'Banda'})];
   if(!S.recados.length)S.recados=[{id:'r1',de:'gui',para:'todos',txt:'Chegada 11h em ponto: a montagem é curta antes do primeiro set.',h:'09/12 10:00',vi:{},fix:true},{id:'r2',de:'ramon',para:'guido',txt:'Davi, me manda a foto do teu kit para eu separar os pedestais.',h:'09/12 10:20',vi:{}},{id:'r3',de:'guido',para:'prod',txt:'O tapete da bateria fica comigo, não precisa levar.',h:'09/12 11:05',vi:{}}];
 }
-if(APP){document.querySelector('.dev').remove();document.querySelector('.pver').remove();document.querySelector('.kick').insertAdjacentHTML('afterbegin','<button class="voltar" data-x="fechar" aria-label="Voltar para o Calisto" title="Voltar para o Calisto">‹</button>');document.title=S.show.nome+' · Modo Banda'}
+if(APP){document.querySelector('.dev').remove();document.querySelector('.pver').remove();document.querySelector('.kick').insertAdjacentHTML('afterbegin','<button class="voltar" data-x="fechar" aria-label="Voltar para o Calisto" title="Voltar para o Calisto">‹</button>');document.title=S.show.nome+' · Modo Evento'}
 draw();histReset();
 if(NUV)NUV.ouvir(nuvemRecebe);
 </script>
