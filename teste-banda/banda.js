@@ -51,7 +51,7 @@ const CAMPOS = [['nome', 'Nome do show', 'Ex.: Casamento Ana e Pedro'], ['data',
   ['fig', 'Figurino', 'Ex.: preto'], ['contato', 'Contato no local', 'Nome e telefone', 0, 1], ['obs', 'Observações e combinados', '', 1, 1], ['wa', 'Link do grupo do WhatsApp', 'https://chat.whatsapp.com/…', 0, 1],
   ['tec', 'Técnico de som', 'Nome (se não for da equipe)', 0, 1], ['tecwa', 'WhatsApp do técnico', 'DDD e número', 0, 1],
   ['casa', 'Som e estrutura da casa', 'Ex.: a casa tem mesa de 16 canais e 2 retornos; nós levamos 2 caixas e a MR18', 1, 1], ['cam', 'Camarim e alimentação', 'Ex.: almoço para a banda às 13h30; camarim no 2º andar', 1, 1]];
-const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['enc', 'Ponto de encontro', 1], ['end', 'Endereço', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['obs', 'Observações e combinados'], ['tec', 'Técnico de som']];
+const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['enc', 'Ponto de encontro', 1], ['end', 'Endereço', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['obs', 'Observações e combinados'], ['tec', 'Técnico de som'], ['casa', 'Som e estrutura da casa'], ['cam', 'Camarim e alimentação']]; // 31/12 (Gui): tudo o que se preenche em Editar aparece na ficha
 const FUNCS = ['Voz', 'Backing vocal', 'Violão', 'Guitarra', 'Baixo', 'Teclado', 'Bateria', 'Percussão', 'Sopro', 'Técnico de som', 'Produtor', 'Outro'];
 // 09/12: dá para marcar mais de uma função (ex.: Guitarra + Voz). funcs = lista; func = texto curto (cabe na regra de 30 letras)
 const funcsDe = x => x && Array.isArray(x.funcs) && x.funcs.length ? x.funcs : x && x.func ? String(x.func).split(' · ').filter(Boolean) : [];
