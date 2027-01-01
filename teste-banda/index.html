@@ -205,6 +205,7 @@ body.banda.bdAdm #tDn,body.banda.bdAdm #tUp{display:inline-block!important}body.
 #vPl .plbar{flex-wrap:nowrap;gap:6px}#vPl .plbar button{white-space:nowrap;padding-left:12px;padding-right:12px}#vPl .plbar #plMore{flex:0 0 auto;min-width:44px;font-size:1.1rem;padding:0 10px}
 #vPl .plbar #plSg{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:40%}
 @media (max-width:560px){#vPl .plbar{gap:4px}#vPl .plbar button{flex:1 0 auto;padding-left:4px;padding-right:4px;font-size:.86rem}#vPl .plbar #plSg{flex:1 1 auto}#vPl .plbar #plMore{flex:0 0 38px;min-width:38px}} /* só o nome da artista encurta (…) se faltar espaço */
+@media (max-width:560px){#vPl .plbar:has(#plRid:not([hidden])){flex-wrap:wrap}#vPl .plbar:has(#plRid:not([hidden])) #plSg{flex:1 1 34%;max-width:none}#vPl .plbar:has(#plRid:not([hidden])) #plInf,#vPl .plbar #plRid{flex:1 1 34%}} /* 31/12: evento completo tem o 📄 Rider: duas linhas no celular */
 .plhead h2{flex:1;min-width:0;margin:0;font-size:1.15rem;overflow-wrap:anywhere}
 .plmeta{color:var(--muted);font-size:.85rem;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -506,6 +507,7 @@ html{-webkit-tap-highlight-color:transparent}
       <button id="plBlk" aria-label="Adicionar bloco ou fala">+ Bloco</button>
       <button id="plSg" aria-label="Artista da playlist">🎤 <span id="plSgL">Artista</span></button>
       <button id="plInf" hidden aria-label="Informações do show">📋 Infos</button>
+      <button id="plRid" hidden aria-label="Ver o rider">📄 Rider</button>
       <button id="plMore" aria-label="Mais opções">⋯</button>
     </div>
   </div>
@@ -659,7 +661,7 @@ const EVX=['cam','casa','contato','enc','fig','form','obs','tec','tecwa','wa']; 
 const evX=I=>{const o={};for(const k of EVX)if(I&&String(I[k]||'').trim())o[k]=I[k];return o};
 const evInfoDe=e=>{const o=Object.assign(evX(e.info),{nome:e.nome});if(isoT(e.data))o.data=dataBr(e.data);if(e.hor)o.hor=e.hor;if(e.local)o.end=e.local;return o};
 const poeEv=(id,o)=>{eventos=eventos.map(e=>e.id===id?Object.assign({},e,o):e);saveEventos()};
-/* 31/12 (Gui): dois tipos, com a mesma tela. Completo (e.comp=1) tem também o Palco (rider, roteiro, fichas); simples não guarda nada a mais. Trocar de tipo só mostra ou esconde: nada é apagado. Show de antes, sem arquivo de evento, tem o Palco e conta como completo */
+/* 31/12 (Gui): dois tipos, com a mesma tela. Completo (e.comp=1) tem também a Central e o Rider; simples não guarda nada a mais. Trocar de tipo só mostra ou esconde: nada é apagado. Show de antes, sem arquivo de evento, conta como completo */
 const TAGC='<span class="tagc">Completo</span>';let evFil='';
 function evTipo(id,comp){const e=evOf(id);if(!e||!!e.comp===!!comp)return;snapEv('trocar o tipo do evento',id);eventos=eventos.map(x=>{if(x.id!==id)return x;const n=Object.assign({},x);delete n.comp;if(comp)n.comp=1;return n});saveEventos()}
 const snapEv=(label,id)=>{const era=evOf(id);snap(label,()=>{eventos=!era?eventos.filter(e=>e.id!==id):evOf(id)?eventos.map(e=>e.id===id?era:e):eventos.concat(era);saveEventos();drawList()})};
@@ -840,7 +842,7 @@ function save(){evEspelha();try{if(view==='pl'&&plSnapId){const p=plOf(plSnapId)
 const flushSave=()=>{if(saveT)saveNow()};addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 // ponte para a sincronização (sync.js, só na versão oficial): ler o estado e aplicar o que veio da nuvem sem disparar save()
 window.calistoApp={state:()=>({songs,pls,prefs,ui,pastas,eventos}),juntaPastas,juntaEventos,dataBr,isoDe,
-  evInfo:p=>{const e=evDaPl(p);return e?evInfoDe(e):null},evTopo:p=>evTopo(p),evToque:e=>evToque(e),evCab:p=>{const e=evDaPl(p);if(e)evCab(e.id)},evNome:p=>(evDaPl(p)||{}).nome||'',evSimples:p=>{const e=evDaPl(p);return !!e&&!e.comp}, /* 31/12: o Modo Evento já nasce com o que está no evento */
+  evInfo:p=>{const e=evDaPl(p);return e?evInfoDe(e):null},evTopo:p=>evTopo(p),evToque:e=>evToque(e),evCab:p=>{const e=evDaPl(p);if(e)evCab(e.id)},evNome:p=>(evDaPl(p)||{}).nome||'',abreEv:p=>abreEv(p),evSimples:p=>{const e=evDaPl(p);return !!e&&!e.comp}, /* 31/12: o Modo Evento já nasce com o que está no evento */
   apply(o){if(o.songs){const old=new Map(songs.map(s=>[s.id,s]));songs=o.songs.map(n=>{const x=old.get(n.id);if(!x||x===n)return x||n;for(const k in x)delete x[k];return Object.assign(x,n)});songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'))}if(o.pls)pls=o.pls;if(o.prefs)prefs=o.prefs;if(o.songs||o.pls||o.prefs)bigSet({songs,playlists:pls,prefs});
     if(o.singers){ui.singers=o.singers;store.set('ui',ui)}if(o.pastas&&pastasOk(o.pastas).length){pastas=pastasOk(o.pastas);store.set('pastas',pastas)}if(o.eventos){eventos=eventosOk(o.eventos);store.set('eventos',eventos)}if(curPl&&!plOf(curPl)){curPl=null;if(view==='pl')view=plCasa}drawList()},
   modal:(...a)=>modal(...a),close:()=>closeModal(),toast:(m,u)=>toast(m,u),snap:(l,a)=>snap(l,a),save:()=>save(),redraw:()=>drawList(),fmt:s=>fmtTotal(s),backup:()=>backupFile(),
@@ -1010,12 +1012,11 @@ function evFicha(id,aba){const e=evOf(id);if(!e)return;aba=aba||'info';const p=(
   const I=b?Object.assign({nome:e.nome},b.info||{}):evInfoDe(e),bt=(a,t,c)=>`<button class="big${c||''}" data-a="${a}"><span>${t}</span><span>›</span></button>`,nota=t=>`<p class="spnote">${t}</p>`,semB=nota('Sem internet agora. Tente de novo daqui a pouco.');let corpo;
   if(aba==='infoEd')corpo=B.pecas.form(I,'Salva sozinho.')+bt('verinfo','✓ Pronto',' primary');
   else if(aba==='banda')corpo=!B?semB:p?`<p style="margin:0 0 10px">Os músicos recebem um link e abrem no celular <b>sem baixar nada</b>: informações do show, setlist, tons e cifras. O que você mudar depois chega sozinho.</p>`+bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):evTopo(null,id)+nota('Para mandar o evento para a banda, primeiro ponha uma playlist.');
-  else if(aba==='palco')corpo=!B?semB:p?`<p style="margin:0 0 10px">Rider, mapa de palco, som, equipe e roteiro do dia.</p>`+bt('rider','🎛️ Abrir o Modo Evento',' primary')+nota('Ninguém vê nada até você mandar o link, na aba Banda.'):evTopo(null,id)+nota('Para abrir o rider e o palco, primeiro ponha uma playlist.');
-  else corpo=evTopo(p,id)+evCard(I)+bt('edit','✏️ Editar Informações')+(p&&B?bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):'');
-  modal(e.nome,(B?B.pecas.abas(aba,!e.comp):'')+corpo,ev=>{if(evToque(ev))return;const t=ev.target.closest('[data-tab],[data-a]');if(!t)return;const a=t.dataset.a;
+  else corpo=evTopo(p,id)+evCard(I)+bt('edit','✏️ Editar Informações')+(!e.comp?'':!B?semB:p?B.pecas.central:nota('Para abrir a Central e o rider, primeiro ponha uma playlist.'))+(p&&B?bt('manda','📨 Mandar para a banda',' primary')+nota('Ninguém vê nada até você mandar o link.'):'');
+  modal(e.nome,(B?B.pecas.abas(aba):'')+corpo,ev=>{if(evToque(ev))return;const t=ev.target.closest('[data-tab],[data-a]');if(!t)return;const a=t.dataset.a;
     if(t.dataset.tab||a==='verinfo'){if(!evOf(id)){closeModal();toast('Este evento foi apagado em outro aparelho');return}drawList();evFicha(id,t.dataset.tab||'info')}
     else if(a==='edit')evFicha(id,'infoEd');
-    else if(a==='manda'||a==='rider'){t.disabled=true;B.mandar(p,a==='rider'?'palco':'banda',()=>{t.disabled=false})}},()=>drawList(),aba==='infoEd'?'Pronto':'Fechar');
+    else if(a==='manda'||a==='central'||a==='ver'){t.disabled=true;B.mandar(p,a==='manda'?'banda':a,()=>{t.disabled=false})}},()=>drawList(),aba==='infoEd'?'Pronto':'Fechar');
   evCab(id);
   if(aba==='infoEd'){let foto=false;$('mBody').oninput=ev=>{const k=ev.target.dataset.f,e=evOf(id);if(!k||!e)return;const v=ev.target.value;let o;
     if(k==='nome'){if(!v.trim())return;o={nome:v.trim()}}else if(k==='data'){if((v&&!isoT(v))||(ev.target.validity&&ev.target.validity.badInput))return;o={data:v}}else if(k==='hor')o={hor:v};else if(k==='end')o={local:v};else o={info:evX(Object.assign({},e.info,{[k]:v}))};
@@ -1097,7 +1098,7 @@ function drawList(){{const q=view==='pl'&&plOf(curPl),ed=!!(q&&q.lig&&window.cal
   }else if(view==='pls'||view==='ev'){desenhaPls(qq,plMatch)
   }else{
     const p=plOf(curPl);if(!p){view=plCasa;return drawList()}
-    $('plName').textContent=p.name;$('plSgL').textContent=p.singer||'Artista';$('plSg').classList.toggle('on',!!p.singer);$('plInf').hidden=!((p.banda||p.lig)&&window.calistoBanda||!BANDA&&evDaPl(p)); /* 06/12: Informações do show na barra */
+    $('plName').textContent=p.name;$('plSgL').textContent=p.singer||'Artista';$('plSg').classList.toggle('on',!!p.singer);$('plRid').hidden=BANDA||!window.calistoBanda||!calistoBanda.logado()||!!p.ligFim||!(evDaPl(p)?evDaPl(p).comp:ehEv(p));$('plInf').hidden=!((p.banda||p.lig)&&window.calistoBanda||!BANDA&&evDaPl(p)); /* 06/12: Informações do show na barra */
     const td=totalDur(p.items);const np=p.items.filter(isPlayed).length;
     $('plMeta').innerHTML=p.items.length?`<span>${nMus(p.items.length)} · ≈ ${fmtTotal(td.sum)}${td.miss?` <span title="Músicas sem duração entram pela média">(${td.miss} sem duração)</span>`:''}</span>${np?`<span>· ${np} tocada${np>1?'s':''} hoje</span>`:''}`:'';
     if(!BANDA){const pa=pastas.find(x=>x.id===pastaDe(p)),w=evQd(p);$('plMeta').insertAdjacentHTML('beforeend',`<span style="flex-basis:100%">${p.arch?'📦 Arquivada':pa?pastaTx(pa):'Solta'}${temEv(p)?` · 🗓 Evento${w&&w.txt?' · '+h(w.txt):''}`:''}${podeAz(p)&&ui.az&&ui.az[p.id]?' · em A–Z':''}</span>`)} /* 31/12: mostra onde a playlist está */
@@ -1297,6 +1298,7 @@ function novoBloco(p){snap('novo bloco');const C=cutsOf(p);if(!C.some(isBlk)&&p.
   setTimeout(()=>{const L=$('list');L.scrollTop=L.scrollHeight},30);toast(`"${n}" entrou no fim. Arraste pela ⠿ até onde ele começa; toque no nome para renomear`)}
 $('plSg').addEventListener('click',()=>{const p=plOf(curPl);if(!p)return;
   pickSinger(`Tom de "${p.name}"`,p.singer||'',sg=>{p.singer=sg||undefined;save();drawList();toast(sg?`Ao tocar esta playlist, cada música abre no tom de ${sg}`:'Playlist no seu tom')},null,'Meu tom')});
+$('plRid').addEventListener('click',async()=>{const p=plOf(curPl),b=$('plRid');if(!p||!window.calistoBanda||b.disabled)return;b.disabled=true;try{await calistoBanda.rider(p)}finally{b.disabled=false}});
 $('plInf').addEventListener('click',()=>{const p=plOf(curPl),B=window.calistoBanda;if(!p)return;if(!BANDA)plInfos(p);else if(B)B.painel(p,'info')});
 $('plMore').addEventListener('click',()=>{const p=plOf(curPl);if(p)plMenu(p)});
 /* o mesmo menu dentro da playlist e no ⋯ da linha */
