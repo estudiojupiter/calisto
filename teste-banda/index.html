@@ -1047,10 +1047,9 @@ function evFicha(id,aba){const e=evOf(id);if(!e)return;aba=aba||'info';const p=(
     if(!foto){foto=true;snapEv('editar o evento',id)}poeEv(id,o)}}}
 /* ⋯ do evento: trocar ou tirar a playlist e apagar. Com o link no ar, primeiro apaga o link (na aba Banda) */
 function evMenu(id){const e=evOf(id);if(!e)return;const p=(e.pl&&plOf(e.pl))||null,b=p&&p.banda,tipo=e.comp?'Voltar a ser evento simples<br><small style="opacity:.75">o rider e o roteiro ficam guardados</small>':'Transformar em completo<br><small style="opacity:.75">com rider, roteiro e fichas</small>',bt=(a,t,c)=>`<button class="big" data-a="${a}"${c?` style="color:var(--${c})"`:''}><span>${t}</span><span>›</span></button>`;
-  modal(e.nome,b?'<p class="spnote" style="margin-top:0">O link da banda está preso a esta playlist. Para trocar a playlist ou apagar o evento, primeiro apague o set de banda, na aba <b>Banda</b>.</p>'+bt('tipo',tipo)+bt('banda','Abrir a aba Banda'):bt('tipo',tipo)+(p?bt('poe','Trocar a playlist')+bt('tira','Tirar a playlist do evento'):bt('poe','🎵 Pôr uma playlist'))+bt('del','Apagar o evento','danger'),
+  modal(e.nome,b?'<p class="spnote" style="margin-top:0">O link da banda está preso a esta playlist. Para trocar a playlist ou apagar o evento, primeiro apague o set de banda, na aba <b>Banda</b>.</p>'+bt('tipo',tipo):bt('tipo',tipo)+(p?bt('poe','Trocar a playlist')+bt('tira','Tirar a playlist do evento'):bt('poe','🎵 Pôr uma playlist'))+bt('del','Apagar o evento','danger'),
     ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
       if(a==='tipo'){const c=!e.comp;closeModal();evTipo(id,c);drawList();toast(c?'Agora é um evento completo':'Agora é um evento simples',1);setTimeout(()=>evFicha(id),250)}
-      else if(a==='banda'){closeModal();setTimeout(()=>evFicha(id,'banda'),250)}
       else if(a==='poe'){closeModal();setTimeout(()=>evPoe(id),250)}
       else if(a==='tira'){snapEv('tirar a playlist do evento',id);poeEv(id,{pl:''});closeModal();drawList();toast(`"${p.name}" saiu do evento e continua em Playlists`,1)}
       else if(a==='del'){if(!(t.dataset.arm&&Date.now()-t.dataset.arm<3000)){t.dataset.arm=Date.now();t.firstChild.textContent='Toque de novo para apagar';return}
