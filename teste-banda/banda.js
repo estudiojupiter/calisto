@@ -44,14 +44,14 @@ const pvHash = o => hashStr(canon(pick(o, PRIV))); // vai no info público: qual
 const toastErro = (msg) => app.toast(navigator.onLine ? msg : 'Sem internet agora.');
 
 // Informações: o que fica aberto no link e o que só quem entrou com a conta vê (decidido pelo Gui em 08/12)
-const PUB = ['nome', 'data', 'hor', 'form', 'fig', 'spotify'];
+const PUB = ['nome', 'data', 'cheg', 'hor', 'hdet', 'form', 'fig', 'spotify'];
 const PRIV = ['enc', 'end', 'contato', 'obs', 'wa', 'tec', 'tecwa', 'casa', 'cam', 'rot']; // 09/12: técnico, som da casa e camarim (Meu palco) · rot (01/01/2027): chegada e passagem, que vêm do Roteiro da Central
-const CAMPOS = [['nome', 'Nome do show', 'Ex.: Casamento Ana e Pedro'], ['data', 'Data', 'Ex.: qua 16/12'], ['hor', 'Horários', 'Ex.: Chegada 17h\nShow 20h–22h', 1],
-  ['enc', 'Ponto de encontro', 'Endereço (o horário vai em Horários)', 0, 1], ['end', 'Endereço', 'Rua, número, bairro', 1, 1], ['form', 'Formação', 'Ex.: trio: voz e violão, baixo, bateria'],
-  ['fig', 'Figurino', 'Ex.: preto'], ['contato', 'Contato no local', 'Nome e telefone', 0, 1], ['obs', 'Observações e combinados', '', 1, 1], ['wa', 'Link do grupo do WhatsApp', 'https://chat.whatsapp.com/…', 0, 1],
+const CAMPOS = [['nome', 'Nome do show', 'Ex.: Casamento Ana e Pedro'], ['data', 'Data', 'Ex.: qua 16/12'], ['cheg', 'Hora de chegada da banda', ''], ['hor', 'Horários', '', 1], ['hdet', 'Horários detalhados', 'Ex.: passagem 18h · 1º bloco 20h · pausa 21h', 1],
+  ['end', 'Endereço do local', 'Rua, número, bairro', 1, 1], ['form', 'Formação (um músico por linha)', 'Ex.:\nBia: baixo e voz\nDavi: bateria', 1],
+  ['fig', 'Figurino', 'Ex.: preto'], ['enc', 'Ponto de encontro', 'Endereço e hora', 0, 1], ['contato', 'Contato no local', 'Nome e telefone', 0, 1], ['obs', 'Observações e combinados', '', 1, 1], ['wa', 'Link do grupo do WhatsApp', 'https://chat.whatsapp.com/…', 0, 1],
   ['tec', 'Técnico de som', 'Nome (se não for da equipe)', 0, 1], ['tecwa', 'WhatsApp do técnico', 'DDD e número', 0, 1],
   ['casa', 'Som e estrutura da casa', 'Ex.: a casa tem mesa de 16 canais e 2 retornos; nós levamos 2 caixas e a MR18', 1, 1], ['cam', 'Camarim e alimentação', 'Ex.: almoço para a banda às 13h30; camarim no 2º andar', 1, 1]];
-const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['end', 'Local', 1], ['enc', 'Encontro', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['cam', 'Camarim'], ['tec', 'Técnico'], ['casa', 'Som da casa'], ['obs', 'Combinados']]; // 31/12 (Gui): tudo o que se preenche em Editar aparece na ficha
+const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['hdet', 'Em detalhe'], ['end', 'Local', 1], ['enc', 'Encontro', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['cam', 'Camarim'], ['tec', 'Técnico'], ['casa', 'Som da casa'], ['obs', 'Combinados']]; // 31/12 (Gui): tudo o que se preenche em Editar aparece na ficha
 const FUNCS = ['Voz', 'Backing vocal', 'Violão', 'Guitarra', 'Baixo', 'Teclado', 'Bateria', 'Percussão', 'Sopro', 'Técnico de som', 'Produtor', 'Outro'];
 // 09/12: dá para marcar mais de uma função (ex.: Guitarra + Voz). funcs = lista; func = texto curto (cabe na regra de 30 letras)
 const funcsDe = x => x && Array.isArray(x.funcs) && x.funcs.length ? x.funcs : x && x.func ? String(x.func).split(' · ').filter(Boolean) : [];
@@ -245,7 +245,7 @@ const centralBt = `<button class="big" data-a="central" style="margin-bottom:10p
 const linhaInfo = (I, [k, nm, mapa]) => I[k] ? `<dt>${nm}</dt><dd>${mapa ? `<a href="https://maps.google.com/?q=${encodeURIComponent(I[k])}" target="_blank" rel="noopener">${esc(I[k])}</a>` : esc(I[k])}</dd>` : '';
 // 01/01/2027 (Gui): a ficha do evento tem o visual do cartão "O show": horários em quadrinhos, o resto em linhas
 function infoHtml(I) {
-  const H = app.horLe(I.hor), hrs = (H ? [['Evento', I.hor]] : []).concat(String(I.rot || '').split('\n').map(x => /^(\D+?)\s*(≈?\d.*)$/.exec(x)).filter(Boolean).map(m => [m[1], m[2]]));
+  const H = app.horLe(I.hor), ch = app.chegDe(I), hrs = (ch ? [['Chegada', ch]] : []).concat(String(I.rot || '').split('\n').map(x => /^(\D+?)\s*(≈?\d.*)$/.exec(x)).filter(m => m && !/^chegada/i.test(m[1])).map(m => [m[1], m[2]]), H ? [['Evento', I.hor]] : []);
   const L = CAMPOV.filter(c => c[0] !== 'hor' || !H).map(c => linhaInfo(I, c)).join('');
   return L || hrs.length ? `<div class="osh"><b>📍 O show</b>${hrs.length ? `<div class="hrs">${hrs.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('')}</div>` : ''}<dl>${L}</dl></div>` : '';
 }
@@ -290,14 +290,14 @@ function gravarEquipe(db, cod, uid, P) {
 }
 // formulário das Informações (dono, produtor). gravar(k, v) decide para onde vai
 // 31/12: a data é um calendário. Na nuvem ela continua escrita ("sáb 16/01/2027"), como o app antigo e o link esperam. null = ainda digitando, não gravar
-const valorF = el => { if (el.type !== 'date') return el.value; if (el.validity && el.validity.badInput) return null; return el.value ? app.dataBr(el.value) || null : ''; };
+const valorF = el => { if (el.type === 'time') return el.validity && el.validity.badInput ? null : el.value ? app.horDiz(el.value, '') : ''; if (el.type !== 'date') return el.value; if (el.validity && el.validity.badInput) return null; return el.value ? app.dataBr(el.value) || null : ''; };
 function campoData(txt) {
   const q = quandoDe(txt), solta = String(txt || '').trim() && !(q && /^\D{0,15}\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?$/.test(String(txt).trim()));
   return `<input class="f" type="date" min="2000-01-01" max="2099-12-31" data-f="data" value="${q ? app.isoDe(q.t) : ''}">${solta ? `<small style="color:var(--muted)">Estava escrito: “${esc(txt)}”. Ao escolher no calendário, esse texto é trocado.</small>` : ''}`;
 }
 function formInfo(I, aviso) {
-  return CAMPOS.map(([k, nm, ph, multi, priv]) => k === 'hor' ? `<div class="horv" style="margin-bottom:8px">${app.horCampos(I.hor)}</div>` : `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}${priv ? ' <small>🔒</small>' : ''}</span>${k === 'data' ? campoData(I.data) : multi
-    ? `<textarea class="f" data-f="${k}" rows="2" placeholder="${esc(ph)}">${esc(I[k] || '')}</textarea>`
+  return CAMPOS.map(([k, nm, ph, multi, priv]) => k === 'cheg' ? app.chegCampo(app.chegDe(I), 'data-f="cheg"') : k === 'hor' ? `<div class="horv" style="margin-bottom:8px">${app.horCampos(I.hor)}</div>` : `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}${priv ? ' <small>🔒</small>' : ''}</span>${k === 'data' ? campoData(I.data) : multi
+    ? `<textarea class="f" data-f="${k}" rows="${Math.max(k === 'form' ? 3 : 2, String(I[k] || '').split('\n').length + 1)}" placeholder="${esc(ph)}">${esc(I[k] || '')}</textarea>`
     : `<input class="f" data-f="${k}" value="${esc(I[k] || '')}" placeholder="${esc(ph)}">`}</label>`).join('')
     + `<p class="spnote">🔒 = só quem entrou com a conta vê. O resto fica aberto no link, junto com a setlist.${aviso ? ' ' + aviso : ''}</p>`;
 }
@@ -791,7 +791,7 @@ function dono() {
         // 08/12: o sensível vai para a parte protegida; se as regras ainda não deixam, continua tudo no info (como antes)
         let info = full;
         try { await setDoc(doc(db, 'bandas', cod, 'priv', 'info'), Object.assign(pick(full, PRIV), { u: serverTimestamp() })); info = Object.assign(pick(full, PUB), { trava: 1, pv: pvHash(full) }); }
-        catch (e) { console.warn('Calisto banda priv (regras antigas?)', e); }
+        catch (e) { console.warn('Calisto banda priv (regras antigas?)', e); if (e.code !== 'permission-denied') continue; } // 01/01/2027: se foi só uma falha de rede, não manda o endereço e os contatos para a parte aberta; tenta de novo no próximo envio
         setsVistos.set(cod, hashSet(c.set)); infosVistas.set(cod, hashStr(canon(info)));
         await updateDoc(doc(db, 'bandas', cod), { v: 1, ativo: true, info, set: c.set, songs: c.songs, u: serverTimestamp() }); // updateDoc troca cada campo inteiro (música tirada do set some da nuvem)
         h0[cod] = h; enviados.set(cod, h); p.banda.enviado = Date.now();
@@ -835,11 +835,25 @@ function dono() {
     } catch (x) { console.warn('Calisto banda papel', x); toastErro('Não deu agora. Tente de novo.'); }
   }
 
+  // 01/01/2027 (Gui): sem nome, data, hora de chegada e endereço o link não sai. Pede aqui mesmo só o que falta. O link já mandado continua funcionando
+  const infoLink = p => p.banda ? infoDe(p) : (app.evInfo && app.evInfo(p)) || { nome: p.name };
+  function exigeInfo(p, depois, volta) {
+    const F = app.faltaLink(infoLink(p)); if (!F.length) return depois();
+    const C = { nome: ['Nome do evento', 'maxlength="60"'], data: ['Data', 'type="date" min="2000-01-01" max="2099-12-31"'], cheg: ['Hora de chegada da banda', 'type="time"'], end: ['Endereço do local', 'maxlength="140" placeholder="Rua, número, bairro"'] };
+    app.modal('Antes do link', `<p style="margin:0 0 12px">A banda precisa saber o básico. ${F.length === 1 ? 'Falta só isto' : 'Falta isto'}:</p>${F.map(([k]) => `<label class="pf" style="display:block;margin-bottom:10px"><span style="color:var(--muted);font-size:.85rem">${C[k][0]}</span><input class="f" data-min="${k}" ${C[k][1]}></label>`).join('')}<button class="big primary" data-a="minok">Salvar e continuar <span>›</span></button>`, e => {
+      if (!e.target.closest('[data-a="minok"]')) return;
+      const V = {}; for (const el of document.querySelectorAll('#mBody [data-min]')) { const k = el.dataset.min, v = k === 'data' ? (app.dataBr(el.value) ? el.value : '') : k === 'cheg' ? (el.value ? app.horDiz(el.value, '') : '') : el.value.trim(); if (!v) { el.focus(); app.toast('Falta: ' + F.find(x => x[0] === k)[1]); return; } V[k] = v; }
+      const q = app.state().pls.find(x => x.id === p.id) || p;
+      if (q.banda) { const I = q.banda.info = q.banda.info || {}; for (const k in V) I[k] = k === 'data' ? app.dataBr(V[k]) : V[k]; app.save(); } else app.evPoeInfo(q, V);
+      app.close(); setTimeout(() => depois(), 250);
+    }, null, 'Agora não');
+  }
   // 31/12 (tela única do evento): cria o link se ainda não existe e abre a aba pedida. Sem conta ou com set apagado há pouco, cai na tela de sempre
   async function mandar(p, aba, falhou) {
     p = app.state().pls.find(x => x.id === p.id) || p;
     if (p.lig || p.banda || !user || (p.lixo && Date.now() - p.lixo.em < LIXO_DIAS * 864e5)) return painel(p, aba);
     if (!navigator.onLine) { falhou(); return toastErro(); }
+    if (aba === 'banda' && app.evInfo(p) && app.faltaLink(infoLink(p)).length) { app.close(); return setTimeout(() => exigeInfo(p, () => mandar(p, aba, falhou)), 250); }
     try { await criar(p); painel(p, aba); }
     catch (x) { console.warn('Calisto banda', x); falhou(); toastErro('Não consegui criar o link agora. Tente de novo daqui a pouco.'); }
   }
@@ -878,11 +892,12 @@ function dono() {
       corpo = formInfo(Object.assign({ nome: p.name }, B.info || {}), `Salva sozinho e chega para a banda.${p.spotify && p.spotify.url ? ' O link do Spotify desta playlist vai junto.' : ''}`)
         + `<p class="spnote">A setlist é esta playlist: ordem, tons, blocos, falas e recados você muda aqui, como sempre.</p><button class="big primary" data-a="verinfo">✓ Pronto, ver como a banda vê <span>›</span></button>`;
     } else {
-      corpo = `<div style="background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;margin-bottom:8px">${esc(link)}</div>
-        <div class="row"><button data-a="copiar" style="flex:1">Copiar link</button><button data-a="wa" style="flex:1;color:#25d366">Mandar no WhatsApp</button></div>
+      const F = app.faltaLink(infoDe(p)).map(x => x[1]), falta = F.length > 1 ? F.slice(0, -1).join(', ') + ' e ' + F[F.length - 1] : F[0], cBt = app.evNome(p) && !app.evSimples(p) ? '' : '<button class="big" data-a="cad" style="margin-top:10px">Meu cadastro (o que eu faço neste show) <span>›</span></button>'; // 01/01/2027 (Gui): no completo, o que a pessoa faz fica só na ficha dela
+      corpo = `${falta ? `<p style="margin:0 0 8px">Para mandar o link, falta: <b>${falta}</b>.</p><button class="big primary" data-a="minimo">Completar agora <span>›</span></button>` : `<div style="background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;margin-bottom:8px">${esc(link)}</div>
+        <div class="row"><button data-a="copiar" style="flex:1">Copiar link</button><button data-a="wa" style="flex:1;color:#25d366">Mandar no WhatsApp</button></div>`}
         <p class="spnote">${B.parado ? '⏸ Compartilhamento parado: quem tem o link vê "set encerrado".' : B.enviado ? 'Atualizado para a banda em ' + esc(hora(B.enviado)) + '.' : ''}</p>
         <div class="mlab" style="margin:12px 0 4px;color:var(--muted);font-size:.85rem">Equipe</div><div id="bdEq" class="spnote">Carregando…</div>
-        <button class="big" data-a="cad" style="margin-top:10px">Meu cadastro (o que eu faço neste show) <span>›</span></button>
+        ${cBt}
         <button class="big" data-a="parar" style="margin-top:10px">${B.parado ? 'Compartilhar de novo' : 'Parar de compartilhar'} <span>›</span></button>
         <button class="big" data-a="apagar" style="color:var(--danger)">Apagar o set de banda <span>›</span></button>
         <p class="spnote">Apagar tira o link do ar para todos e apaga as anotações e a equipe. A playlist continua no seu Calisto.</p>`;
@@ -898,10 +913,11 @@ function dono() {
       if (a === 'central' || a === 'ver') { t.disabled = true; return central(p, a); }
       if (a === 'editinfo') return painel(p, 'infoEd');
       if (a === 'verinfo') return painel(p, 'info');
+      if (a === 'minimo' || ((a === 'copiar' || a === 'wa') && app.faltaLink(infoDe(p)).length)) { app.close(); setTimeout(() => exigeInfo(p, () => painel(p, 'banda')), 250); return; }
       if (a === 'copiar') { try { await navigator.clipboard.writeText(link); app.toast('Link copiado'); } catch (x) { app.toast('Segure no link acima e copie'); } }
       else if (a === 'wa') {
         const I = infoDe(p), hor = String(I.hor || '').split('\n')[0];
-        const msg = `🎸 *${I.nome || p.name}*\n${[I.data, hor].filter(Boolean).join(' · ')}\n\nSetlist, tons, cifras e informações do show:\n${link}\n\nAbre direto no celular, sem baixar nada. Entre com a sua conta para ver endereço e combinados e se cadastrar na equipe.`;
+        const msg = `🎸 *${I.nome || p.name}*\n${[I.data, 'chegada ' + app.chegDe(I), hor].filter(Boolean).join(' · ')}\n\nSetlist, tons, cifras e informações do show:\n${link}\n\nAbre direto no celular, sem baixar nada. Entre com a sua conta para ver endereço e combinados e se cadastrar na equipe.`;
         window.open('https://wa.me/?text=' + encodeURIComponent(msg.replace(/\n{3,}/g, '\n\n')), '_blank', 'noopener');
       }
       else if (a === 'parar') {
