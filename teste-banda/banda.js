@@ -50,8 +50,8 @@ const CAMPOS = [['nome', 'Nome do show', 'Ex.: Casamento Ana e Pedro'], ['data',
   ['end', 'Endereço do local', 'Rua, número, bairro', 1, 1], ['form', 'Formação (um músico por linha)', 'Ex.:\nBia: baixo e voz\nDavi: bateria', 1],
   ['fig', 'Figurino', 'Ex.: preto'], ['enc', 'Ponto de encontro', 'Endereço e hora', 0, 1], ['contato', 'Contato no local', 'Nome e telefone', 0, 1], ['obs', 'Observações e combinados', '', 1, 1], ['wa', 'Link do grupo do WhatsApp', 'https://chat.whatsapp.com/…', 0, 1],
   ['tec', 'Técnico de som', 'Nome (se não for da equipe)', 0, 1], ['tecwa', 'WhatsApp do técnico', 'DDD e número', 0, 1],
-  ['casa', 'Som e estrutura da casa', 'Ex.: a casa tem mesa de 16 canais e 2 retornos; nós levamos 2 caixas e a MR18', 1, 1], ['cam', 'Camarim e alimentação', 'Ex.: almoço para a banda às 13h30; camarim no 2º andar', 1, 1]];
-const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['hdet', 'Em detalhe'], ['end', 'Local', 1], ['enc', 'Encontro', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['cam', 'Camarim'], ['tec', 'Técnico'], ['casa', 'Som da casa'], ['obs', 'Combinados']]; // 31/12 (Gui): tudo o que se preenche em Editar aparece na ficha
+  ['casa', 'Observações gerais do som e da casa', 'Ex.: a casa tem mesa de 16 canais e 2 retornos; nós levamos 2 caixas e a MR18', 1, 1], ['cam', 'Camarim e alimentação', 'Ex.: almoço para a banda às 13h30; camarim no 2º andar', 1, 1]];
+const CAMPOV = [['data', 'Data'], ['hor', 'Horários'], ['hdet', 'Em detalhe'], ['end', 'Local', 1], ['enc', 'Encontro', 1], ['form', 'Formação'], ['fig', 'Figurino'], ['contato', 'Contato'], ['cam', 'Camarim'], ['tec', 'Técnico'], ['casa', 'Observações gerais'], ['obs', 'Combinados']]; // 31/12 (Gui): tudo o que se preenche em Editar aparece na ficha
 const FUNCS = ['Voz', 'Backing vocal', 'Violão', 'Guitarra', 'Baixo', 'Teclado', 'Bateria', 'Percussão', 'Sopro', 'Técnico de som', 'Produtor', 'Outro'];
 // 09/12: dá para marcar mais de uma função (ex.: Guitarra + Voz). funcs = lista; func = texto curto (cabe na regra de 30 letras)
 const funcsDe = x => x && Array.isArray(x.funcs) && x.funcs.length ? x.funcs : x && x.func ? String(x.func).split(' · ').filter(Boolean) : [];
@@ -163,7 +163,7 @@ function fecharPalco() {
 // F = as funções do Firestore (no teste local, uma nuvem de mentira com as mesmas funções). cad = cadastro de quem está usando.
 // Ouve: o doc do show (papéis), priv/prod, priv/marca, equipe (fichas), valores e cred (todos ou só o próprio, pelo papel) e recados
 // (quem comanda ouve todos; os outros, os que são para eles e os que eles mandaram). Grava campo a campo; o que a regra recusar volta.
-const FS = { doc, collection, onSnapshot, updateDoc, setDoc, query, where, arrayUnion, serverTimestamp };
+const FS = { getDoc, doc, collection, onSnapshot, updateDoc, setDoc, query, where, arrayUnion, serverTimestamp };
 function nuvemPalco(F, db, cod, uid, cad) {
   const ref = (...p) => F.doc(db, 'bandas', cod, ...p), col = (...p) => F.collection(db, 'bandas', cod, ...p);
   let cb = null, d = null, eq = null, rec = {}, papelAnt = '';
@@ -236,7 +236,11 @@ function nuvemPalco(F, db, cod, uid, cad) {
     }
     if (!falhou) manda('salvo', {}); // 11/12 (v5.21): a tela mostra "Salvo na nuvem"
   }
-  return { ouvir, gravar, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
+  // 01/01/2027 (Gui): a ficha do último show, guardada na conta da própria pessoa (users/<eu>/meta/ficha)
+  const minha = () => F.doc(db, 'users', uid, 'meta', 'ficha');
+  const fichaLe = async () => { try { const s = F.getDoc && await F.getDoc(minha()); return s && s.exists() ? s.data().j || null : null; } catch (e) { console.warn('Calisto ficha', e); return null; } };
+  const fichaGuarda = async j => { try { await F.setDoc(minha(), { j: String(j), u: F.serverTimestamp() }); } catch (e) { console.warn('Calisto ficha', e); } };
+  return { ouvir, gravar, fichaLe, fichaGuarda, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
 }
 // 31/12 (Gui): a Central e o Rider de um evento completo, no lugar da aba Palco (que abria em tela cheia)
 const centralBt = `<button class="big" data-a="central" style="margin-bottom:10px"><span>🎯 Central do evento<br><small style="opacity:.75">edite tudo por aqui</small></span><span>›</span></button>`, verBt = `<button class="big" data-a="ver" style="margin-bottom:10px"><span>📄 Rider<br><small style="opacity:.75">ver ou gerar o PDF</small></span><span>›</span></button>`;
@@ -388,7 +392,7 @@ function palcoHtml(EQ, I, { conta, chefe, eu }) {
     ${sec('Retorno', Object.keys(J.ret).map(k => li(`${esc(k)}: ${esc(J.ret[k].join(', '))}`)).join(''))}
     ${sec('Quem leva o quê', J.levo.map(x => li(`<b>${esc(x.quem)}</b>: ${esc(x.L.join(' · '))}`)).join(''))}
     ${sec('Camarim', [Object.keys(J.cam).map(k => `${J.cam[k]} ${k.toLowerCase()}`).join(' · '), ...J.camx].filter(Boolean).map(z => li(esc(z))).join(''))}
-    ${sec('Som e estrutura da casa', I && I.casa ? li(`<span style="white-space:pre-wrap">${esc(I.casa)}</span>`) : '')}
+    ${sec('Observações gerais do som e da casa', I && I.casa ? li(`<span style="white-space:pre-wrap">${esc(I.casa)}</span>`) : '')}
     ${sec('Camarim e alimentação (casa)', I && I.cam ? li(`<span style="white-space:pre-wrap">${esc(I.cam)}</span>`) : '')}
     <div class="row" style="margin-top:12px;flex-wrap:wrap">${app.podePdf() ? '<button class="big" data-pal="rider" style="flex:1">🖨️ Rider em PDF</button>' : ''}${chefe && J.falta.length ? '<button class="big" data-pal="lembrar" style="flex:1;color:#25d366">Lembrar quem falta</button>' : ''}</div>
     ${chefe ? '<p class="spnote">Som da casa, camarim e técnico de fora você escreve em ✏️ Informações (🔒). O rider junta tudo.</p>' : ''}`;
@@ -406,7 +410,7 @@ function riderHtml(EQ, I, donoNome) {
     ${J.can.length ? bl('Totais', `<p>${J.tot.mic} microfones · ${J.tot.di} DIs · ${J.tot.tom} tomadas</p>`) : ''}
     ${bl('Retorno', Object.keys(J.ret).map(k => `<p>${esc(k)}: ${esc(J.ret[k].join(', '))}</p>`).join(''))}
     ${bl('Equipamento que a banda leva', J.levo.map(x => `<p><b>${esc(x.quem)}</b>: ${esc(x.L.join(' · '))}</p>`).join(''))}
-    ${bl('Som e estrutura da casa', I.casa ? `<p class="pre">${esc(se(I.casa))}</p>` : '')}
+    ${bl('Observações gerais do som e da casa', I.casa ? `<p class="pre">${esc(se(I.casa))}</p>` : '')}
     ${bl('Camarim e alimentação', [Object.keys(J.cam).map(k => `${J.cam[k]} ${k.toLowerCase()}`).join(' · '), J.eq.length ? `${J.eq.length} pessoas na equipe` : '', I.cam ? se(I.cam) : ''].filter(Boolean).map(z => `<p class="pre">${esc(z)}</p>`).join(''))}
     ${bl('Contatos', [resp ? `Responsável: ${esc(resp.nome)}${waNum(resp.wa) ? ' · ' + esc(waFmt(resp.wa)) : ''}` : donoNome ? `Responsável: ${esc(donoNome)}` : '', J.tec ? `Técnico de som: ${esc(J.tec.nome)}${J.tec.wa ? ' · ' + esc(waFmt(J.tec.wa)) : ''}` : ''].filter(Boolean).map(z => `<p>${z}</p>`).join(''))}
     <div class="pf"><span>${esc(hora(Date.now()))}</span><span class="cal">COLCHEIA Calisto</span></div></section>`;
@@ -573,7 +577,7 @@ async function visita(cod) {
     if (!comanda(meu())) return;
     infoNovo = infoToda();
     app.modal('✏️ Informações do show', formInfo(infoNovo, 'Salva sozinho e chega para a banda.'), null, () => { clearTimeout(infoT); gravarInfo(); }, 'Pronto');
-    document.getElementById('mBody').oninput = e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; clearTimeout(infoT); infoT = setTimeout(gravarInfo, 900); };
+    document.getElementById('mBody').oninput = e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; if (k === 'cheg' && !v) app.semCheg(infoNovo); clearTimeout(infoT); infoT = setTimeout(gravarInfo, 900); };
   }
   async function gravarInfo() {
     if (!infoNovo || !D) return; const I = infoNovo;
@@ -902,7 +906,7 @@ function dono() {
         <button class="big" data-a="apagar" style="color:var(--danger)">Apagar o set de banda <span>›</span></button>
         <p class="spnote">Apagar tira o link do ar para todos e apaga as anotações e a equipe. A playlist continua no seu Calisto.</p>`;
     }
-    app.modal(nomeEv || '🎸 ' + p.name, tabs + corpo, async e => {
+    app.modal(nomeEv || '🎸 ' + p.name, (aba === 'banda' ? voltaEq(p) : '') + tabs + corpo, async e => {
       if (app.evToque(e)) return;
       const t = e.target.closest('[data-tab],[data-a],[data-adm],[data-prod],[data-pal]'); if (!t) return;
       if (aba === 'infoEd') app.save(); // o nome e a data novos já valem para o evento ao sair da edição
@@ -911,6 +915,7 @@ function dono() {
       if (t.dataset.adm != null || t.dataset.prod != null) return mexerPapel(B.cod, d, t, () => { B.admins = d.admins; B.prod = d.produtores; app.save(); preencherEquipe(B.cod, d, true); });
       const a = t.dataset.a;
       if (a === 'central' || a === 'ver') { t.disabled = true; return central(p, a); }
+      if (a === 'voltaeq') { t.disabled = true; return central(p, 'banda'); }
       if (a === 'editinfo') return painel(p, 'infoEd');
       if (a === 'verinfo') return painel(p, 'info');
       if (a === 'minimo' || ((a === 'copiar' || a === 'wa') && app.faltaLink(infoDe(p)).length)) { app.close(); setTimeout(() => exigeInfo(p, () => painel(p, 'banda')), 250); return; }
@@ -936,7 +941,7 @@ function dono() {
           enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast(`Set apagado. Dá para recuperar por 30 dias ${nomeEv ? 'na aba Banda deste evento' : 'no 🎸 Modo Evento desta playlist'}.`);
         } catch (x) { console.warn('Calisto banda', x); toastErro('Não consegui apagar agora. Tente de novo.'); }
       }
-    }, () => { if (aba === 'infoEd') app.save(); app.redraw(); }, aba === 'infoEd' ? 'Pronto' : 'Fechar');
+    }, () => { deEquipe = ''; if (aba === 'infoEd') app.save(); app.redraw(); }, aba === 'infoEd' ? 'Pronto' : 'Fechar');
     app.evCab(p);
     const body = document.getElementById('mBody');
     if (aba === 'infoEd') {
@@ -944,20 +949,21 @@ function dono() {
       // 31/12: um ouvinte só. Antes somava um a cada vez que a tela abria, e o texto de um show ia parar também no outro
       body.oninput = e => { const k = e.target.dataset.f; if (!k) return;
         // 06/12: a sincronização troca a playlist no meio do preenchimento; grava sempre na playlist de agora
-        const P = app.state().pls.find(x => x.id === p.id) || p, Bv = P.banda || B; Bv.info = Bv.info || {}; const v = valorF(e.target); if (v === null) return; Bv.info[k] = v; if (!v.trim()) delete Bv.info[k]; clearTimeout(t); t = setTimeout(() => app.save(), 600); };
+        const P = app.state().pls.find(x => x.id === p.id) || p, Bv = P.banda || B; Bv.info = Bv.info || {}; const v = valorF(e.target); if (v === null) return; Bv.info[k] = v; if (!v.trim()) delete Bv.info[k]; if (k === 'cheg' && !v) app.semCheg(Bv.info); clearTimeout(t); t = setTimeout(() => app.save(), 600); };
     } else if (aba === 'banda') { vigiar(B.cod).then(() => { d.admins = B.admins || []; d.produtores = B.prod || []; preencherEquipe(B.cod, d, true); }); }
   }
   // 31/12: abre a Central (ou só o Rider) por cima da lista, até as 5 abas. soVer = veio da playlist: o ← volta para ela
-  let centralN = 0;
+  let centralN = 0, deEquipe = '';
+  const voltaEq = p => deEquipe === p.id ? '<button class="big" data-a="voltaeq" style="margin:0 0 12px"><span>‹ Voltar para Editar equipe</span></button>' : '';
   async function central(p, aba, soVer) {
     const cod = p.lig || (p.banda && p.banda.cod), n = ++centralN; if (!cod || !user) return painel(p, 'info');
     const I = p.lig ? Object.assign({}, (ligD[cod] || {}).info || {}, ligPV[cod] || {}) : infoDe(p), { eq } = await listas(cod);
     if (n !== centralN) return;
     if (eq == null) { const b = document.querySelector('#mBody [data-a="central"][disabled],#mBody [data-a="ver"][disabled]'); if (b) b.disabled = false; return toastErro('Não deu para abrir agora (sem internet?).'); }
-    app.close();
+    app.close(); deEquipe = '';
     const agora = () => app.state().pls.find(x => x.id === p.id);
-    abrirPalco(cod, Object.assign(palcoDoApp(cod, eq, I), { central: 1, aba: aba === 'ver' ? 'ver' : '', tema: document.documentElement.dataset.tema || '' }), {
-      volta: () => { const q = agora(); if (!soVer && q) setTimeout(() => app.abreEv(q), 50); }, banda: () => { const q = agora(); if (q) painel(q, 'banda'); },
+    abrirPalco(cod, Object.assign(palcoDoApp(cod, eq, I), { central: 1, aba: aba === 'ver' || aba === 'banda' ? aba : '', tema: document.documentElement.dataset.tema || '' }), {
+      volta: () => { const q = agora(); if (!soVer && q) setTimeout(() => app.abreEv(q), 50); }, banda: () => { const q = agora(); if (q) { deEquipe = p.id; painel(q, 'banda'); } }, // 01/01/2027: aberta por Editar equipe, tem volta para lá
       tocar: () => { if (agora()) app.abrirPl(p.id); }, spotify: https(I && I.spotify), info: v => infoDaCentral(p.id, v) });
   }
   // 01/01/2027 (Gui): o que se escreve na Central já é a informação do evento (um lugar só). v = só os campos que mudaram
@@ -1105,20 +1111,21 @@ function dono() {
       try { await setDoc(doc(db, 'bandas', p.lig, 'priv', 'info'), Object.assign(pick(infoNovo, PRIV), { u: serverTimestamp() })); await updateDoc(doc(db, 'bandas', p.lig), { info: pub, u: serverTimestamp() }); }
       catch (x) { console.warn('Calisto banda info', x); toastErro('Não deu para salvar as Informações agora.'); }
     };
-    app.modal(p.name, abas(aba) + corpo, async e => {
+    app.modal(p.name, (aba === 'banda' ? voltaEq(p) : '') + abas(aba) + corpo, async e => {
       if (app.evToque(e)) return;
       const t = e.target.closest('[data-tab],[data-a],[data-adm],[data-prod],[data-pal]'); if (!t) return;
       if (t.dataset.tab) { if (infoNovo) { clearTimeout(tI); await gravar(); } return ligPainel(p, t.dataset.tab); }
       if (t.dataset.adm != null || t.dataset.prod != null) return mexerPapel(p.lig, d, t, () => preencherEquipe(p.lig, d, true));
       const a = t.dataset.a;
       if (a === 'central' || a === 'ver') { t.disabled = true; return central(p, a); }
+      if (a === 'voltaeq') { t.disabled = true; return central(p, 'banda'); }
       if (a === 'editinfo') return ligPainel(p, 'infoEd');
       if (a === 'verinfo') { clearTimeout(tI); await gravar(); return ligPainel(p, 'info'); }
       if (a === 'cad') return cadastro({ conta: true, depois: P => gravarEquipe(db, p.lig, user.uid, P).then(() => app.toast('Cadastro salvo')).catch(() => toastErro('Não deu para salvar agora.')) });
       if (a === 'sair') return sairDoShow(p);
-    }, () => { if (infoNovo) { clearTimeout(tI); gravar(); } }, 'Pronto');
+    }, () => { deEquipe = ''; if (infoNovo) { clearTimeout(tI); gravar(); } }, 'Pronto');
     const body = document.getElementById('mBody');
-    if (aba === 'infoEd') body.oninput = e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; clearTimeout(tI); tI = setTimeout(gravar, 900); };
+    if (aba === 'infoEd') body.oninput = e => { const k = e.target.dataset.f; if (!k) return; const v = valorF(e.target); if (v === null) return; infoNovo[k] = v; if (k === 'cheg' && !v) app.semCheg(infoNovo); clearTimeout(tI); tI = setTimeout(gravar, 900); };
     if (aba === 'banda') preencherEquipe(p.lig, d, comanda(r));
   }
   // Sair do show: a playlist sai do app; a pessoa escolhe se as músicas do set ficam na biblioteca

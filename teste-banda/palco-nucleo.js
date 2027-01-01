@@ -46,7 +46,7 @@ const INST={
     {k:'sai',l:'Como a guitarra chega na mesa?',sm:'pode marcar mais de um: o técnico escolhe',t:'many',o:GT_LIN,if:a=>!ampSim(a)},
     {k:'st',l:'Mono ou estéreo?',t:'one',o:['Mono','Estéreo (2 canais)'],def:'Mono'}]},
   'Violão':{q:[{k:'sai',l:'Como o violão chega na mesa?',t:'one',o:['Preciso de DI','Levo pré/DI com XLR','Microfonado'],def:'Preciso de DI'}]},
-  'Baixo':{q:[{t:'note',prod:1,l:()=>S_().show.sub?'O P.A. deste show tem subwoofer: o baixo em linha soa cheio.':'O P.A. deste show não tem subwoofer. Se você tem amp, vale levar.'},
+  'Baixo':{q:[{t:'note',prod:1,l:()=>S_().show.sub?'O P.A. deste show tem subwoofer: o baixo em linha soa cheio.':sisComo(sisDe('sub'))==='sem'?'O P.A. deste show não tem subwoofer. Se você tem amp, vale levar.':''},
     {k:'amp',l:'Vai usar amplificador?',t:'one',o:['Não uso','Levo o meu','Uso o da casa'],def:'Não uso'},
     {k:'asai',l:'Como o amp chega na mesa?',t:'one',o:BX_ASAI,def:'Saída de linha XLR',if:a=>ampSim(a)},
     {k:'lin',l:'Como o baixo chega na mesa?',t:'one',o:BX_LIN,def:'Preciso de DI',if:a=>!ampSim(a)}]},
@@ -90,6 +90,12 @@ const AMB={interno:'Interno',coberto:'Externo coberto',aberto:'Externo descobert
 const ACESSO={terreo:'Térreo ou rampa',elevador:'Elevador',escada:'Só escada'};
 const CRED_CAMPOS=['Nome completo','RG','CPF','Data de nascimento','E-mail','Telefone'];
 const MESAS=[[/01v\s*96|01v96/i,16,8],[/01v/i,16,6],[/mr18|xr18/i,16,6],[/x32\s*compact|x32c/i,16,8],[/x32|m32/i,32,16],[/ui24/i,20,10],[/qu-?16/i,16,10]];
+// contato da marca: e-mail, site e Instagram. Texto antigo (ou mudado no app antigo) é separado na leitura
+const igDe=v=>{const t=String(v||'').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,'').replace(/[/?].*$/,'').replace(/^@+/,'');return t?'@'+t:''};
+function marcaDet(){const S=S_(),d=S.marcaC,ct=String(S.marcaCont||'');if(d&&marcaJunta(d)===ct)return d;const o={m:'',s:'',i:''};ct.split(/\s*[·|,;]\s*|\s+/).filter(Boolean).forEach(x=>{const k=/^@|instagram\.com/i.test(x)?'i':/@/.test(x)?'m':'s';o[k]=o[k]?o[k]+' '+x:x});return o}
+const marcaJunta=d=>[String(d.m||'').trim(),String(d.s||'').trim(),igDe(d.i)].filter(Boolean).join(' · ');
+function marcaPoe(k,v){const S=S_(),d=Object.assign({},marcaDet(),{[k]:v});S.marcaC=d;S.marcaCont=marcaJunta(d)}
+const marcaTxt=()=>marcaJunta(marcaDet());
 const verChave=()=>{const t=JSON.stringify([S_().show,S_().fichas,S_().mapa,S_().mapaOculto,S_().mapaExtra,S_().marcaNome,S_().marcaCont,S_().prodOk,S_().wa,String(S_().logo||'').length]);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
 const fichaDe=id=>S_().fichas[id]||(S_().fichas[id]={fs:[],r:{},tom:0,levo:'',cam:[],camx:'',obs:'',fone:'Tenho',tec:[],ok:false});
 const okF=id=>S_().fichas[id]&&S_().fichas[id].ok?S_().fichas[id]:null;
@@ -117,12 +123,14 @@ function permsDe(id){const fn=funcDe(id),L=[];
   return {fn,nome:FUNC_NOME[fn],itens:L}}
 const prodPed=()=>EQ_().filter(p=>p.papel!=='dono'&&quer(p.id,'Produtor')&&!S_().prodOk[p.id]);
 const toca=f=>(f.fs||[]).some(x=>TOCA.includes(x));
-const waDe=id=>id===S_().eu&&S_().meuWa!=null?S_().meuWa:S_().wa[id]!=null?S_().wa[id]:P(id).wa; // 11/12 (teste real): o próprio número fica na ficha da pessoa (equipe/<uid>.wa); S.wa = retoque da produção
+const waDe=id=>id===S_().eu&&S_().meuWa!=null?S_().meuWa:String(P(id).wa||'').replace(/\D/g,'')?P(id).wa:S_().wa[id]||P(id).wa; // 01/01/2027 (Gui): o número do cadastro da pessoa vale mais que o digitado aqui antes
+// 11/12 (teste real): o próprio número fica na ficha da pessoa (equipe/<uid>.wa); S.wa = retoque da produção
 const dig=w=>String(w||'').replace(/\D/g,'');
 const foneFmt=w=>{const d=dig(w);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:w};
 const quemNome=q=>q==='casa'?'Disponível na casa':q?'Produção · '+primeiro(q):'a definir';
 const quemRider=q=>q==='casa'?'Disponível na casa':q?'Produção':'A definir';
-const retDe=id=>(S_().show.ret||{})[id]||'';
+// 01/01/2027 (Gui): "Não vai ter" retorno vale para todos sem apagar a escolha de cada um (dá para voltar atrás). Caixa ou Fone para todos vale também para quem entrar depois
+const retDe=id=>{const sh=S_().show,m=sh.retM;return m==='nada'?'nao':(sh.ret||{})[id]||(m==='caixa'||m==='inear'?m:'')};
 const regDe=id=>!!(S_().show.reg||{})[id]; // 11/12 (v5.6): mic de regência (talkback), ouvido só pelos in-ears
 const regentes=()=>musicos().filter(p=>regDe(p.id));
 const musicos=()=>EQ_().filter(p=>p.papel!=='tecnico');
@@ -140,15 +148,39 @@ const porBloco=f=>{const L=rotItens().filter(r=>r.t==='bloco').map(r=>[r.nome,f(
 const ambTxt=()=>porBloco(r=>{const a=lugDe(r,'amb'),c=lugDe(r,'chuva');return AMB[a]?AMB[a]+(a!=='interno'&&c?' · se chover: '+c:''):''}),palcoTxt=()=>porBloco(r=>lugDe(r,'palco').trim());
 // 01/01/2027 (Gui): "A casa tem X?" Sim · Não (a produção leva ou alugar) · Não sei ainda. tem/como ficam no item; o que já estava preenchido é lido daqui, sem trocar nada
 const SISN={pa:'P.A.',sub:'Subwoofer',mesa:'Mesa',ped:'Cabeamento do sistema',ret:'Retornos',mics:'Microfones',pedm:'Pedestais',di:'Direct box (DI)',cab:'Cabos dos músicos'};
-const SISG={som:['pa','sub','mesa','ped'],ret:['ret'],bl:['mics','pedm','di','cab']};
+const SISG={som:['pa','sub','mesa','ped'],ret:[],bl:['mics','pedm','di','cab']};
 const sisDe=k=>{const sh=S_().show,x=(sh.sis||[]).find(y=>y.k===k);if(x)return x;const o={k,n:SISN[k],t:'',q:''};if(k==='sub'){o.t=sh.subMod||'';o.ok=!!sh.sub}if(k==='pedm'){o.tem=sh.pedCasa||'';if(sh.pedCasa==='nao')o.como='prod'}return o}; // sub e pedestais moravam em campos soltos
 const sisPoe=(k,o)=>{const sh=S_().show;let x=(sh.sis||[]).find(y=>y.k===k);if(!x){x=sisDe(k);sh.sis=(sh.sis||[]).concat(x)}Object.assign(x,o);const T=sisTem(x),C=sisComo(x);
-  if(o.tem){if(T==='sim')x.q='casa';else if(x.q==='casa'||T==='nsei'||C!=='prod')x.q=''}x.ok=sisOk(x);
+  if(o.tem){if(T==='sim')x.q='casa';else if(x.q==='casa'||T==='nsei'||C!=='prod')x.q='';if(C!=='prod'){delete x.qs;delete x.cada;delete x.qp}}x.ok=sisOk(x);
   if(k==='sub'){sh.sub=x.ok;sh.subMod=x.t||''}if(k==='pedm')sh.pedCasa=T;return x};
-const sisTem=x=>x.tem||(x.q==='casa'?'sim':x.q?'nao':''),sisComo=x=>sisTem(x)!=='nao'?'':x.como||(!x.tem&&x.q?'prod':'');
+const sisTem=x=>x.tem||(x.q==='casa'?'sim':x.q?'nao':''),sisComo=x=>sisTem(x)!=='nao'?'':x.como==='alugar'?'prod':x.como||(!x.tem&&x.q?'prod':''); // "alugar" saiu da tela: lido como "A produção leva", com (alugado)
 const sisOk=x=>x.tem?x.tem==='sim'||(x.tem==='nao'&&(x.como==='prod'||x.como==='alugar')):!!(x.ok||x.q||String(x.t||'').trim());
-const sisFalta=x=>{const t=sisTem(x);return !t?'falta responder':t==='nsei'?'confirmar com a casa':t==='nao'&&!sisComo(x)?'falta dizer quem leva':''};
-const sisQuem=(x,rider)=>{const t=sisTem(x),c=sisComo(x);return t==='sim'?'Disponível na casa':t==='nsei'?'A confirmar com a casa':c==='alugar'?'Alugar (produção)':c==='prod'?(rider||!x.q?'Produção':quemNome(x.q)):''};
+const sisFalta=x=>{const t=sisTem(x);return !t?'falta responder':t==='nsei'?'confirmar com a casa':t==='nao'&&(!sisComo(x)||sisComo(x)==='prod'&&!temQuem(x))?'falta dizer quem leva':''};
+// quem leva: várias pessoas (qs), cada um o seu (cada) ou a Produção, que é o dono e os produtores (qp). q = a 1ª pessoa, que é o que o app antigo lê
+const quemIds=o=>o.q&&o.q!=='casa'?(Array.isArray(o.qs)&&o.qs[0]===o.q?o.qs:[o.q]).filter(id=>EQ_().some(p=>p.id===id)):[];
+const temQuem=o=>quemIds(o).length>0||!!o.cada||!!o.qp;
+const quemTxt=o=>{const L=quemIds(o).map(primeiro);return L.length?L.join(', '):o.cada?'Cada um leva o seu':o.qp?'Produção':''};
+const levaObj=c=>c.startsWith('s:')?sisDe(c.slice(2)):(S_().show.levaQ||{})[c.slice(2)]||(c==='l:regua'?{qp:true}:{});
+function levaPoe(c,v){const o=levaObj(c),ids=quemIds(o),N=v==='*p'?{qs:[],qp:!o.qp||ids.length>0,cada:false}:v==='*c'?{qs:[],cada:!o.cada||ids.length>0,qp:false}:{qs:ids.includes(v)?ids.filter(x=>x!==v):ids.concat(v),cada:false,qp:false};N.q=N.qs[0]||'';
+  if(c.startsWith('s:'))sisPoe(c.slice(2),Object.assign({tem:'nao',como:o.como==='alugar'?'alugar':'prod'},N));else{const sh=S_().show;sh.levaQ=Object.assign({},sh.levaQ,{[c.slice(2)]:N})}}
+// "O que a gente leva": tudo o que a casa não tem e a produção leva, numa lista só, com quem leva cada coisa
+const CADA={pedm:['O seu pedestal',['Voz','Backing vocal','Sopro','Cordas','Percussão']],mics:['O seu microfone',['Voz','Backing vocal','Sopro','Cordas','Percussão']],di:['O seu direct box (DI)',['Violão','Baixo','Teclado','Cordas','Playback / VS']],cab:['Os seus cabos',null]};
+function levaItens(){const sh=S_().show,R=[{c:'l:regua',n:'Régua e extensões',t:''}],ch=musicos().some(p=>retDe(p.id)==='caixa'),fo=musicos().some(p=>retDe(p.id)==='inear');
+  [...SISG.som,'ret',...SISG.bl].forEach(k=>{const x=sisDe(k);if(sisComo(x)!=='prod'||k==='ret'&&(sh.retM==='nada'||!ch&&sh.retDist))return;R.push({c:'s:'+k,k,n:k==='ret'&&ch?'Caixas de retorno':SISN[k],t:String(x.t||'').trim()+(x.como==='alugar'?' (alugado)':'')})});
+  if(fo&&sh.retDist==='sim'&&sh.retDistQ==='prod')R.push({c:'l:dist',n:'Distribuidor de fone',t:+sh.retDistN?plural(+sh.retDistN,'via','vias'):''});
+  [['Guitarra','ampGt'],['Baixo','ampBx']].forEach(([fn,k])=>{if(ampCasa(fn)&&sh[k]==='nao'&&/prod|alugar/.test(sh[k+'Q']||''))R.push({c:'l:'+k,n:'Amplificador de '+fn.toLowerCase(),t:sh[k+'Q']==='alugar'?'(alugado)':''})});
+  BL_PROD.filter(x=>x!=='Régua e extensões'&&(sh.blProdL||{})[x]).forEach(x=>R.push({c:'l:b:'+x,n:x,t:'',bl:x}));
+  linhas(sh.blProd).forEach(x=>R.push({c:'l:t:'+x,n:x,t:'',tx:x}));
+  return R}
+const levaFalta=()=>levaItens().filter(i=>!i.k&&!temQuem(levaObj(i.c)));
+// o que desta lista vai para o checklist de uma pessoa
+function levaDe(id){const f=okF(id);return levaItens().map(i=>{const o=levaObj(i.c),L=quemIds(o),tx=i.n+(i.t?(i.t.startsWith('(')?' ':': ')+i.t:'');
+  if(L.length)return L.includes(id)?tx:'';if(o.cada){const C=CADA[i.k];return C&&f&&toca(f)&&(!C[1]||f.fs.some(x=>C[1].includes(x)))?C[0]:''}return o.qp&&(P(id).papel==='dono'||prodAprov(id))?tx:''}).filter(Boolean)}
+// distância da tomada: metros (se escritos) mandam; senão perto ou longe
+const distTxt=()=>{const sh=S_().show,t=String(sh.distTom||'').trim();return t?'a '+t.replace(/\s*m(etros?)?\.?$/i,'')+' m do palco':sh.distP==='perto'?'perto do palco (até 5 m)':sh.distP==='longe'?'longe do palco (mais de 5 m)':''};
+// restrições de comida, por pessoa
+const camPes=()=>{const R=[],S=[],F=[];EQ_().forEach(p=>{const f=okF(p.id);if(!f){F.push(primeiro(p.id));return}const L=[...(f.cam||[]).filter(c=>c!=='Sem restrições').map(c=>c.toLowerCase()),String(f.camx||'').trim()].filter(Boolean);L.length?R.push([primeiro(p.id),L.join(', ')]):((f.cam||[]).length?S:F).push(primeiro(p.id))});return {R,S,F}};
+const sisQuem=(x,rider)=>{const t=sisTem(x),c=sisComo(x);return t==='sim'?'Disponível na casa':t==='nsei'?'A confirmar com a casa':c==='prod'?(x.cada&&!quemIds(x).length?(rider?'Cada músico leva o seu':'Cada um leva o seu'):(rider?'Produção':quemTxt(x)||'Produção')+(x.como==='alugar'?' (alugado)':'')):''};
 // tomadas que vão no rider: o mínimo escrito pela produção; vazio = a soma das fichas e do som, como antes
 const tomMin=()=>Math.max(0,+S_().show.tomMin||0),tomRid=()=>tomMin()||tomTotal();
 // 01/01/2027 (Gui): microfones da bateria por número. O baterista sugere (nm); a produção decide (batDec: sug, n, sem). Sem decisão nova, vale o que já estava (batMic)
@@ -169,7 +201,7 @@ function minTom(f,id){let n=0;const r=f.r||{};
   return n}
 const tomDe=(f,id)=>Math.max(+f.tom||0,minTom(f,id));
 const tomTotal=()=>EQ_().reduce((s,p)=>{const f=okF(p.id);return s+(f&&toca(f)?tomDe(f,p.id):0)},0)+(+S_().show.tomSis||0);
-const extTxt=()=>`Extensões e réguas: ${tomTotal()} tomadas no palco`+(S_().show.distTom?`, tomada a ${S_().show.distTom} m do palco`:'');
+const extTxt=()=>`Extensões e réguas: ${tomTotal()} tomadas no palco`+(distTxt()?', tomada '+distTxt():'');
 function bxLig(a){const ln=a.lin||'Preciso de DI',as=a.asai||'Saída de linha XLR';
   if(ampSim(a))return {lig:/XLR/.test(as)?'Linha XLR (amp)':/P10/.test(as)?'DI':'Mic no amp',usaAmp:true,pedal:false};
   return {lig:/XLR/.test(ln)?'Linha XLR':'DI',usaAmp:false,pedal:ln==='Pedal/pré com saída XLR'}}
@@ -194,9 +226,9 @@ function itensFicha(id,f){const L=[],r=f.r||{};
   if((f.fs||[]).includes('Técnico de som'))L.push(extTxt(),...(f.tec||[]));
   return L}
 function listaDe(id){const f=S_().fichas[id]||{fs:[]};
-  return {sis:Object.keys(SISN).map(sisDe).filter(x=>x.q===id&&sisOk(x)).map(x=>x.t?SISN[x.k]+': '+x.t:SISN[x.k]).concat((S_().show.evItens||[]).filter(x=>x.q===id).map(x=>'Evento: '+x.txt)),auto:itensFicha(id,f),meu:linhas(f.levo),prod:linhas((S_().show.prodLevar||{})[id]),todos:linhas(S_().show.todos)}}
+  return {sis:levaDe(id).filter(x=>x!=='Régua e extensões'||!(f.fs||[]).includes('Técnico de som')).concat((S_().show.evItens||[]).filter(x=>x.q===id).map(x=>'Evento: '+x.txt)),auto:itensFicha(id,f),meu:linhas(f.levo),prod:linhas((S_().show.prodLevar||{})[id]),todos:linhas(S_().show.todos)}}
 // 11/12 (v5.21): backline guiado. A casa tem? sim · não (quem leva) · não sei (fica a confirmar e vira pendência)
-const ampQuem=k=>{const sh=S_().show,v=sh[k];return v==='tem'?'Disponível na casa':v==='nao'?(sh[k+'Q']==='prod'?'Produção':sh[k+'Q']==='alugar'?'Alugar (produção)':'Falta decidir quem leva'):'A confirmar com a casa'};
+const ampQuem=k=>{const sh=S_().show,v=sh[k];return v==='tem'?'Disponível na casa':v==='nao'?(sh[k+'Q']==='prod'?'Produção':sh[k+'Q']==='alugar'?'Produção (alugado)':'Falta decidir quem leva'):'A confirmar com a casa'};
 const ampCasa=fn=>EQ_().some(p=>{const f=okF(p.id);return f&&(f.fs||[]).includes(fn)&&((f.r||{})[fn]||{}).amp==='Uso o da casa'});
 const BL_PROD=['Pedestais de microfone','Banquetas','Régua e extensões','Cabos extras','DIs extras','Estante de partitura']; // 12/12: suporte de teclado e tapete de bateria são de cada músico
 // o que falta perguntar ou confirmar no backline (vira pendência em "Para fechar o show")
@@ -213,13 +245,13 @@ function backline(){const R=[],sh=S_().show;
         if(a.mod==='Uso')R.push({n:'Módulo de bateria',t:a.modelo||'Módulo',q:quem})}
       if(fn==='Guitarra'&&a.amp==='Levo o meu')R.push({n:'Amp de guitarra',t:'Amplificador do músico',q:quem});
       if(fn==='Baixo'&&a.amp==='Levo o meu')R.push({n:'Amp de baixo',t:'Amplificador do músico',q:quem});
-      if((fn==='Guitarra'||fn==='Baixo')&&a.amp==='Uso o da casa'){const k=fn==='Guitarra'?'ampGt':'ampBx';R.push({n:'Amp de '+fn.toLowerCase(),t:'Amplificador (para '+q+')',q:ampQuem(k)})}
+      if((fn==='Guitarra'||fn==='Baixo')&&a.amp==='Uso o da casa'){const k=fn==='Guitarra'?'ampGt':'ampBx';if(!(sh[k]==='nao'&&sh[k+'Q']==='sem'))R.push({n:'Amp de '+fn.toLowerCase(),t:'Amplificador (para '+q+')',q:ampQuem(k)})}
       if(fn==='Teclado'){const n=+a.n||1;R.push({n:'Teclado',t:(n>1?n+' teclados':'1 teclado')+' + suporte',q:quem})}
       if(fn==='Percussão'&&(a.pc||[]).length)R.push({n:'Percussão',t:a.pc.concat(linhas(String(a.outros||'').replace(/,/g,'\n'))).join(', '),q:quem});
     }}
   const ORD=['Bateria','Módulo de bateria','Percussão','Amp de baixo','Teclado','Amp de guitarra'];R.sort((a,b)=>ORD.indexOf(a.n)-ORD.indexOf(b.n));
   linhas(sh.blCasa).forEach(t=>R.push({n:'Da casa',t,q:'Disponível na casa'}));
-  BL_PROD.filter(x=>(sh.blProdL||{})[x]).forEach(t=>R.push({n:'Da produção',t,q:'Produção'}));
+  BL_PROD.filter(x=>x!=='Régua e extensões'&&(sh.blProdL||{})[x]).forEach(t=>R.push({n:'Da produção',t,q:'Produção'}));
   linhas(sh.blProd).forEach(t=>R.push({n:'Da produção',t,q:'Produção'}));
   return R}
 const ehMic=lig=>!/^DI|^Linha|^Click|^A definir/.test(lig);
@@ -263,7 +295,7 @@ function nuvemCampos(){const S=S_(),C=CB(),O={},dono=DONO().id;
   for(const k in S.show)O['prod|show.'+k]=S.show[k];
   NV_PROD.forEach(k=>{O['prod|'+k]=S[k]||(k==='mapaExtra'?[]:{})});
   O['prod|carT']=pegaT(C.t,k=>/^[cm]\|/.test(k));
-  O['marca|logo']=S.logo||'';O['marca|nome']=S.marcaNome||'';O['marca|cont']=S.marcaCont||'';
+  O['marca|logo']=S.logo||'';O['marca|nome']=S.marcaNome||'';O['marca|cont']=S.marcaCont||'';if(S.marcaC)O['marca|det']=S.marcaC;
   if(S.eu&&S.meuWa!=null)O['ficha:'+S.eu+'|wa']=S.meuWa;
   {const f=S.fichas[S.eu];if(S.eu&&f&&f.ok&&(f.fs||[]).length){O['ficha:'+S.eu+'|funcs']=f.fs.slice(0,8);O['ficha:'+S.eu+'|func']=f.fs.join(' · ').slice(0,30)}} // 11/12 (v5.21): a ficha salva acerta as funções da pessoa na equipe (o link e o papel de técnico usam isso)
   for(const id in S.fichas){O['ficha:'+id+'|palco']=S.fichas[id];O['ficha:'+id+'|palcoT']=pegaT(C.t,k=>k.startsWith('f|'+id+'|'))}
@@ -280,7 +312,7 @@ function nuvemCampos(){const S=S_(),C=CB(),O={},dono=DONO().id;
 // o que chegou da nuvem, já no formato de campos (mesmas chaves de nuvemCampos)
 function nuvemDe(parte,d){const O={};if(!d)return O;
   if(parte==='prod'){for(const k in d.show||{})O['prod|show.'+k]=d.show[k];NV_PROD.forEach(k=>{if(d[k]!==undefined)O['prod|'+k]=d[k]});if(d.carT)O['prod|carT']=d.carT}
-  else if(parte==='marca'){['logo','nome','cont'].forEach(k=>{if(d[k]!==undefined)O['marca|'+k]=d[k]})}
+  else if(parte==='marca'){['logo','nome','cont','det'].forEach(k=>{if(d[k]!==undefined)O['marca|'+k]=d[k]})}
   else if(parte==='doc'){['produtores','prodNao','prodCache','admins','tecnicos','tecNao'].forEach(k=>{O['doc|'+k]=ordena(d[k]||[])})}
   else if(parte==='equipe'){for(const id in d){if(id===S_().eu&&d[id].wa!=null)O['ficha:'+id+'|wa']=String(d[id].wa);if(id===S_().eu&&Array.isArray(d[id].funcs)){O['ficha:'+id+'|funcs']=d[id].funcs;O['ficha:'+id+'|func']=String(d[id].func||'')}if(d[id].palco){O['ficha:'+id+'|palco']=d[id].palco;O['ficha:'+id+'|palcoT']=d[id].palcoT||{}}}}
   else if(parte==='valores'||parte==='cred'){for(const id in d)O[parte+':'+id+'|*']=d[id]}
@@ -289,7 +321,7 @@ function nuvemDe(parte,d){const O={};if(!d)return O;
 // põe no estado da tela um campo que veio da nuvem
 function nuvemPoe(k,v){const S=S_(),C=CB(),i=k.indexOf('|'),pt=k.slice(0,i),cp=k.slice(i+1),[tipo,id]=pt.split(':');
   if(tipo==='prod'){if(cp.startsWith('show.'))S.show[cp.slice(5)]=v;else if(cp==='carT'){for(const t in v){C.t[t]=Math.max(C.t[t]||0,v[t]);viuHora(v[t])}}else S[cp]=v}
-  else if(tipo==='marca'){S[cp==='logo'?'logo':cp==='nome'?'marcaNome':'marcaCont']=v}
+  else if(tipo==='marca'){S[cp==='logo'?'logo':cp==='nome'?'marcaNome':cp==='det'?'marcaC':'marcaCont']=v}
   else if(tipo==='ficha'){if(cp==='palco')S.fichas[id]=v;else if(cp==='wa')S.meuWa=v;else if(cp==='funcs'||cp==='func'){}else for(const t in v){C.t[t]=v[t];viuHora(v[t])}}
   else if(tipo==='valores')S.valores[id]=v;
   else if(tipo==='cred')S.cred[id]=v;
@@ -312,7 +344,7 @@ function substituidos(){const S=S_(),R=[];juntar();SUBC.forEach(x=>R.push(x));
   for(const id of ids){const pid=pidItem(id);if(pid&&!mapaVale(id)&&EQ_().some(p=>p.id===pid))R.push({k:'m|'+id,pid,fn:'_fs',nome:id[0]==='m'?primeiro(pid):id[0]==='f'?'Fone de '+primeiro(pid):'Retorno de '+primeiro(pid),onde:' no mapa'})}
   return R}
 // 11/12 (teste real): o que mudou na ficha (antes → agora) e o que era o seu ajuste, para decidir na hora
-const CAN_L={fonte:'Fonte',lig:'Microfone / ligação',ped:'Pedestal',p48:'Phantom 48V',obs:'Observação'};
+const CAN_L={fonte:'Instrumento / voz',lig:'Microfone / ligação',ped:'Pedestal',p48:'Phantom 48V',obs:'Observação'};
 const vTxt=v=>v===true?'sim':v===false?'não':Array.isArray(v)?v.join(', '):String(v==null||v===''?'—':v);
 function subDetalhe(x){const C=CB(),k='f|'+x.pid+'|'+(x.fn||'_fs'),J=t=>{try{return JSON.parse(t)}catch(e){return null}},a=J((C.ant||{})[k]),b=J((C.sig||{})[k]),ficha=[],meu=[];
   if(x.fn==='_fs'||!x.fn){if(a&&b)ficha.push('Funções: '+vTxt(a)+' → '+vTxt(b))}
@@ -396,6 +428,7 @@ function juntar(){
   const vias=ine.map(p=>({quem:primeiro(p.id),tipo:'In-ear'}));
   if(porPessoa)chao.forEach(p=>vias.push({quem:primeiro(p.id),tipo:'Caixa no chão'}));
   else for(let i=0;i<Math.min(nCx,chao.length?nCx:0);i++)vias.push({quem:chao.map(p=>primeiro(p.id)).join(', '),tipo:'Caixa no chão (dividida)'});
+  if(sh.retDist==='sim'&&+sh.retDistN&&ine.length>+sh.retDistN)avisos.push(`São ${ine.length} fones e o distribuidor tem ${plural(+sh.retDistN,'via','vias')}`);
   const rg=regentes();if(rg.length&&!ine.some(p=>!regDe(p.id)))avisos.push(`Mic de regência de ${rg.map(p=>primeiro(p.id)).join(', ')}: ninguém mais está no in-ear para ouvir`);
   avisos.push(...blAvisos());
   if(mus.some(p=>!retDe(p.id)))avisos.push('Falta definir o retorno de '+mus.filter(p=>!retDe(p.id)).map(p=>primeiro(p.id)).join(', '));
@@ -421,12 +454,14 @@ function blocosPl(){const B=SET_().filter(x=>x.t==='bloco').map(x=>({id:x.id,n:x
 function blocoSet(bid){if(bid==='_set')return SET_().slice();const i=SET_().findIndex(x=>x.id===bid);if(i<0)return[];const R=[];for(let j=i+1;j<SET_().length&&SET_()[j].t!=='bloco';j++)R.push(SET_()[j]);return R}
 function rotItens(){const sh=S_().show,B=blocosPl();sh.rot=sh.rot||[];
   B.forEach(b=>{if(!sh.rot.some(r=>r.t==='bloco'&&r.bid===b.id))sh.rot.push({id:'r'+b.id,t:'bloco',bid:b.id,ini:'',fim:'',aprox:false,nota:'',quem:''})}); // bloco novo na playlist aparece sozinho
-  let k=-1;const L=sh.rot.filter(r=>r.t!=='bloco'||B.some(b=>b.id===r.bid)).map((r,i)=>{const a=tmin(r.ini);if(a!=null)k=a;return {r,i,k:a!=null?a:k}});
+  // festa que passa da meia-noite: hora antes das 5h é do dia seguinte quando há algo a partir das 17h
+  const vira=sh.rot.some(r=>(tmin(r.ini)||0)>=1020),dia=m=>m!=null&&vira&&m<300?m+1440:m;
+  let k=-1;const L=sh.rot.filter(r=>r.t!=='bloco'||B.some(b=>b.id===r.bid)).map((r,i)=>{const a=dia(tmin(r.ini));if(a!=null)k=a;return {r,i,k:a!=null?a:k}});
   L.sort((x,y)=>x.k-y.k||x.i-y.i); // em ordem de horário; o que não tem horário fica onde foi posto
-  return L.map(({r})=>{const b=r.t==='bloco'?B.find(x=>x.id===r.bid):null,a=tmin(r.ini),f=tmin(r.fim),ms=b?blocoSet(b.id).filter(x=>x.t==='mus'):[];
+  return L.map(({r})=>{const b=r.t==='bloco'?B.find(x=>x.id===r.bid):null,a=dia(tmin(r.ini)),f=dia(tmin(r.fim)),ms=b?blocoSet(b.id).filter(x=>x.t==='mus'):[];
     return Object.assign({},r,{nome:b?b.n:r.txt,a,f,dur:a!=null&&f!=null&&f>a?f-a:null,nmus:ms.length,mus:Math.round(ms.reduce((t,x)=>t+(x.d||0),0)/60)})})}
-// horário do evento (Informações): o rider usa quando os blocos do roteiro ainda não têm hora
-let EVH='';const poeHorEv=v=>{EVH=String(v||'')},horRid=()=>/\d/.test(showHor()||'')?showHor():EVH;
+// horário do evento (Informações). Evento não é show: no rider aparece com o nome dele; "Show" é só a hora dos blocos
+let EVH='';const poeHorEv=v=>{EVH=String(v||'')};
 function showHor(){const bl=rotItens().filter(r=>r.t==='bloco'&&r.a!=null),R=[];
   bl.forEach(b=>{const l=R[R.length-1];if(l&&l.f!=null&&l.f===b.a)l.f=b.f;else R.push({a:b.a,f:b.f,ap:b.aprox})});
   return R.map(x=>(x.ap?'≈':'')+tfmt(x.a)+(x.f!=null?'–'+tfmt(x.f):'')).join(' e ')}
@@ -453,7 +488,7 @@ function mapaItens(J){
   S_().mapaExtra.forEach((x,i)=>{const f=x.f||'ret',L=(x.lab||'').toUpperCase();
     if(f==='circ')put(x.id,L,'',24+i*70,24,40,40,'circ',null,0);
     else if(f==='ic')put(x.id,L,'',24+i*70,24,30,30,'ic',x.ic||'aviso',0);
-    else put(x.id,L,'',24+i*110,24,Math.max(56,Math.min(170,Math.round(L.length*7.2+18))),30,'ext',null,0)});
+    else{put(x.id,L,'',24+i*110,24,Math.max(56,Math.min(170,Math.round(L.length*7.2+18))),30,'ext',null,0);it[it.length-1].tp=x.tp}});
   // 11/12 (v5.12): via de fone (in-ear) aparece como o retorno de chão: um símbolo embaixo de quem usa
   EQ_().filter(p=>okF(p.id)&&toca(okF(p.id))&&retDe(p.id)==='inear').forEach(p=>{const m=it.find(o=>o.id==='m-'+p.id);if(m)put('f-'+p.id,okF(p.id).fone==='Não tenho'?'FALTA FONE':'','',m.x+m.w/2-14,m.y+m.h+10,28,28,'fone',null,1)});
   if(J.porPessoa)J.chao.forEach(p=>{const m=it.find(o=>o.id==='m-'+p.id);if(m)put('r-'+p.id,'','',m.x+m.w/2-17,m.y+m.h+10,34,34,'mon',null,1)});
@@ -506,7 +541,7 @@ function mapaSvg(J,imp,edit){
     else if(o.cls==='mon')s+=`<circle cx="${o.w/2}" cy="${o.h/2}" r="${o.w/2}" fill="${C.mon}" stroke="${C.st}"/><text x="${o.w/2}" y="${o.h/2+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${C.tx}">RET</text><path d="${BOLT}" transform="translate(${o.w-3},-4) scale(1.3)" fill="${C.dot}"/>`;
     else{const fz=Math.max(6.5,Math.min(13,(o.w-10-(((o.ic&&o.ic.ins)||[]).length*16))/(Math.max(1,o.lab.length)*.68),o.h*(o.sub?.34:.5)));
       const ins=(o.ic&&o.ic.ins)||[],isz=Math.min(19,fz*1.55),iw=ins.length?ins.length*(isz+2)+2:0,tw=o.lab.length*fz*.68,x0=o.w/2-(iw+tw)/2,ty=o.sub?o.h/2-2:o.h/2+fz*.36;
-      s+=`<rect width="${o.w}" height="${o.h}" rx="${Math.min(8,o.h/4)}" fill="${C[o.cls]}" stroke="${C.st}"/>${ins.map((n,i)=>`<g class="ins" transform="translate(${(x0+i*(isz+2)).toFixed(1)},${(ty-fz*.36-isz/2).toFixed(1)}) scale(${(isz/14).toFixed(2)})">${INSTI[n](C.tx)}</g>`).join('')}<text x="${(x0+iw+tw/2).toFixed(1)}" y="${ty}" text-anchor="middle" font-size="${fz.toFixed(1)}" font-weight="800" fill="${C.tx}">${esc(o.lab)}</text>${o.sub?`<text x="${o.w/2}" y="${o.h/2+12}" text-anchor="middle" font-size="9.5" fill="${C.sub}">${esc(o.sub)}</text>`:''}`;
+      s+=`<rect width="${o.w}" height="${o.h}" rx="${o.tp==='obj'?1.5:Math.min(8,o.h/4)}" fill="${o.tp==='pes'?C.mus:C[o.cls]}" stroke="${C.st}"/>${ins.map((n,i)=>`<g class="ins" transform="translate(${(x0+i*(isz+2)).toFixed(1)},${(ty-fz*.36-isz/2).toFixed(1)}) scale(${(isz/14).toFixed(2)})">${INSTI[n](C.tx)}</g>`).join('')}<text x="${(x0+iw+tw/2).toFixed(1)}" y="${ty}" text-anchor="middle" font-size="${fz.toFixed(1)}" font-weight="800" fill="${C.tx}">${esc(o.lab)}</text>${o.sub?`<text x="${o.w/2}" y="${o.h/2+12}" text-anchor="middle" font-size="9.5" fill="${C.sub}">${esc(o.sub)}</text>`:''}`;
       if(o.ic){for(let i=0;i<o.ic.tom;i++)s+=`<path d="${BOLT}" transform="translate(${o.w-12-i*10},3) scale(1.4)" fill="${C.dot}"/>`;
         for(let i=0;i<o.ic.mic;i++)s+=MICPED(4+i*12,o.h-19,C.tx,i>=o.ic.mic-(o.ic.reg||0));
         if(o.ic.ped)s+=`<polygon points="${o.w-10},${o.h-15} ${o.w-4},${o.h-9} ${o.w-10},${o.h-3} ${o.w-16},${o.h-9}" fill="${C.dot}"/>`}
@@ -526,18 +561,19 @@ const OBI_G=[['bat','🥁','Bateria',['Bateria']],['perc','🪘','Percussão',['
 function obsInst(){return OBI_G.map(([g,ic,lab,fns])=>{let tem=false;const fi=[];
     EQ_().forEach(p=>{const f=okF(p.id);if(!f)return;fns.forEach(fn=>{if(!(f.fs||[]).includes(fn))return;tem=true;const t=String(((f.r||{})[fn]||{}).ob||'').trim();if(t)fi.push([primeiro(p.id),t])})});
     return {g,ic,lab,tem,fi,prod:String((S_().show.obsInst||{})[g]||'').trim()}}).filter(o=>o.tem)}
-function equipTabela(rider){const sh=S_().show,B=backline(),pq=sisDe('ped'),n=tomRid();
-  const L=ks=>ks.map(sisDe).map(x=>sisOk(x)||x.tem==='nsei'?`<tr><td>${esc(SISN[x.k])}</td><td>${x.t?esc(x.t):x.tem==='nsei'||x.tem==='nao'?'—':'Ok'}</td><td>${esc(sisQuem(x,rider))}</td></tr>`:x.k==='sub'?'<tr><td>Subwoofer</td><td><b>Sem subwoofer</b></td><td></td></tr>':'').join(''),lb=L(SISG.bl);
-  return `<table><tr><th>Item</th><th>O que vai</th><th>Quem leva</th></tr><tr class="sep"><td colspan="3">Sistema de som</td></tr>${L([...SISG.som,...SISG.ret])}
-    <tr><td>Extensões</td><td>Para ${plural(n,'tomada','tomadas')} no palco${sh.distTom?` · tomada mais próxima a ${esc(sh.distTom)} m`:''}</td><td>${esc(sisQuem(pq,rider))}</td></tr>
-    ${B.length||lb?`<tr class="sep"><td colspan="3">Backline</td></tr>${lb}${B.map(b=>`<tr><td>${esc(b.n)}</td><td>${esc(b.t)}</td><td>${esc(b.q)}</td></tr>`).join('')}`:''}</table>${sh.casa?`<p style="margin-top:4px"><b>Estrutura da casa:</b> ${esc(sh.casa)}</p>`:''}`}
+function equipTabela(rider){const sh=S_().show,B=backline(),n=tomRid();
+  const L=ks=>ks.map(sisDe).filter(x=>sisComo(x)!=='sem').map(x=>sisOk(x)||x.tem==='nsei'?`<tr><td>${esc(SISN[x.k])}</td><td>${x.t?esc(x.t):x.tem==='nsei'||x.tem==='nao'?'—':'Ok'}</td><td>${esc(sisQuem(x,rider))}</td></tr>`:'').join(''),lb=L(SISG.bl),x=sisDe('ret'),J0=musicos(),nC=J0.filter(p=>retDe(p.id)==='caixa').length,nF=J0.filter(p=>retDe(p.id)==='inear').length,cxN=sh.cxMan?(+sh.caixasRet||0):nC,LN=(a,b,c)=>`<tr><td>${a}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`;
+  const ret=sh.retM==='nada'?'':(nC&&cxN?LN('Caixas de retorno',plural(cxN,'caixa','caixas')+(x.t?' · '+x.t:''),sisQuem(x,rider)||'A confirmar'):'')+(nF&&sh.retDist==='sim'?LN('Amplificador/distribuidor de fone',+sh.retDistN?plural(+sh.retDistN,'via','vias'):'—',sh.retDistQ==='casa'?'Disponível na casa':sh.retDistQ==='prod'?(rider?'Produção':quemTxt(levaObj('l:dist'))||'Produção'):'A confirmar'):nF&&sh.retDist==='nsei'?LN('Amplificador/distribuidor de fone','—','A confirmar com a casa'):'')+(!nC&&!sh.retDist?L(['ret']):'');
+  return `<table><tr><th>Item</th><th>O que vai</th><th>Quem leva</th></tr><tr class="sep"><td colspan="3">Sistema de som</td></tr>${L(SISG.som)}${ret}
+    <tr><td>Extensões</td><td>Para ${plural(n,'tomada','tomadas')} no palco${distTxt()?' · tomada '+esc(distTxt()):''}</td><td>${rider?'Produção':esc(quemTxt(levaObj('l:regua'))||'Produção')}</td></tr>
+    ${B.length||lb?`<tr class="sep"><td colspan="3">Backline</td></tr>${lb}${B.map(b=>`<tr><td>${esc(b.n)}</td><td>${esc(b.t)}</td><td>${esc(b.q)}</td></tr>`).join('')}`:''}</table>${sh.casa?`<p style="margin-top:4px"><b>Observações gerais:</b> ${esc(sh.casa)}</p>`:''}`}
 var COLN=0; // 11/12 (v5.7): a colcheia do Calisto (a mesma do app), com id próprio por cópia
 const COLCHEIA=(h=11,c='#000')=>{const id='cm'+(++COLN);return `<svg width="${(h*18.6/27.6).toFixed(2)}" height="${h}" viewBox="-6.6 -23.2 18.6 27.6" aria-hidden="true"><mask id="${id}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="20" height="20"><rect x="-10" y="-10" width="20" height="20" fill="#fff"/><g transform="rotate(-22)" fill="#000"><rect x="-7" y="-1.5" width="14" height=".38"/><rect x="-7" y=".4" width="14" height=".55"/><rect x="-7" y="2.1" width="14" height=".32"/></g></mask><ellipse rx="5.4" ry="3.9" transform="rotate(-22)" fill="${c}" mask="url(#${id})"/><rect x="3.75" y="-22" width="1.6" height="21" fill="${c}"/><path d="M5 -21.4 C 8.8 -20.6, 10.6 -18.4, 10.4 -15.2" stroke="${c}" stroke-width="1.2" stroke-linecap="round" fill="none"/><circle cx="10.1" cy="-14.6" r="1.75" fill="${c}"/></svg>`};
 const CALM=()=>`<span class="calm">${COLCHEIA(12)}<span>Calisto</span></span>`;
 const verTxt=()=>{const d=new Date(S_().ver||Date.now());return 'versão de '+d.toLocaleDateString('pt-BR')+', '+d.getHours()+'h'+String(d.getMinutes()).padStart(2,'0')};
 const localCurto=()=>{const L=String(S_().show.local||''),a=L.split('·')[0].trim(),c=L.includes(',')?L.split(',').pop().trim():'';return c&&L.includes('·')&&c!==a?a+' · '+c:L};
 function contatosRider(){const sh=S_().show,tec=EQ_().find(p=>p.papel==='tecnico'),dn=DONO();
-  return [`<div><small>Produção${S_().marcaNome?' · '+esc(S_().marcaNome):''}</small><b>${esc(dn.nome)}</b> · ${esc(foneFmt(waDe(dn.id)))}${S_().marcaCont?`<br>${esc(S_().marcaCont)}`:''}</div>`,
+  return [`<div><small>Produção${S_().marcaNome?' · '+esc(S_().marcaNome):''}</small><b>${esc(dn.nome)}</b> · ${esc(foneFmt(waDe(dn.id)))}${marcaTxt()?`<br>${esc(marcaTxt())}`:''}</div>`,
     tec?`<div><small>Técnico de som</small><b>${esc(tec.nome)}</b> · ${esc(foneFmt(waDe(tec.id)))}</div>`:''].join('')}
 const tamBanda=()=>{const n=String(S_().show.banda||'').length,lim=S_().logo?9:12;return Math.max(14,Math.min(26,Math.round(26*lim/Math.max(lim,n))))};
 function riderCab(){const sh=S_().show; // cabeçalho da folha 1 (também é a prévia em Sua marca)
@@ -549,20 +585,20 @@ function riderHtml(J){ // 11/12 (Etapa 2): só o rider (sem botões): vai para o
   const micList=Object.keys(J.mics).map(k=>`${esc(k)} ×${J.mics[k]}`).join(' · ');
   const pedList=Object.keys(J.ped).map(k=>`${k.toLowerCase()} ×${J.ped[k]}`).join(' · ');
   const regN=new Set(J.can.filter(c=>c.reg).map(c=>c.quem));let n=0;const H=(t,sm)=>`<h3><i>${String(++n).padStart(2,'0')}</i>${t}${sm?`<small>${sm}</small>`:''}</h3>`;
-  const kpi=[['Passagem',esc(hPass()||'—')],['Show',esc(horRid()||'—')],['Canais',`${J.can.length} de ${sh.entradas}`],['Retornos',`${J.vias.length} de ${sh.vias} vias`],['Tomadas',`${tomRid()} · ${esc(String(sh.volt).replace(/\s*\(.*\)/,''))}`]];
+  const kpi=[['Passagem',esc(hPass()||'—')],[!showHor()&&EVH?'Evento':'Show',esc(showHor()||EVH||'—')],['Canais',`${J.can.length} de ${sh.entradas}`],['Retornos',sh.retM==='nada'?'Sem retorno':`${J.vias.length} de ${sh.vias} vias`],['Tomadas',`${tomRid()} · ${esc(String(sh.volt).replace(/\s*\(.*\)/,''))}`]];
   return `<div class="rider">
     ${riderCab()}
     <div class="kpi">${kpi.map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>
     ${H('Local e formação')}
-    <div class="two"><div><div class="lb">Local</div><p>${esc(sh.local)}</p><p>${[hCheg()&&'Chegada '+hCheg(),hPass()&&'Passagem '+hPass(),horRid()&&'Show '+horRid()].filter(Boolean).map(esc).join(' · ')}</p>${sh.publico?`<p><b>Público:</b> ${esc(sh.publico)}</p>`:''}${ambTxt()?`<p><b>Ambiente:</b> ${esc(ambTxt())}</p>`:''}${palcoTxt()?`<p><b>Palco:</b> ${esc(palcoTxt())}</p>`:''}${sh.carga?`<p><b>Carga e descarga:</b> ${esc(sh.carga)}</p>`:''}${acessoTxt()?`<p><b>Acesso ao palco:</b> ${esc(acessoTxt())}</p>`:''}${sh.contato?`<p><b>Contato no local:</b> ${esc(sh.contato)}${sh.contatoWa?' · '+foneFmt(sh.contatoWa):''}</p>`:''}</div>
+    <div class="two"><div><div class="lb">Local</div><p>${esc(sh.local)}</p><p>${[hCheg()&&'Chegada '+hCheg(),hPass()&&'Passagem '+hPass(),EVH&&'Evento '+EVH,showHor()&&'Show '+showHor()].filter(Boolean).map(esc).join(' · ')}</p>${sh.publico?`<p><b>Público:</b> ${esc(sh.publico)}</p>`:''}${ambTxt()?`<p><b>Ambiente:</b> ${esc(ambTxt())}</p>`:''}${palcoTxt()?`<p><b>Palco:</b> ${esc(palcoTxt())}</p>`:''}${sh.carga?`<p><b>Carga e descarga:</b> ${esc(sh.carga)}</p>`:''}${acessoTxt()?`<p><b>Acesso ao palco:</b> ${esc(acessoTxt())}</p>`:''}${sh.contato?`<p><b>Contato no local:</b> ${esc(sh.contato)}${sh.contatoWa?' · '+foneFmt(sh.contatoWa):''}</p>`:''}</div>
       <div><div class="lb">Formação</div>${forma?`<ul>${forma}</ul>`:'<p>—</p>'}</div></div>
     <div class="blk">${H('Equipamentos',`mesa com ${sh.entradas} entradas e ${sh.vias} vias de retorno`)}${equipTabela(1)}</div>
-    <div class="two blk"><div>${H('Energia')}<p>${tomMin()?`A banda precisa de, no mínimo, ${plural(tomMin(),'tomada','tomadas')} no palco.`:`${J.tomTot} tomadas no palco (${J.tom.map(t=>`${esc(t.quem)} ${t.n}`).join(', ')}${J.tom.length?', ':''}som ${sh.tomSis}).`}</p><p>Voltagem: ${esc(sh.volt)}. Energia estável e aterrada.</p>${sh.distTom?`<p>Tomada mais próxima a ${esc(sh.distTom)} m do palco.</p>`:''}</div><div>${H('Camarim e alimentação')}<p>${esc(camTxt())}</p>${sh.alim?`<p>${esc(sh.alim)}</p>`:''}<p>${EQ_().length} pessoas na equipe${Object.keys(J.cam).length?' · '+Object.keys(J.cam).map(k=>J.cam[k]+' '+k.toLowerCase()).join(' · '):''}</p>${J.camx.map(x=>`<p>${esc(x)}</p>`).join('')}${camPed().length?`<p style="margin-top:1.5mm"><b>Pedidos para o camarim</b></p>${camPed().map(x=>`<p>• ${esc(x)}</p>`).join('')}`:''}</div></div>
+    <div class="two blk"><div>${H('Energia')}<p>${tomMin()?`A banda precisa de, no mínimo, ${plural(tomMin(),'tomada','tomadas')} no palco.`:`${J.tomTot} tomadas no palco (${J.tom.map(t=>`${esc(t.quem)} ${t.n}`).join(', ')}${J.tom.length?', ':''}som ${sh.tomSis}).`}</p><p>Voltagem: ${esc(sh.volt)}. Energia estável e aterrada.</p>${distTxt()?`<p>Tomada mais próxima: ${esc(distTxt())}.</p>`:''}</div><div>${H('Camarim e alimentação')}<p>${esc(camTxt())}</p>${sh.alim?`<p>${esc(sh.alim)}</p>`:''}<p>${EQ_().length} pessoas na equipe${(C=>C.S.length?' · '+C.S.length+' sem restrições':'')(camPes())}</p>${camPes().R.map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}${camPed().length?`<p style="margin-top:1.5mm"><b>Pedidos para o camarim</b></p>${camPed().map(x=>`<p>• ${esc(x)}</p>`).join('')}`:''}</div></div>
     <div class="nova"><div class="rtop r2"><span class="fo">Folha 2</span><b class="bd">${esc(sh.banda)}</b><span>${esc(sh.nome)} · ${esc(sh.data)}</span><span class="ve">${esc(verTxt())}</span>${CALM()}</div>
       <div class="rh2">${tec?`<span>Técnico de som: <b>${esc(tec.nome)}</b> · ${esc(foneFmt(waDe(tec.id)))}</span>`:''}<span>Produção: <b>${esc(DONO().nome)}</b> · ${esc(foneFmt(waDe(DONO().id)))}</span></div>
-      ${H('Input list',`${J.can.length} canais`)}${J.can.length?`<table><thead><tr><th>#</th><th>Fonte</th><th>Microfone / DI</th><th>Pedestal</th><th>48V</th><th>Obs.</th></tr></thead><tbody>${J.can.map((c,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(c.fonte)}</b></td><td>${esc(c.lig)}</td><td>${esc(c.ped)}</td><td>${c.p48?'●':''}</td><td>${esc(String(c.obs||'').slice(0,90))}</td></tr>`).join('')}</tbody></table>`:'<p>(preencher as fichas)</p>'}</div>
+      ${H('Input list',`${J.can.length} canais`)}${J.can.length?`<table><thead><tr><th>#</th><th>Instrumento / voz</th><th>Microfone / DI</th><th>Pedestal</th><th>48V</th><th>Obs.</th></tr></thead><tbody>${J.can.map((c,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(c.fonte)}</b></td><td>${esc(c.lig)}</td><td>${esc(c.ped)}</td><td>${c.p48?'●':''}</td><td>${esc(String(c.obs||'').slice(0,90))}</td></tr>`).join('')}</tbody></table>`:'<p>(preencher as fichas)</p>'}</div>
     <div class="blk mapbox">${H('Mapa de palco')}${mapaSvg(J,1)}${legenda(1,J.can.some(c=>c.reg),temFone())}</div>
-    <div class="two blk"><div>${H('Monitores / retornos')}${J.vias.map((v,i)=>`<p><b>Via ${i+1}</b> · ${esc(v.quem)}: ${esc(v.tipo)}${regN.has(v.quem)?' + <b>mic de regência</b>':''}</p>`).join('')||'<p>—</p>'}${[...regN].filter(q=>!J.vias.some(v=>v.quem===q)).map(q=>`<p><b>Mic de regência</b> · ${esc(q)}</p>`).join('')}${regN.size?'<p><small>Mic de regência: só nos in-ears, não vai para o P.A.</small></p>':''}</div><div>${H('Para o técnico separar')}<p><b>Microfones:</b> ${micList||'—'}</p><p><b>DIs:</b> ${J.n.di} · <b>Phantom 48V:</b> ${plural(J.n.p48,'canal','canais')}</p><p><b>Pedestais:</b> ${pedList||'—'}</p></div></div>
+    <div class="two blk"><div>${H('Monitores / retornos')}${J.vias.map((v,i)=>`<p><b>Via ${i+1}</b> · ${esc(v.quem)}: ${esc(v.tipo)}${regN.has(v.quem)?' + <b>mic de regência</b>':''}</p>`).join('')||(sh.retM==='nada'?'<p>Sem retorno neste show.</p>':'<p>—</p>')}${[...regN].filter(q=>!J.vias.some(v=>v.quem===q)).map(q=>`<p><b>Mic de regência</b> · ${esc(q)}</p>`).join('')}${regN.size?'<p><small>Mic de regência: só nos in-ears, não vai para o P.A.</small></p>':''}</div><div>${H('Para o técnico separar')}<p><b>Microfones:</b> ${micList||'—'}</p><p><b>DIs:</b> ${J.n.di} · <b>Phantom 48V:</b> ${plural(J.n.p48,'canal','canais')}</p><p><b>Pedestais:</b> ${pedList||'—'}</p></div></div>
     ${(sh.evItens||[]).length?`<div class="blk">${H('Exigências do evento','não são da banda')}<table><tr><th>Item</th><th>Mesa</th><th>Ligação</th><th>Detalhe</th><th>Quem fornece</th></tr>${sh.evItens.map(x=>`<tr><td><b>${esc(x.txt||'Item sem nome')}</b></td><td>${+x.ch?plural(+x.ch,'canal','canais'):'—'}</td><td>${esc(+x.ch?x.lig||'A definir':'')}</td><td>${esc(x.obs||'')}</td><td>${esc(x.q==='contratante'?'Contratante':quemRider(x.q))}</td></tr>`).join('')}</table></div>`:''}
   </div>`;
 }
@@ -603,6 +639,7 @@ async function riderPdf(){
 
 G.PalcoNucleo = {
   usar(o) { if (o.S) _S = o.S; if (o.EQUIPE) _E = o.EQUIPE; if (o.SET) _L = o.SET; },
+  quemIds, temQuem, quemTxt, levaObj, levaPoe, levaItens, levaFalta, levaDe, distTxt, camPes, igDe, marcaDet, marcaPoe, CADA,
   subDetalhe, viuHora, tecAprov, tecPed, ampSim, ampQuem, ampCasa, blAvisos, BL_PROD, nuvemCampos, nuvemDe, nuvemPoe, nuvemTiraRec,
   carimbar, substituidos, subResolve, limpaVelho, ocu, icDe, posDe, mapaVale,
   ACESSO, ACOPLA, camPed, AMB, BATMIC, FUNC_NOME, MAPIC, FONEI, temFone, adminDe, funcDe, BOLT, BX_ASAI, BX_LIN, CALM, CAMS, COLCHEIA, COLN, CORDAS, CORDA_CAP, CRED_CAMPOS, DONO, EV_SUG, FUNCS, GRP, GT_ASAI, GT_LIN, GT_SAI, INST, INSTI, LIBS, MESAS, MIC3, MICPED, OBI_G, OBI_PH, OBS_PH, P, RETN, RETOP, ROT_QUEM, ROT_SUG, ROT_TIPO, TEC_SUG, TOCA, acessoTxt, ambTxt, palcoTxt, lugDe, ajustesDe, poeHorEv, SISN, SISG, sisDe, sisPoe, sisTem, sisComo, sisFalta, sisQuem, tomMin, tomRid, batKit, batN, batSet, backline, blocoSet, blocosPl, brl, bxLig, cajMic, camTxt, canEd, carregar, contatosRider, cordaNome, credFalta, credVal, dig, dtxt, edCanais, ehMic, equipTabela, esc, extTxt, fichaDe, fnLab, foneFmt, gtLig, hCheg, hPass, hhmm, instDe, itensFicha, juntar, legenda, libsPdf, ligDe, linhas, listaDe, localCurto, mapaItens, mapaSvg, marcoH, minTom, money, musicos, obsEquipe, obsInst, okF, pdfNome, percDec, percOutras, percPlano, permsDe, plural, primeiro, prodAprov, prodCache, prodPed, prodSt, quemNome, quemRider, regDe, regentes, retDe, riderCab, riderCortes, riderHtml, riderPdf, rotItens, showHor, sisOk, tamBanda, temBaterista, temCajon, tfmt, tmin, toca, tomDe, tomTotal, verChave, verTxt, vozQ, waDe
