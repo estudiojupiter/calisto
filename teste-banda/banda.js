@@ -150,7 +150,7 @@ function abrirPalco(cod, dados, acoes) {
   // Central: ocupa a tela até as 5 abas do app, que continuam à vista e funcionando (e os avisos do app passam por cima)
   fs.style.cssText = dados.central ? 'position:fixed;inset:0;z-index:30;background:var(--bg);padding-top:env(safe-area-inset-top,0px);box-sizing:border-box' : 'position:fixed;inset:0;z-index:2147483000;background:#120a07';
   fs.innerHTML = `<iframe title="Modo Evento" src="${esc((window.calistoPalcoSrc || 'palco.html') + '?cod=' + encodeURIComponent(cod))}" style="border:0;width:100%;height:100%;display:block"></iframe>`;
-  document.body.appendChild(fs); document.body.style.overflow = 'hidden'; if (dados.central) { lugarCentral(); addEventListener('resize', lugarCentral); }
+  document.body.appendChild(fs); document.body.style.overflow = 'hidden'; if (dados.central) { const q = fs.firstChild, ve = () => { q.style.opacity = ''; }; q.style.opacity = '0'; q.addEventListener('load', ve); setTimeout(ve, 1500); /* só aparece pronta, já no tema certo: sem a piscada marrom */ lugarCentral(); addEventListener('resize', lugarCentral); }
 }
 function lugarCentral() { const f = document.getElementById('palcoFs'), n = document.querySelector('#lib nav.tabs'); if (!f || !f.classList.contains('cen')) { removeEventListener('resize', lugarCentral); return; } const r = n && n.getBoundingClientRect(); f.style.bottom = r && r.height ? Math.max(0, innerHeight - r.top) + 'px' : '0'; }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#lib nav.tabs button') && document.querySelector('#palcoFs.cen')) fecharPalco(); }, true); // tocar numa das 5 abas sai da Central
