@@ -239,7 +239,7 @@ function nuvemPalco(F, db, cod, uid, cad) {
   return { ouvir, gravar, parar: () => { Object.keys(subs).forEach(para); cb = null; } };
 }
 // 31/12 (Gui): a Central e o Rider de um evento completo, no lugar da aba Palco (que abria em tela cheia)
-const centralBts = `<button class="big" data-a="central"><span>🎯 Central do evento<br><small style="opacity:.75">o que falta, banda, rider, roteiro e ficha</small></span><span>›</span></button><button class="big" data-a="ver"><span>📄 Rider<br><small style="opacity:.75">ver ou gerar o PDF</small></span><span>›</span></button>`;
+const centralBts = `<button class="big" data-a="central"><span>🎯 Central do evento<br><small style="opacity:.75">rider, equipe, roteiro e fichas</small></span><span>›</span></button><button class="big" data-a="ver"><span>📄 Rider<br><small style="opacity:.75">ver ou gerar o PDF</small></span><span>›</span></button>`;
 
 // ---------- pedaços de tela usados pelas duas portas ----------
 const linhaInfo = (I, [k, nm, mapa]) => I[k] ? `<div class="bdi" style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--muted);font-size:.8rem">${nm}</small><div style="white-space:pre-wrap">${mapa ? `<a href="https://maps.google.com/?q=${encodeURIComponent(I[k])}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(I[k])}</a>` : esc(I[k])}</div></div>` : '';

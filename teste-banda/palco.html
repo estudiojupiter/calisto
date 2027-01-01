@@ -200,6 +200,7 @@ body.cen .tabbar{display:none}body.cen .wrap{padding-bottom:28px}body.cen .top .
 body.cen h1{order:0;margin:0;font-size:1.15rem;overflow-wrap:anywhere}body.cen .kick{order:1;display:flex;align-items:center;gap:4px;text-transform:none;letter-spacing:0;font-size:.8rem;margin-top:2px}body.cen .kick #ctSub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.cen .ctv{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;font-size:1.1rem;background:var(--panel)}
 .ctl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 8px}.ctl .ic{font-size:1.25rem}.ctl .tx{flex:1;min-width:0}.ctl .tx b{display:block;font-size:1rem}.ctl .tx small{color:var(--muted);font-size:.82rem}.ctl .tx small.al{color:var(--warn)}.ctl>i{font-style:normal;color:var(--muted)}
+.fl2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.levl{margin:4px 0 0;padding-left:20px;line-height:1.55}
 .cts{font-size:.72rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:18px 2px 8px}
 html[data-tema="dia"]{--bg:#f7efe2;--panel:#fffaf2;--panel2:#f3e7d5;--line:#dcc6aa;--ink:#24160d;--muted:#6f5440;--accent:#9a5212;--accent-ink:#fffaf2;--ok:#2f7a5f;--warn:#b5422a;--wa:#12823f;--soft:rgba(154,82,18,.1);color-scheme:light}
 html[data-tema="dia"] .lgd [fill="#f6e7cb"]{fill:var(--ink)}
@@ -550,31 +551,43 @@ function rotLista(edit){const L=rotItens(),ab=S.rotAb||{};let h='<ul class="rt">
 // ---------- barra de cima e abas ----------
 // 31/12 (Gui): Central enxuta. Cada linha abre uma tela que já existia; nada foi refeito. CTP = de onde a pessoa veio (para o ←)
 let CT=CEN?(PONTE.aba||'central'):'',CTP=[];
-const CTN={central:'🎯 Central do evento',falta:'O que falta',banda:'Banda',rider:'Editar o rider',ver:'Rider',rot:'Roteiro do dia',ficha:'Minha ficha'};
-const CTDE={aba:{ficha:'ficha',set:'rot',inicio:'central',tec:'central'},ir:{prod:'rider',rider:'ver',ck:'falta',eq:'banda'}};
+const CTT={central:()=>'🎯 Central do evento',banda:()=>chefe()?'Editar equipe':'Equipe',rider:()=>'Editar rider',ver:()=>'Rider',rot:()=>chefe()?'Editar roteiro':'Roteiro do dia',fichas:()=>'Fichas',ficha:()=>'Minha ficha',pes:()=>'Ficha de '+primeiro(CTID)};
+let CTID=''; // de quem é a ficha aberta em "Fichas"
+const CTDE={aba:{ficha:'ficha',set:'rot',inicio:'central',tec:'central'},ir:{prod:'rider',rider:'ver',ck:'ficha',eq:'banda'}};
 function ctPoe(){S.aba=CT==='rider'?'tec':'inicio';if(CT==='rider')S.gav.prod=true} // largura e desfazer da edição seguem a regra de sempre
 function ctVai(k){if(k===CT){draw();scrollTo(0,0);return}if(k==='rider'&&!editaTec())k='ver';CTP.push(CT);CT=k;ctPoe();draw();scrollTo(0,0)}
 function ctVolta(){if(CT==='rider'&&S.pAb&&celular()){S.pAb=false;salvar();draw();scrollTo(0,0);return}if(!CTP.length){CTL('fechar');return}CT=CTP.pop();if(CT==='rider')S.pAb=false;ctPoe();draw();scrollTo(0,0)}
-const ctl=(k,ic,t,sm,al)=>`<button class="ctl" data-ct="${k}"><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small class="${al?'al':''}">${sm}</small></span><i>›</i></button>`;
-function ctNums(){const J=juntar(),L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],f=okF(S.eu);
-  const res=(chefe()?J.faltam.length+J.credF.length+J.avisos.length:0)+(!f&&!(chefe()&&J.faltam.includes(S.eu))?1:0)+(editaTec()?substituidos().length:0)+(eu().papel==='dono'?prodPed().length+tecPed().length:0);
-  return {J,f,res,levar:tudo.filter(k=>!ck[k]).length}}
-function abaCentral(){const N=ctNums(),nv=recNovos().length,p=eu();
-  if(CT==='falta')return avisosTopo()+subCard()+pedidoCard()
-    +(!N.f?`<button class="alerta" data-ct="ficha">📝 <b>${p.papel==='dono'?'O que você toca neste show?':'Falta a sua ficha'}</b><span>${p.papel==='dono'?'falta o seu instrumento para o mapa e o rider':'leva 1 minuto e monta o seu checklist'}</span><i>Preencher ›</i></button>`:'')
-    +(chefe()?faltaCard(N.J):'')+(tecnico()?tecCard(N.J):'')+`<div class="card"><h2>🎒 Para levar</h2>${checkHtml()}</div>`;
-  if(CT==='banda')return `<button class="big" data-x="ctbanda">🔗 Link do evento, cadastro e permissões ›</button><div class="card">${equipeHtml()}</div>`;
-  if(CT==='rider')return `<div class="card">${subCard()}${prodHtml(N.J)}</div><button class="big" data-ct="ver">📄 Ver o rider e gerar o PDF ›</button>`;
-  if(CT==='ver')return abaRider(N.J);
-  if(CT==='rot')return showCard()+abaSet();
-  if(CT==='ficha')return abaFicha();
-  return '<div class="cts">Antes do show</div>'+ctl('falta','✅','O que falta',[N.res?N.res+' para resolver':'',N.levar?N.levar+' para levar':''].filter(Boolean).join(' · ')||'tudo certo',N.res)
-    +ctl('banda','👥','Banda',nv?plural(nv,'recado novo','recados novos'):'link, equipe, recados e WhatsApp de todos',nv)
-    +(editaTec()?ctl('rider','📄','Rider','editar som, canais, retornos e mapa de palco'):ctl('ver','📄','Rider','ver ou gerar o PDF'))
-    +'<div class="cts">No dia</div>'+ctl('rot','🗒️','Roteiro do dia','horários, local e setlist')+ctl('ficha','📝','Minha ficha',N.f?'o que você toca e leva':'falta preencher · leva 1 minuto',!N.f)+(p.papel!=='dono'?cacheStrip():'')}
+const ctl=(k,ic,t,sm,al,x)=>`<button class="ctl" data-ct="${k}"${x||''}><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small class="${al?'al':''}">${sm}</small></span><i>›</i></button>`;
+// 01/01/2027 (Gui): dois tópicos. Rider e equipe · Roteiro e fichas. "O que falta" saiu: o que falta aparece em cada etapa do rider, e o checklist fica na ficha de cada pessoa
+const avSom=J=>chefe()?J.avisos.filter(t=>!/^(Backline:|Falta definir o retorno|O local tem bateria)/.test(t)):[]; // avisos que nenhuma etapa do rider mostra (ex.: mais canais do que a mesa tem)
+function abaCentral(){const J=juntar(),p=eu(),f=okF(p.id);
+  if(CT==='banda')return pedidoCard()+`<button class="big" data-x="ctbanda">🔗 Link do evento, cadastro e permissões ›</button><div class="card">${chefe()?`<div class="rhead">Equipe e acessos</div>${BLOCO.equipe(J)}${equipeHtml(1)}`:equipeHtml()}</div>`;
+  if(CT==='rider'){const A=avSom(J);return `<div class="card">${subCard()}${prodHtml(J)}</div>${A.length?`<div class="card"><h2>⚠️ Para conferir</h2><ul class="pend">${A.map(t=>`<li class="w"><span>${esc(t)}</span></li>`).join('')}</ul></div>`:''}<button class="big" data-ct="ver">📄 Ver o rider e gerar o PDF ›</button>`}
+  if(CT==='ver')return abaRider(J);
+  if(CT==='rot')return showCard()+(chefe()?`<div class="card">${BLOCO.roteiro()}</div><button class="big pri" data-x="abrirCal">▶ Abrir a playlist no modo palco</button><button class="big btn spot" data-x="abrirSpot">▶ Ouvir a playlist no Spotify</button>`:abaSet());
+  if(CT==='fichas')return `<p class="sub" style="margin:0 2px 10px">Toque num nome para ver o que a pessoa colocou.</p>`+EQUIPE.map(x=>{const g=okF(x.id),eu_=x.id===S.eu,falta=!g?'falta preencher':credFalta(x.id)?'falta o credenciamento':'';return ctl(eu_?'ficha':'pes',g?'📝':'⏳',eu_?'Minha ficha':esc(x.nome),falta||esc(g.fs.map(fnLab).join(', ')),falta,eu_?'':` data-pid="${esc(x.id)}"`)}).join('');
+  if(CT==='pes')return fichaLida(CTID);
+  if(CT==='ficha'){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos];return (f?avisosTopo():'')+gaveta('ck','🎒','Meu checklist',tudo.length?tudo.filter(k=>ck[k]).length+' de '+tudo.length+' na mochila':'monta sozinho pela ficha',checkHtml)+abaFicha()}
+  const nv=recNovos().length,ped=p.papel==='dono'?prodPed().length+tecPed().length:0,et=editaTec()?blocosVis().filter(b=>status(b[0],J).c==='st-w').length+avSom(J).length+substituidos().length:0,nf=J.faltam.length+J.credF.filter(id=>!J.faltam.includes(id)).length;
+  return '<div class="cts">Rider e equipe</div>'+(editaTec()?ctl('rider','📄','Editar rider',et?plural(et,'ponto para completar','pontos para completar'):'tudo preenchido ✓',et):ctl('ver','📄','Rider','ver ou gerar o PDF'))
+    +ctl('banda','👥',chefe()?'Editar equipe':'Equipe',[ped?plural(ped,'pedido de acesso','pedidos de acesso'):'',nv?plural(nv,'recado novo','recados novos'):''].filter(Boolean).join(' · ')||(chefe()?'link, acessos, WhatsApp e recados':'WhatsApp de todos e recados'),ped+nv)
+    +'<div class="cts">Roteiro e fichas</div>'+ctl('rot','🗒️',chefe()?'Editar roteiro':'Roteiro do dia','horários, momentos e setlist')
+    +(chefe()?ctl('fichas','📝','Fichas',nf?plural(nf,'pessoa com algo faltando','pessoas com algo faltando'):'a sua e a de cada pessoa ✓',nf):ctl('ficha','📝','Minha ficha',f?'o que você toca e leva':'falta preencher · leva 1 minuto',!f))
+    +(p.papel!=='dono'?cacheStrip():'')+(tecnico()?tecCard(J):'')}
+// a ficha de outra pessoa, só para ver: cada um preenche a sua
+function fichaLida(id){const p=EQUIPE.find(x=>x.id===id),f=okF(id);if(!p)return '<div class="card"><p class="sub">Esta pessoa não está mais na equipe.</p></div>';
+  const wa=dig(waDe(id))?`<p class="sub">📱 ${esc(foneFmt(waDe(id)))} ${waBtn(waDe(id))}</p>`:'<p class="sub">sem WhatsApp no cadastro</p>',cr=credFalta(id)?'<p class="sub st-w">Falta o credenciamento</p>':'';
+  if(!f)return `<div class="card"><h2>${esc(p.nome)}<small class="st-w">falta preencher</small></h2>${wa}<p class="note">Quando a pessoa salvar a ficha, as respostas aparecem aqui.</p></div>`;
+  const I=(l,v)=>v===''||v==null?'':`<span>${esc(l)}</span><span>${esc(v).replace(/\n/g,'<br>')}</span>`,bl=(t,c)=>c?`<div class="card"><h2>${t}</h2><div class="info fl2">${c}</div></div>`:'';let h=`<div class="card"><div class="eye">Só para ver</div><h2>${esc(p.nome)}<small>salva ✓</small></h2>${wa}${cr}<div class="info fl2">${I('Faz',f.fs.map(fnLab).join(', '))}</div></div>`;
+  for(const fn of f.fs){const a=(f.r||{})[fn]||{};
+    h+=bl(esc(fnLab(fn)),INST[fn].q.map(q=>{if(q.t==='note'||(q.if&&!q.if(a)))return '';const v=a[q.k]!=null?a[q.k]:q.def;return I(typeof q.l==='function'?q.l(a):q.l,Array.isArray(v)?v.join(', '):v)}).join('')+I('Observação',a.ob))}
+  if(toca(f))h+=bl('No palco',I('Retorno',retDe(id)?RETN[retDe(id)]:'a definir')+(retDe(id)==='inear'?I('Fone in-ear',f.fone):'')+I('Tomadas',tomDe(f,id)));
+  h+=bl('Alimentação',I('Restrições',[...(f.cam||[]),f.camx].filter(Boolean).join(', ')||'não informou'))+bl('Recado para a produção',I('Recado',String(f.obs||'').trim()));
+  const L=listaDe(id),G=(t,X)=>X.length?`<div class="rhead">${t}</div><ul class="levl">${X.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'',lv=G('Equipamento do show',L.sis)+G('Da ficha',L.auto)+G('Pedido da produção',L.prod)+G('Para todos',L.todos)+G('Itens a mais',L.meu);
+  return h+`<div class="card"><h2>🎒 O que leva</h2>${lv||'<p class="sub">Nada na lista ainda.</p>'}</div>`}
 function abas(){const base=[['inicio','🏠','Início'],['set','🗒️','Roteiro'],['tec','🔧','Informações técnicas']],fi=['ficha','📝','Minha ficha'];return okF(S.eu)?[...base,fi]:[fi,...base]} // ficha preenchida vai para o fim da fila
 function topo(){
-  $('tit').textContent=CEN?CTN[CT]:S.show.nome+' · '+S.show.data;if(CEN)$('ctSub').textContent=[S.show.nome,S.show.data].filter(Boolean).join(' · ');
+  $('tit').textContent=CEN?CTT[CT]():S.show.nome+' · '+S.show.data;if(CEN)$('ctSub').textContent=[S.show.nome,S.show.data].filter(Boolean).join(' · ');
   if($('dev'))$('dev').innerHTML='<b>Protótipo · ver como</b>'+EQUIPE.map(p=>`<button class="${S.eu===p.id?'on':''}" data-eu="${p.id}">${esc(primeiro(p.id))}${p.papel==='dono'?' (dono)':p.papel==='tecnico'?' (técnico)':''}</button>`).join('')+`<button class="${visita()?'on':''}" data-eu="visita">Sem conta (link)</button><span style="flex:1"></span><button class="${S.simCel?'on':''}" data-x="cel">📱 Celular</button><button data-x="exemplo">Preencher exemplo</button><button data-x="zerar">Zerar</button>`;
   if(visita()){$('tabs').innerHTML='';document.body.classList.toggle('cel',S.simCel);document.body.classList.remove('wide');return}
   if(CEN){larg();return}
@@ -663,7 +676,7 @@ function showCard(){const sh=S.show,fix=S.recados.filter(r=>r.fix&&(chefe()||par
     ${fix.length?`<div class="fixos">${fix.map(r=>`<p>📌 ${esc(r.txt)} <small class="st-n">· ${esc(primeiro(r.de))}</small></p>`).join('')}</div>`:''}</div>`}
 function faltaCard(J){
   const L=[...J.faltam.map(id=>`<li class="w"><span>Falta a ficha de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.credF.map(id=>`<li class="w"><span>Falta o credenciamento de ${esc(primeiro(id))}</span>${waBtn(waDe(id))}</li>`),...J.avisos.map(t=>`<li class="w"><span>⚠️ ${esc(t)}</span></li>`)];
-  return `<div class="card"><h2>👀 Para fechar o show<small class="${L.length?'st-w':'st-ok'}">${L.length?plural(L.length,'pendência','pendências'):'tudo certo'}</small></h2><ul class="pend">${L.join('')||'<li class="ok">✓ Todo mundo preencheu e nada passa do que o som aguenta.</li>'}</ul><button class="big pri" data-ir="prod">${CEN?'Completar no rider':'Abrir a Central do evento'} ›</button></div>`}
+  return `<div class="card"><h2>👀 Para fechar o show<small class="${L.length?'st-w':'st-ok'}">${L.length?plural(L.length,'pendência','pendências'):'tudo certo'}</small></h2><ul class="pend">${L.join('')||'<li class="ok">✓ Todo mundo preencheu e nada passa do que o som aguenta.</li>'}</ul><button class="big pri" data-ir="prod">Abrir a Central do evento ›</button></div>`}
 function tecCard(J){const sh=S.show;
   return `<div class="card"><h2>🎛️ Resumo técnico<small>${J.faltam.length?plural(J.faltam.length,'ficha falta','fichas faltam'):'fichas completas ✓'}</small></h2>
     <div class="kpis"><div><small>Canais</small><b>${J.can.length}/${sh.entradas}</b></div><div><small>Retornos</small><b>${J.vias.length}/${sh.vias}</b></div><div><small>Tomadas</small><b>${J.tomTot}</b></div><div><small>DI · 48V</small><b>${J.n.di} · ${J.n.p48}</b></div></div>
@@ -771,15 +784,15 @@ function recadosHtml(){
 
 // ---------- aba Informações técnicas: gavetas ----------
 function gaveta(k,ic,t,sm,corpo,badge){return `<details class="gv" data-gv="${k}"${S.gav[k]?' open':''}><summary><span class="ic">${ic}</span><span class="tx"><b>${t}</b><small>${sm}</small></span>${badge?`<span class="badge">${badge}</span>`:''}</summary><div class="gin">${S.gav[k]?corpo():''}</div></details>`}
-function equipeHtml(){const sh=S.show;
-  return `<div class="rhead">Equipe</div>${EQUIPE.map(p=>{const f=okF(p.id);return `<div class="row" style="justify-content:space-between"><span><b>${esc(p.nome)}</b> <small style="color:var(--muted)">${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'ficha pendente')}</small></span>${p.id===S.eu?'<small class="st-n">você</small>':waBtn(waDe(p.id))}</div>`}).join('')}
+function equipeHtml(semLista){const sh=S.show; // semLista: na Central, quem comanda já vê a tabela com os acessos
+  return `${semLista?'':'<div class="rhead">Equipe</div>'+EQUIPE.map(p=>{const f=okF(p.id);return `<div class="row" style="justify-content:space-between"><span><b>${esc(p.nome)}</b> <small style="color:var(--muted)">${esc(f?f.fs.map(fnLab).join(', ').toLowerCase():'ficha pendente')}</small></span>${p.id===S.eu?'<small class="st-n">você</small>':waBtn(waDe(p.id))}</div>`}).join('')}
     ${sh.contato?`<div class="row" style="justify-content:space-between"><span><b>${esc(sh.contato)}</b> <small style="color:var(--muted)">contato no local</small></span>${waBtn(sh.contatoWa)}</div>`:''}
     ${httpsOk(sh.grupo)?`<a class="big btn wa" href="${esc(httpsOk(sh.grupo))}" target="_blank" rel="noopener">Abrir o grupo do show no WhatsApp</a>`:''}
     <div class="rhead" style="margin-top:22px">Recados</div>${recadosHtml()}`}
 function checkHtml(){const L=listaDe(S.eu),ck=S.check[S.eu]||{},tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos];
   const grupo=(t,X)=>X.length?`<div class="rhead">${t}</div>${X.map(x=>`<button class="ck${ck[x]?' on':''}" data-ck="${esc(x)}">${ck[x]?'✓':'○'} ${esc(x)}</button>`).join('')}`:'';
   return (tudo.length?grupo('Equipamento do show com você',L.sis)+grupo('Da sua ficha',L.auto)+grupo('Pedido da produção',L.prod)+grupo('Para todos',L.todos)+grupo('Seus itens',L.meu):'<p class="note">Preencha a sua ficha e a lista se monta sozinha.</p>')
-    +`<p class="note">Toque em cada item quando ele estiver na mochila. Para mudar a lista, edite a sua ficha.</p><button class="mini" data-aba="ficha">Editar a minha ficha</button>`}
+    +`<p class="note">Toque em cada item quando ele estiver na mochila. Para mudar a lista, edite a sua ficha.</p>${CEN?'':'<button class="mini" data-aba="ficha">Editar a minha ficha</button>'}`}
 function abaTec(){
   const nv=recNovos().length,ck=S.check[S.eu]||{},L=listaDe(S.eu),tudo=[...L.sis,...L.auto,...L.meu,...L.prod,...L.todos],J=juntar();
   const pend=J.faltam.length+J.credF.length+J.avisos.length;
@@ -1066,7 +1079,7 @@ function histTrack(){if(!HIS)return;const s=histSnap();if(s===HIS.cur){HIS.edEl=
 function histGo(dir){if(!HIS)return;const A=dir<0?HIS.u:HIS.r,B=dir<0?HIS.r:HIS.u;if(!A.length)return;B.push(HIS.cur);Object.assign(S,JSON.parse(A.pop()));HIS.el=null;
   carimbar();ST.set(JSON.stringify(S));const y=scrollY;draw();scrollTo(0,y);HIS.cur=histSnap();undoBar();nuvemEnvia();toast(dir<0?'↶ Desfeito':'↷ Refeito')}
 function undoBar(){let b=$('undo');if(!b){b=document.createElement('div');b.id='undo';b.className='undo';b.innerHTML='<button data-x="undo" aria-label="Desfazer" title="Desfazer">↶</button><button data-x="redo" aria-label="Refazer" title="Refazer">↷</button>';document.querySelector('.top .kick').appendChild(b)}
-  const on=!!HIS&&celular()&&!visita()&&S.aba==='tec'&&!!S.gav.prod&&!!S.pAb&&editaTec()&&(HIS.u.length+HIS.r.length>0);
+  const on=!!HIS&&celular()&&!visita()&&(CEN&&CT==='rot'?chefe():S.aba==='tec'&&!!S.gav.prod&&!!S.pAb&&editaTec())&&(HIS.u.length+HIS.r.length>0);
   b.classList.toggle('v',on);if(on){b.children[0].disabled=!HIS.u.length;b.children[1].disabled=!HIS.r.length}}
 // 11/12 (v5.5): quando a tela é mais estreita que a folha A4, o rider é desenhado em tamanho real e reduzido inteiro (igual a um PDF no celular)
 function ajRider(){document.querySelectorAll('.rzoom').forEach(z=>{const r=z.firstElementChild;if(!r)return;r.querySelectorAll('img').forEach(im=>{if(!im.complete&&!im._aj){im._aj=1;im.addEventListener('load',ajRider)}});r.style.transform='';r.style.width='';z.style.height='';z.classList.remove('esc');
@@ -1075,7 +1088,7 @@ addEventListener('resize',()=>{if(S.aba==='tec'){clearTimeout(draw._t);draw._t=s
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(d.eu){S.eu=d.eu;S.permAb=false;S.aba=d.eu!=='visita'&&okF(d.eu)?'inicio':'ficha';S.credEdit=false;salvar();draw();histReset();scrollTo(0,0);return}
-  if(CEN){const v=d.ct||(d.aba&&CTDE.aba[d.aba])||(d.ir&&CTDE.ir[d.ir]);if(v){if(v==='rider'){S.pAb=!!d.bl;if(d.bl)S.bloco=d.bl}salvar();ctVai(v);return}if(d.x==='ctv'){ctVolta();return}if(d.x==='ctbanda'){CTL('banda');return}}
+  if(CEN){const v=d.ct||(d.aba&&CTDE.aba[d.aba])||(d.ir&&CTDE.ir[d.ir]);if(v){if(v==='pes')CTID=d.pid||'';if(d.ir==='ck')S.gav.ck=true;if(v==='rider'){S.pAb=!!d.bl;if(d.bl)S.bloco=d.bl}salvar();ctVai(v);return}if(d.x==='ctv'){ctVolta();return}if(d.x==='ctbanda'){CTL('banda');return}}
   if(d.aba){S.aba=d.aba;salvar();draw();scrollTo(0,0);return}
   if(d.ir){if(d.bl)S.bloco=d.bl;S.aba='tec';S.gav[d.ir]=true;salvar();draw();const el=document.querySelector(`details[data-gv="${d.ir}"]`);if(el)el.scrollIntoView({block:'start'});return}
   if(d.pvolta){S.pAb=false;salvar();draw();const el=document.querySelector('details[data-gv="prod"]');if(el)el.scrollIntoView({block:'start'});else scrollTo(0,0);return}
