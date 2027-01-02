@@ -664,7 +664,7 @@ const lerCrono=t=>(HR.crono||(()=>({L:[],sobra:[]})))(t); // 02/01/2027: o leito
 const nz=t=>tr_(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
 // para onde vai cada linha: o que já existe no roteiro só troca de horário; o resto vira um momento novo
 function croOnde(t){const n=nz(t),B=blocosPl();if(!n)return {};
-  if(/^chegada( d[ao]s? (banda|musicos|equipe))?$/.test(n))return {m:RCH,nome:'Chegada da banda'};if(/^(passagem( d[eo] som)?|passar o som|teste de som)$/.test(n))return {m:RPS,nome:'Passagem de som'};
+  if(/^chegada( d[ao]s? (banda|musicos|equipe))?$/.test(n))return {m:RCH,nome:'Chegada da banda'};if(/^(passagem( d[eo] som)?|montagem( d[eo] \w+)? e passagem d[eo] som|passar o som|teste de som)$/.test(n))return {m:RPS,nome:'Passagem de som'};
   if(/^(inicio|comeco)( d[oa] (evento|festa))?$/.test(n))return {ev:'i',nome:'Início do evento'};if(/^(termino|fim|final|encerramento)( d[oa] (evento|festa))?$/.test(n))return {ev:'f',nome:'Término do evento'};
   const b=rotItens().find(r=>r.t==='bloco'&&(nz(r.nome)===n||nz(r.nomeB)===n))||(B.length===1&&/^(show|apresentacao|show da banda)$/.test(n)?rotItens().find(r=>r.t==='bloco'):null);if(b)return {id:b.id,nome:b.nome};
   const q=rotItens().find(r=>r.t!=='bloco'&&nz(r.nome)===n);return q?{id:q.id,nome:q.nome}:{}}
@@ -677,7 +677,7 @@ function croPoe(){const sh=S.show,I=PONTE.info=PONTE.info||{},velho=tr_(I.hor),H
     if(o.ev){H[o.ev]=x.ini;if(x.fim&&o.ev==='i')H.f=x.fim;evm=true;return}
     let r=o.id?sh.rot.find(y=>y.id===o.id):o.m?marcoDe(o.m):null;
     if(!r){r={id:'r'+Date.now()+'x'+i,t:o.m?'marco':/^(pausa|intervalo)/.test(nz(t))?'pausa':'mom',txt:o.m?o.nome:t,ini:'',fim:'',aprox:false,nota:'',quem:o.m?'Banda':''};sh.rot.push(r)}
-    r.ini=x.ini;r.aprox=false;if(x.fim)r.fim=x.fim;marcoSobe(r)});
+    r.ini=x.ini;r.aprox=false;if(x.fim)r.fim=x.fim;if(o.m&&/^montagem/.test(nz(t))&&!tr_(r.nota))r.nota=t;marcoSobe(r)});
   if(evm){if(velho&&!H0)O.push(velho);V.hor=HR.diz(H.i,H.f)}
   const obs=O.filter(Boolean).join('\n');if(obs!==tr_(I.hdet))V.hdet=obs;if(Object.keys(V).length){Object.assign(I,V);CTL('info',V)}
   CRO=null;ROA=''}
