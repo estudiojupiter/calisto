@@ -248,6 +248,7 @@ function nuvemPalco(F, db, cod, uid, cad) {
 const centralBt = `<button class="big" data-a="central" style="margin-bottom:10px"><span>🎯 Central do evento<br><small style="opacity:.75">edite tudo por aqui</small></span><span>›</span></button>`, centralMu = centralBt.replace('edite tudo por aqui', 'sua ficha, checklist, rider e equipe'), verBt = `<button class="big" data-a="ver" style="margin-bottom:10px"><span>📄 Rider<br><small style="opacity:.75">ver ou gerar o PDF</small></span><span>›</span></button>`;
 
 // ---------- pedaços de tela usados pelas duas portas ----------
+const verMu = verBt.replace('ver ou gerar o PDF', 'som, canais e mapa do palco');
 // 01/01/2027 (Gui): a ficha do evento tem o visual do cartão "O show": horários em quadrinhos, o resto em linhas
 function infoHtml(I) {
   const H = app.horLe(I.hor), ch = app.chegDe(I), R = String(I.rot || '').split('\n').map(x => /^(\D+?)\s*(≈?\d.*)$/.exec(x)).filter(Boolean), de = re => (R.find(m => re.test(m[1])) || [])[2] || '';
@@ -257,14 +258,14 @@ function infoHtml(I) {
   const L = ['data', 'end', 'enc', 'fig', 'hor', 'hdet', 'form', 'contato', 'obs', 'cam', 'tec', 'casa'].filter(k => I[k] && !(k === 'hor' && H && I.simples)).map(k => `<div class="sl"><i>${IC[k]}</i><div><small>${NM[k] || CAMPOV.find(c => c[0] === k)[1]}</small><div class="v">${esc(I[k])}${k === 'end' || k === 'enc' ? ` <a class="mp" href="https://maps.google.com/?q=${encodeURIComponent(I[k])}" target="_blank" rel="noopener">Abrir o mapa</a>` : ''}</div></div></div>`).join('');
   return L || hrs.length ? `<div class="osh"><b class="tt">📍 O show</b>${hrs.length ? `<div class="h3s n${hrs.length}">${hrs.map(([a, b]) => `<div class="${b ? '' : 'nd'}"><small>${esc(a)}</small><b>${esc(b || 'a definir')}</b></div>`).join('')}</div>` : ''}${L}</div>` : '';
 }
-const botoesHtml = (I, cls) => { const wa = https(I.wa), sp = https(I.spotify), tw = waNum(I.tecwa); return wa || sp || tw ? `<div class="row" style="margin-top:10px;flex-wrap:wrap">${wa ? `<a class="${cls}" href="${esc(wa)}" target="_blank" rel="noopener" style="flex:1;color:#25d366">💬 Grupo da banda</a>` : ''}${tw ? `<a class="${cls}" href="https://wa.me/${tw}" target="_blank" rel="noopener" style="flex:1;color:#25d366">🎛️ Chamar o técnico</a>` : ''}${sp ? `<a class="${cls}" href="${esc(sp)}" target="_blank" rel="noopener" style="flex:1;color:#1ed760">Ouvir no Spotify</a>` : ''}</div>` : ''; };
+const botoesHtml = (I, cls, tec) => { const wa = https(I.wa), sp = https(I.spotify), tw = tec ? waNum(I.tecwa) : ''; return wa || sp || tw ? `<div class="row" style="margin-top:10px;flex-wrap:wrap">${wa ? `<a class="${cls}" href="${esc(wa)}" target="_blank" rel="noopener" style="flex:1;color:#25d366">💬 Grupo da banda</a>` : ''}${tw ? `<a class="${cls}" href="https://wa.me/${tw}" target="_blank" rel="noopener" style="flex:1;color:#25d366">🎛️ Chamar o técnico</a>` : ''}${sp ? `<a class="${cls}" href="${esc(sp)}" target="_blank" rel="noopener" style="flex:1;color:#1ed760">Ouvir no Spotify</a>` : ''}</div>` : ''; };
 const travaHtml = btn => `<p class="spnote" style="margin:8px 0 0">🔒 Endereço, ponto de encontro, contato, grupo e combinados ficam só para quem entra com a conta.${btn ? ` <button class="mini" data-bd="entrar">Entrar com Google</button>` : ''}</p>`;
 // equipe: quem se cadastrou (com conta). Quem comanda vê os botões de admin; o dono também confirma o produtor
 function equipeHtml(EQ, d, eu, ctl) {
   const r = papel(d, eu), adm = d.admins || [], prod = d.produtores || [];
   if (!EQ || !EQ.length) return '<p class="spnote">Ninguém se cadastrou ainda. O cadastro aparece para quem entra com a conta (no link ou no app).</p>';
   return EQ.map(x => {
-    const ehP = prod.includes(x.uid), ehA = adm.includes(x.uid), wa = waNum(x.wa), pede = pedeProd(x) && !ehP && x.uid !== d.dono;
+    const ehP = prod.includes(x.uid), ehA = adm.includes(x.uid), wa = !editaSet(r) && x.uid !== eu && x.uid !== d.dono && !ehP && funcsDe(x).includes('Técnico de som') ? '' : waNum(x.wa), pede = pedeProd(x) && !ehP && x.uid !== d.dono;
     let b = '';
     if (ctl && x.uid !== d.dono) {
       if (pede && r === 'dono') b = `<button class="mini on" data-prod="${esc(x.uid)}">Confirmar produtor</button>`;
@@ -478,7 +479,7 @@ async function visita(cod) {
   const st = document.createElement('style');
   st.textContent = `#bdHome{padding:14px 14px calc(30px + env(safe-area-inset-bottom,0px));max-width:760px;margin:0 auto}
 #bdHome h1{font-size:1.5rem;margin:6px 0 2px;line-height:1.15}#bdHome .bddr{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
-#bdHome .bddr summary{cursor:pointer;font-weight:700;padding:10px 0;display:flex;justify-content:space-between;gap:10px}#bdHome .bddr summary small{color:var(--muted);font-weight:500}
+#bdHome .bddr summary{cursor:pointer;font-weight:700;padding:10px 0;display:flex;justify-content:space-between;gap:10px}#bdHome .bddr summary small{color:var(--muted);font-weight:500;margin-left:auto;text-align:right}#bdHome .bddr summary::-webkit-details-marker{display:none}#bdHome .bddr summary::after{content:'›';color:var(--muted);font-size:1.4rem;line-height:1;transition:.15s}#bdHome .bddr[open] summary::after{transform:rotate(90deg)}#bdHome .bddr .evc{margin:0 0 10px;padding:0;border:0;background:none}#bdHome .bddr .osh .tt{display:none}
 #bdHome .btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:700;padding:0 10px;text-align:center}
 #bdHome .bdlist{list-style:none;margin:8px 0;padding:0}#bdHome .bdlist li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 #bdHome .bdlist .open{flex:1;padding:12px 2px;cursor:pointer}#bdHome .bdlist .t{font-weight:700}#bdHome .bdlist .a{color:var(--muted);font-size:.85rem}#bdHome .bdlist .k{color:var(--chord);font-weight:700;white-space:nowrap}
@@ -495,7 +496,7 @@ body.bdEntra #instalar{display:none!important}
   home.innerHTML = '<p class="spnote" style="padding:40px 4px">Abrindo o set da banda…</p>';
 
   const DK = 'calisto.banda.' + cod + '.set', VK = 'calisto.banda.' + cod + '.cp';
-  let D = null, PV = null, EQ = null, u = null, infoAberta = false, palAberto = false, sig = '', pediu = false, subPV = null, subEQ = null, envT = 0;
+  let D = null, PV = null, EQ = null, u = null, infoAberta = false, showAb = false, palAberto = false, sig = '', pediu = false, subPV = null, subEQ = null, envT = 0;
   const conta = () => !!(u && !u.isAnonymous);
   const meu = () => conta() ? papel(D, u.uid) : 'musico';
   const meuNome = () => perfil().nome || '';
@@ -554,8 +555,8 @@ body.bdEntra #instalar{display:none!important}
     const ev = conta() && comp();
     home.innerHTML = `<h1>🎸 ${esc(I.nome || D.set.nome || 'Set da banda')}</h1>
       ${ev ? '<button class="btn pri bdgo" data-bd="evento">‹ Voltar para o show</button>' : `<div class="spnote">Enviado por ${esc(D.donoNome || '')}</div>${!conta() ? '<button class="btn pri bdgo" data-bd="entrar">Entrar com Google para ver tudo</button>' : ''}
-      ${temInfo || travado ? `<div class="evc" style="margin:12px 0">${infoHtml(I)}</div>${travado ? travaHtml(false) : ''}` : ''}${comanda(r) ? '<div class="row" style="margin:8px 0"><button class="btn" data-bd="info">✏️ Editar Informações</button></div>' : ''}
-      ${botoesHtml(I, 'btn')}
+      ${temInfo || travado ? `<details class="bddr"${showAb ? ' open' : ''}><summary>📍 O show<small>${esc([I.data, app.chegDe(I) && 'chegada ' + app.chegDe(I)].filter(Boolean).join(' · '))}</small></summary><div class="evc">${infoHtml(I)}</div></details>${travado ? travaHtml(false) : ''}` : ''}${comanda(r) ? '<div class="row" style="margin:8px 0"><button class="btn" data-bd="info">✏️ Editar Informações</button></div>' : ''}
+      ${botoesHtml(I, 'btn', editaSet(r))}
       ${conta() && EQ ? `<details class="bddr"><summary>Equipe<small>${EQ.length}</small></summary>${equipeHtml(EQ, D, u.uid, comanda(r))}</details>` : ''}`}
       ${editaSet(r) ? `<div class="row" style="margin-top:12px"><button class="btn pri" data-bd="editar">✏️ Editar setlist</button></div><p class="spnote">${esc(NOME_PAPEL[r])}: ordem, tom, blocos, falas, recados e tirar músicas. Chega para toda a banda.${D.set.por ? ' Última mudança: ' + esc(D.set.por) + '.' : ''}</p>`
         : `<p class="spnote" style="margin-top:12px">🔒 A ordem é de quem criou o set. Toque numa música para tocar.</p>`}
@@ -706,7 +707,7 @@ body.bdEntra #instalar{display:none!important}
     if (bd === 'nome' || bd === 'cad') return cadastro({ conta: conta(), depois: P => { abriu(); if (conta()) gravarEquipe(db, cod, u.uid, P).catch(() => {}); desenhar(); } });
     const o = e.target.closest('[data-bdi]'); if (o && D) { app.tocar(ids(), +o.dataset.bdi, 'banda'); return; }
   });
-  home.addEventListener('toggle', e => { if (!e.target.matches('details.bddr')) return; const t = e.target.querySelector('summary').textContent; if (/Informações/.test(t)) infoAberta = e.target.open; else if (/Meu palco/.test(t)) palAberto = e.target.open; }, true);
+  home.addEventListener('toggle', e => { if (!e.target.matches('details.bddr')) return; const t = e.target.querySelector('summary').textContent; if (/O show/.test(t)) showAb = e.target.open; else if (/Informações/.test(t)) infoAberta = e.target.open; else if (/Meu palco/.test(t)) palAberto = e.target.open; }, true);
   window.calistoBanda = { visita: true, notas: notas.lista, podeNota: () => true, novaNota: notas.nova, apagarNota: notas.apagar, changed: mudou, fimEd, edita: () => !!D && editaSet(meu()),
     quando: () => quandoDe(D && D.info && D.info.data) };
 
@@ -944,7 +945,7 @@ function dono() {
     if (aba === 'info') {
       const J = infoDe(p);
       const simples = app.evSimples(p); corpo = `${simples ? '' : centralBt}${app.evTopo(p)}${nomeEv === J.nome ? '' : `<div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">${esc(J.nome || p.name)}</div>`}<div class="evc">${infoHtml(J) || `<p class="spnote">Nada preenchido ainda. ${simples ? 'Toque em ✏️ Editar' : 'Abra a Central'} para escrever data, horário, endereço…</p>`}</div>
-        ${botoesHtml(J, 'big')}${simples || navigator.onLine === false ? '<button class="big" data-a="editinfo" style="margin:10px 0">✏️ Editar Informações <span>›</span></button>' : ''}${simples ? '' : verBt}
+        ${botoesHtml(J, 'big', true)}${simples || navigator.onLine === false ? '<button class="big" data-a="editinfo" style="margin:10px 0">✏️ Editar Informações <span>›</span></button>' : ''}${simples ? '' : verBt}
         <p class="spnote">É assim que a banda vê. Endereço, ponto de encontro, contato, grupo e combinados só aparecem para quem entra com a conta.</p>`;
     } else if (aba === 'infoEd') {
       corpo = formInfo(Object.assign({ nome: p.name }, B.info || {}), `Salva sozinho e chega para a banda.${p.spotify && p.spotify.url ? ' O link do Spotify desta playlist vai junto.' : ''}`)
@@ -1160,9 +1161,9 @@ function dono() {
     let corpo;
     if (aba === 'info') {
       corpo = `${simples ? '' : comanda(r) ? centralBt : centralMu}${app.evTopo(p)}<p class="spnote" style="margin-top:0">Set de ${esc(d.donoNome || 'banda')}${r !== 'musico' ? ' · você é ' + esc(NOME_PAPEL[r].toLowerCase()) : ''} · o que mudar chega sozinho.</p>
-        <div class="evc">${infoHtml(I) || '<p class="spnote">Sem informações do show ainda.</p>'}</div>${botoesHtml(I, 'big')}
+        <div class="evc">${infoHtml(I) || '<p class="spnote">Sem informações do show ainda.</p>'}</div>${botoesHtml(I, 'big', editaSet(r))}
         ${comanda(r) && simples ? '<button class="big primary" data-a="editinfo" style="margin-top:10px">✏️ Editar Informações <span>›</span></button>' : ''}
-        ${simples ? '' : verBt}
+        ${simples ? '' : editaSet(r) ? verBt : verMu}
         <p class="spnote" style="margin-top:10px">${editaSet(r) ? 'Você mexe na setlist direto nesta playlist: arraste pela ⠿, + Bloco para bloco, fala ou recado, tom no palco. Chega para toda a banda.' : '🔒 A ordem é de quem criou o set. Para deixar um recado, use + Bloco › Recado, ou + Anotação no ⋯ da música.'}</p>`;
     } else if (aba === 'infoEd') {
       corpo = formInfo(I, 'Salva sozinho e chega para a banda e para quem criou o set.') + '<button class="big primary" data-a="verinfo">✓ Pronto <span>›</span></button>';
@@ -1220,7 +1221,7 @@ function dono() {
 
   // ---------- aba Eventos: data do show. 31/12 (Gui): nada é arquivado sozinho, só quando a pessoa escolhe ----------
   const quando = p => quandoDe(p.banda ? (p.banda.info || {}).data : p.ligData);
-  window.calistoBanda = { painel, mandar, tiraLink, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: botoesHtml, abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
+  window.calistoBanda = { painel, mandar, tiraLink, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: (I, c) => botoesHtml(I, c, true), abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
     edita: p => !!(user && p && p.lig && !p.ligFim && ligD[p.lig] && editaSet(papel(ligD[p.lig], user.uid))), quando };
   app.redraw(); // as datas da aba Eventos aparecem agora que o módulo está no app
 }

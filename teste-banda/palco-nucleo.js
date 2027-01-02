@@ -589,7 +589,8 @@ const verTxt=()=>{const d=new Date(S_().ver||Date.now());return 'versão de '+d.
 const localCurto=()=>{const L=String(S_().show.local||''),a=L.split('·')[0].trim(),c=L.includes(',')?L.split(',').pop().trim():'';return c&&L.includes('·')&&c!==a?a+' · '+c:L};
 // quem opera o som: o técnico da equipe ou o de fora (a tela avisa quem é). Sem ninguém, o rider diz que falta confirmar
 let TECF=null;const poeTecF=v=>{TECF=v&&(v.nome||v.wa)?v:null};
-const tecSom=()=>{const t=EQ_().find(p=>p.papel==='tecnico')||EQ_().find(p=>okF(p.id)&&(okF(p.id).fs||[]).includes('Técnico de som'));return t?{nome:t.nome,fone:foneFmt(waDe(t.id))}:TECF?{nome:TECF.nome||'Técnico',fone:TECF.wa?foneFmt(TECF.wa):''}:null};
+let TECOC=null;const poeTecOc=f=>{TECOC=f}; // a tela diz quando o telefone do técnico não aparece
+const tecSom=()=>{const t=EQ_().find(p=>p.papel==='tecnico')||EQ_().find(p=>okF(p.id)&&(okF(p.id).fs||[]).includes('Técnico de som'));return t?{nome:t.nome,fone:TECOC&&TECOC(t.id)?'':foneFmt(waDe(t.id))}:TECF?{nome:TECF.nome||'Técnico',fone:TECF.wa&&!(TECOC&&TECOC(''))?foneFmt(TECF.wa):''}:null};
 function contatosRider(){const sh=S_().show,tec=tecSom(),dn=DONO();
   return [`<div><small>Produção${S_().marcaNome?' · '+esc(S_().marcaNome):''}</small><b>${esc(dn.nome)}</b> · ${esc(foneFmt(waDe(dn.id)))}${marcaTxt()?`<br>${esc(marcaTxt())}`:''}</div>`,
     `<div><small>Quem opera o som</small>${tec?`<b>${esc(tec.nome)}</b>${tec.fone?' · '+esc(tec.fone):''}`:'A confirmar'}</div>`].join('')}
@@ -659,7 +660,7 @@ async function riderPdf(){
 G.PalcoNucleo = {
   usar(o) { if (o.S) _S = o.S; if (o.EQUIPE) _E = o.EQUIPE; if (o.SET) _L = o.SET; },
   quemIds, temQuem, quemTxt, levaObj, levaPoe, levaItens, levaFalta, levaDe, distTxt, camPes, igDe, marcaDet, marcaPoe, CADA,
-  poeTecF, tecSom, foneProd, foneFalta, podeCasa, levaCasa, levaDet,
+  poeTecF, poeTecOc, tecSom, foneProd, foneFalta, podeCasa, levaCasa, levaDet,
   subDetalhe, viuHora, tecAprov, tecPed, ampSim, ampQuem, ampCasa, blAvisos, BL_PROD, nuvemCampos, nuvemDe, nuvemPoe, nuvemTiraRec,
   carimbar, substituidos, subResolve, limpaVelho, ocu, icDe, posDe, mapaVale,
   ACESSO, ACOPLA, camPed, AMB, BATMIC, FUNC_NOME, MAPIC, FONEI, temFone, adminDe, funcDe, BOLT, BX_ASAI, BX_LIN, CALM, CAMS, COLCHEIA, COLN, CORDAS, CORDA_CAP, CRED_CAMPOS, DONO, EV_SUG, FUNCS, GRP, GT_ASAI, GT_LIN, GT_SAI, INST, INSTI, LIBS, MESAS, MIC3, MICPED, OBI_G, OBI_PH, OBS_PH, P, RETN, RETOP, ROT_QUEM, ROT_SUG, ROT_TIPO, TEC_SUG, TOCA, acessoTxt, ambTxt, palcoTxt, lugDe, ajustesDe, poeHorEv, SISN, SISG, sisDe, sisPoe, sisTem, sisComo, sisFalta, sisQuem, tomMin, tomRid, batKit, batN, batSet, backline, blocoSet, blocosPl, brl, bxLig, cajMic, camTxt, canEd, carregar, contatosRider, cordaNome, credFalta, credVal, dig, dtxt, edCanais, ehMic, equipTabela, esc, extTxt, fichaDe, fnLab, foneFmt, gtLig, hCheg, hPass, hhmm, instDe, itensFicha, juntar, legenda, libsPdf, ligDe, linhas, listaDe, localCurto, mapaItens, mapaSvg, marcoH, minTom, money, musicos, obsEquipe, obsInst, okF, pdfNome, percDec, percOutras, percPlano, permsDe, plural, primeiro, prodAprov, prodCache, prodPed, prodSt, quemNome, quemRider, regDe, regentes, retDe, riderCab, riderCortes, riderHtml, riderPdf, rotItens, showHor, sisOk, tamBanda, temBaterista, temCajon, tfmt, tmin, toca, tomDe, tomTotal, verChave, verTxt, vozQ, waDe
