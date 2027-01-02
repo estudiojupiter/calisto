@@ -58,6 +58,9 @@ button.pri,.btn.pri{background:var(--accent);color:var(--accent-ink);border-colo
 .destaque .lb{font-size:1.02rem;font-weight:700;margin-bottom:2px}
 .step{display:flex;align-items:center;gap:12px;margin-top:8px}.step button{width:38px;height:38px;border-radius:50%;padding:0;font-size:1.15rem}.step b{font-size:1.35rem;min-width:1.4em;text-align:center}
 input.f,textarea.f,select.f{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;padding:9px 10px}
+/* 01/01/2027 (Gui): no iPhone o campo vazio de data e hora não mostra nada; aqui entra a dica. Nos outros, o próprio aparelho já mostra dd/mm/aaaa e --:-- */
+.hrx,.dtx{position:relative}.dtx{display:block}@supports (-webkit-touch-callout:none){.hrx:has(input:invalid)::after,.dtx:has(input:invalid)::after{content:"Escolher horário";position:absolute;left:12px;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);opacity:.75;font-size:.94rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtx:has(input:invalid)::after{content:"Escolher data"}}.dtx input:invalid{box-shadow:none}
+.fl>.dtx,.fl>.hrx{font-size:1rem}.grid2 .hrx:has(input:invalid)::after{font-size:.8rem;left:10px}
 input.f:disabled{opacity:.7}
 textarea.f{resize:vertical;min-height:60px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -521,7 +524,7 @@ const ifd=(k,l,ph,multi)=>`<label class="fl"><span>${l}</span>${multi?`<textarea
 const isoDoShow=()=>{const m=/(\d\d)\/(\d\d)\/(\d{4})/.exec(S.show.data||'');return m?m[3]+'-'+m[2]+'-'+m[1]:PONTE.iso||''}; // lê do próprio show: desfazer também acerta o campo
 const infC=k=>INFOC[k]===undefined?'':`<p class="note">Na ficha do evento está: “${esc(INFOC[k]||'vazio')}” <button class="mini" data-inu="${k}">Usar este</button></p>`;
 function infHtml(){const sh=S.show,I=PONTE.info||{},H=HR.le(I.hor)||{i:'',f:''},velho=tr_(I.hor)&&!HR.le(I.hor)?tr_(I.hor):'';
-  return `<div class="card inf">${fld('nome','Nome do evento')}<label class="fl"><span>Data</span><input class="f" type="date" min="2000-01-01" max="2099-12-31" data-if="data" value="${esc(isoDoShow())}"></label>${!isoDoShow()&&sh.data?`<p class="note">Estava escrito: “${esc(sh.data)}”.</p>`:''}
+  return `<div class="card inf">${fld('nome','Nome do evento')}<label class="fl"><span>Data</span><span class="dtx"><input class="f" type="date" required min="2000-01-01" max="2099-12-31" data-if="data" value="${esc(isoDoShow())}"></span></label>${!isoDoShow()&&sh.data?`<p class="note">Estava escrito: “${esc(sh.data)}”.</p>`:''}
     <label class="fl cheg"><span>⏰ Hora de chegada da banda</span>${hx(`<input class="f" type="time" data-if="cheg" value="${(HR.le(ivLe('cheg'))||{}).i||''}">`)}</label>${infC('cheg')}
     <div class="grid2">${[['hi','Início do evento',H.i],['hf','Término',H.f]].map(([k,l,v])=>`<label class="fl"><span>${l}</span>${hx(`<input class="f" type="time" data-if="${k}" value="${v}">`)}</label>`).join('')}</div>${velho?`<p class="note" id="horVelho" style="white-space:pre-wrap">Estava escrito: “${esc(velho)}”. Ao escolher a hora, esse texto vai para Horários detalhados.</p>`:''}
     ${ifd('hdet','Horários detalhados','Ex.: passagem 18h · 1º bloco 20h · pausa 21h',1)}${fld('local','Endereço do local','Rua, número, bairro')}${infC('end')}
@@ -724,8 +727,8 @@ function fichaRider(id){if(!chefe()||!okF(id))return '';const A=ajustesDe(id),n=
 let PVL=[];
 function pendL(J){const L=[],sh=S.show,A=(g,k,h,t)=>L.push({g,k,h,t}),I=PONTE.info||{},dono=eu().papel==='dono';
   if(!tr_(sh.nome))A('Informações','nome',()=>fld('nome','Nome do evento'));
-  if(!tr_(isoDoShow()||sh.data))A('Informações','data',()=>`<label class="fl"><span>Data</span><input class="f" type="date" min="2000-01-01" max="2099-12-31" data-if="data" value="${esc(isoDoShow())}"></label>`);
-  if(!ivLe('cheg'))A('Informações','cheg',()=>`<label class="fl"><span>Hora de chegada da banda</span><input class="f" type="time" data-if="cheg" value="${(HR.le(ivLe('cheg'))||{}).i||''}"></label>`);
+  if(!tr_(isoDoShow()||sh.data))A('Informações','data',()=>`<label class="fl"><span>Data</span><span class="dtx"><input class="f" type="date" required min="2000-01-01" max="2099-12-31" data-if="data" value="${esc(isoDoShow())}"></span></label>`);
+  if(!ivLe('cheg'))A('Informações','cheg',()=>`<label class="fl"><span>Hora de chegada da banda</span>${hx(`<input class="f" type="time" data-if="cheg" value="${(HR.le(ivLe('cheg'))||{}).i||''}">`)}</label>`);
   if(!tr_(sh.local))A('Informações','local',()=>fld('local','Endereço do local','Rua, número, bairro'));
   const IL={nome:'Nome',data:'Data',cheg:'Hora de chegada',end:'Endereço',enc:'Ponto de encontro',fig:'Figurino',contato:'Contato no local',casa:'Observações gerais',cam:'Alimentação',wa:'Grupo do WhatsApp'};
   Object.keys(INFOC).forEach(k=>A('Informações','c'+k,()=>`<div class="lb">${IL[k]||k}</div><p class="note">Aqui está: “${esc(ivLe(IMAP[k])||'vazio')}”.</p>${infC(k)}`,(IL[k]||k)+': conferido'));

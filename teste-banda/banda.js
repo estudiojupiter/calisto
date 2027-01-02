@@ -14,7 +14,7 @@
 // "trava" no info = as informações sensíveis já estão na parte protegida. Sem ela (regras antigas), tudo continua no info, como antes.
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, collection, serverTimestamp, writeBatch, onSnapshot, arrayUnion, arrayRemove, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, collection, serverTimestamp, writeBatch, onSnapshot, arrayUnion, arrayRemove, query, where, deleteField, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CFG = {
   apiKey: 'AIzaSyBuAc6ADu1qf5RIIGPdY_oB_jHRGCB5WXs',
@@ -301,7 +301,7 @@ function gravarEquipe(db, cod, uid, P) {
 const valorF = el => { if (el.type === 'time') return el.validity && el.validity.badInput ? null : el.value ? app.horDiz(el.value, '') : ''; if (el.type !== 'date') return el.value; if (el.validity && el.validity.badInput) return null; return el.value ? app.dataBr(el.value) || null : ''; };
 function campoData(txt) {
   const q = quandoDe(txt), solta = String(txt || '').trim() && !(q && /^\D{0,15}\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?$/.test(String(txt).trim()));
-  return `<input class="f" type="date" min="2000-01-01" max="2099-12-31" data-f="data" value="${q ? app.isoDe(q.t) : ''}">${solta ? `<small style="color:var(--muted)">Estava escrito: “${esc(txt)}”. Ao escolher no calendário, esse texto é trocado.</small>` : ''}`;
+  return `<span class="dtx"><input class="f" type="date" required min="2000-01-01" max="2099-12-31" data-f="data" value="${q ? app.isoDe(q.t) : ''}"></span>${solta ? `<small style="color:var(--muted)">Estava escrito: “${esc(txt)}”. Ao escolher no calendário, esse texto é trocado.</small>` : ''}`;
 }
 function formInfo(I, aviso) {
   return CAMPOS.map(([k, nm, ph, multi, priv]) => k === 'cheg' ? app.chegCampo(app.chegDe(I), 'data-f="cheg"') : k === 'hor' ? `<div class="horv" style="margin-bottom:8px">${app.horCampos(I.hor)}</div>` : `<label class="pf" style="display:block;margin-bottom:8px"><span style="color:var(--muted);font-size:.85rem">${nm}${priv ? ' <small>🔒</small>' : ''}</span>${k === 'data' ? campoData(I.data) : multi
@@ -885,12 +885,20 @@ function dono() {
     } catch (x) { console.warn('Calisto banda papel', x); toastErro('Não deu agora. Tente de novo.'); }
   }
 
+  // tira o link do ar (30 dias na lixeira). Transação: só conclui com a resposta do servidor; sem internet dá erro, em vez de ficar na fila e sair pela metade
+  async function tiraLink(cod) {
+    if (!user || navigator.onLine === false) throw new Error('sem internet ou sem conta');
+    await runTransaction(db, async x => { x.update(doc(db, 'bandas', cod), { ativo: false, apagadoEm: serverTimestamp(), u: serverTimestamp() }); });
+    const q = app.state().pls.find(x => x.banda && x.banda.cod === cod); // a sincronização pode ter trocado a playlist por uma cópia
+    if (q) { q.lixo = { cod, em: Date.now(), b: q.banda }; delete q.banda; }
+    enviados.set(cod, null); setsVistos.set(cod, null); infosVistas.set(cod, null); app.save();
+  }
   // 01/01/2027 (Gui): sem nome, data, hora de chegada e endereço o link não sai. Pede aqui mesmo só o que falta. O link já mandado continua funcionando
   const infoLink = p => p.banda ? infoDe(p) : (app.evInfo && app.evInfo(p)) || { nome: p.name };
   function exigeInfo(p, depois, volta) {
     const F = app.faltaLink(infoLink(p)); if (!F.length) return depois();
-    const C = { nome: ['Nome do evento', 'maxlength="60"'], data: ['Data', 'type="date" min="2000-01-01" max="2099-12-31"'], cheg: ['Hora de chegada da banda', 'type="time"'], end: ['Endereço do local', 'maxlength="140" placeholder="Rua, número, bairro"'] };
-    app.modal('Antes do link', `<p style="margin:0 0 12px">A banda precisa saber o básico. ${F.length === 1 ? 'Falta só isto' : 'Falta isto'}:</p>${F.map(([k]) => `<label class="pf" style="display:block;margin-bottom:10px"><span style="color:var(--muted);font-size:.85rem">${C[k][0]}</span><input class="f" data-min="${k}" ${C[k][1]}></label>`).join('')}<button class="big primary" data-a="minok">Salvar e continuar <span>›</span></button>`, e => {
+    const C = { nome: ['Nome do evento', 'maxlength="60"'], data: ['Data', 'type="date" required min="2000-01-01" max="2099-12-31"'], cheg: ['Hora de chegada da banda', 'type="time" required'], end: ['Endereço do local', 'maxlength="140" placeholder="Rua, número, bairro"'] };
+    app.modal('Antes do link', `<p style="margin:0 0 12px">A banda precisa saber o básico. ${F.length === 1 ? 'Falta só isto' : 'Falta isto'}:</p>${F.map(([k]) => `<label class="pf" style="display:block;margin-bottom:10px"><span style="color:var(--muted);font-size:.85rem">${C[k][0]}</span><span class="${k === 'data' ? 'dtx' : k === 'cheg' ? 'hrx' : ''}"><input class="f" data-min="${k}" ${C[k][1]}></span></label>`).join('')}<button class="big primary" data-a="minok">Salvar e continuar <span>›</span></button>`, e => {
       if (!e.target.closest('[data-a="minok"]')) return;
       const V = {}; for (const el of document.querySelectorAll('#mBody [data-min]')) { const k = el.dataset.min, v = k === 'data' ? (app.dataBr(el.value) ? el.value : '') : k === 'cheg' ? (el.value ? app.horDiz(el.value, '') : '') : el.value.trim(); if (!v) { el.focus(); app.toast('Falta: ' + F.find(x => x[0] === k)[1]); return; } V[k] = v; }
       const q = app.state().pls.find(x => x.id === p.id) || p;
@@ -980,12 +988,11 @@ function dono() {
       }
       else if (a === 'apagar') {
         if (!(t.dataset.arm && Date.now() - t.dataset.arm < 3000)) { t.dataset.arm = Date.now(); t.firstChild.textContent = 'Toque de novo para apagar o set '; return; }
+        t.disabled = true;
         try {
           // 13/12 (lixeira): o set não some na hora. Fica desligado 30 dias e dá para recuperar no 🎸 desta playlist; depois sai de vez (limparLixo)
-          await updateDoc(doc(db, 'bandas', B.cod), { ativo: false, apagadoEm: serverTimestamp(), u: serverTimestamp() });
-          p.lixo = { cod: B.cod, em: Date.now(), b: B };
-          enviados.set(B.cod, null); setsVistos.set(B.cod, null); infosVistas.set(B.cod, null); delete p.banda; app.save(); app.close(); app.redraw(); app.toast(`Set apagado. Dá para recuperar por 30 dias ${nomeEv ? 'na aba Banda deste evento' : 'no 🎸 Modo Evento desta playlist'}.`);
-        } catch (x) { console.warn('Calisto banda', x); toastErro('Não consegui apagar agora. Tente de novo.'); }
+          await tiraLink(B.cod); app.close(); app.redraw(); app.toast(`Set apagado. Dá para recuperar por 30 dias ${nomeEv ? 'na aba Banda deste evento' : 'no 🎸 Modo Evento desta playlist'}.`);
+        } catch (x) { console.warn('Calisto banda', x); t.disabled = false; toastErro('Não consegui apagar agora. Tente de novo.'); }
       }
     }, () => { deEquipe = ''; if (aba === 'infoEd') app.save(); app.redraw(); }, aba === 'infoEd' ? 'Pronto' : 'Fechar');
     app.evCab(p);
@@ -1213,7 +1220,7 @@ function dono() {
 
   // ---------- aba Eventos: data do show. 31/12 (Gui): nada é arquivado sozinho, só quando a pessoa escolhe ----------
   const quando = p => quandoDe(p.banda ? (p.banda.info || {}).data : p.ligData);
-  window.calistoBanda = { painel, mandar, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: botoesHtml, abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
+  window.calistoBanda = { painel, mandar, tiraLink, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: botoesHtml, abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
     edita: p => !!(user && p && p.lig && !p.ligFim && ligD[p.lig] && editaSet(papel(ligD[p.lig], user.uid))), quando };
   app.redraw(); // as datas da aba Eventos aparecem agora que o módulo está no app
 }

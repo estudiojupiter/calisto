@@ -217,6 +217,8 @@ input.f,textarea.f{background:var(--panel);border:1px solid var(--line);border-r
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .mbox{background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 0 0;width:min(640px,100%);max-height:min(86vh,calc(100% - env(safe-area-inset-top,0px) - 24px));display:flex;flex-direction:column;padding:12px max(14px,env(safe-area-inset-left,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 @media (min-width:700px){.modal{align-items:center}.mbox{border-radius:16px}}
+/* 01/01/2027 (Gui): com o teclado aberto, o Safari mostra a tela de trás entre a janela e o teclado. O fundo continua até embaixo */
+.modal.kb::after,#editor::after{content:"";position:absolute;top:100%;left:0;right:0;height:100vh;background:var(--bg)}@media (min-width:700px){.modal.kb::after{background:inherit}}@media (max-width:699px){.modal.kb .mbox{border-bottom:0}}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:none}
 #mClose{min-height:44px;min-width:84px;padding:8px 16px;font-weight:700}
 #mBody{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1}
@@ -467,6 +469,8 @@ html{-webkit-tap-highlight-color:transparent}
 .csig{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;margin-top:-4px}
 .csig svg{width:8px;height:12px;color:var(--ink);opacity:.7}
 @media (prefers-reduced-motion:reduce){#carregando{animation:none;opacity:1}}
+/* 01/01/2027 (Gui): no iPhone o campo vazio de data e hora não mostra nada; aqui entra a dica. Nos outros, o próprio aparelho já mostra dd/mm/aaaa e --:-- */
+.hrx,.dtx{position:relative}.dtx{display:block}@supports (-webkit-touch-callout:none){.hrx:has(input:invalid)::after,.dtx:has(input:invalid)::after{content:"Escolher horário";position:absolute;left:12px;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);opacity:.75;font-size:.94rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtx:has(input:invalid)::after{content:"Escolher data"}}.dtx input:invalid{box-shadow:none}
 .hrx{display:flex;gap:4px;align-items:center}.hrx input{flex:1;min-width:0;width:auto!important}.hx{flex:none;width:36px;min-height:42px;padding:0;border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--muted)}.hrx input:invalid{box-shadow:none}.hrx input:invalid+.hx{display:none}
 .pf{display:grid;gap:4px;margin-bottom:10px;color:var(--muted);font-size:.85rem}
 .pf .f{font-size:16px}input[type=date].f{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;min-width:0;min-height:44px;text-align:left}input[type=date].f::-webkit-date-and-time-value{text-align:left}
@@ -1007,8 +1011,8 @@ function desenhaPls(qq,plMatch){const L=$('list'),sec=(t,x)=>`<li class="sec">${
   L.innerHTML=pls.length?(rec.length?sec('Abertas por último',`<li class="recs"><div>${rec.map(p=>`<div class="open" data-pl="${p.id}"><div class="t">${h(p.name)}</div><div class="a">${nMus(p.items.length)}</div></div>`).join('')}</div></li>`):'')+sec('Playlists soltas',soltas.map(p=>plLinha(p)).join('')||'<li class="empty">Nenhuma solta: suas playlists estão em <b>Pastas</b>.</li>')
     :plVazio('Sua primeira playlist começa aqui','Toque em <b>+ Nova</b>, dê um nome e escolha as músicas.')}
 /* 31/12 (bloco 3): criar e editar o evento. plId: já nasce com essa playlist */
-function formEv(id,plId,copia){const x=id&&evOf(id);if(id&&!x)return;const v=x||{nome:'',data:'',hor:'',local:''},cp=(k,nm,at,val)=>`<label class="pf" style="display:block;margin-bottom:10px"><span style="color:var(--muted);font-size:.85rem">${nm}</span><input class="f" id="${k}" value="${h(val||'')}" ${at}></label>`;
-  modal(x?'Editar evento':'Novo evento',`<form id="evF" novalidate>${cp('evN','Nome','maxlength="60" placeholder="Ex.: Casamento na praia"',v.nome)}${cp('evD','Data','type="date" min="2000-01-01" max="2099-12-31"',v.data)}${chegCampo(chegDe(v.info),'id="evC"')}<div class="horv" style="margin-bottom:10px">${horCampos(v.hor,'evH')}</div>${cp('evL','Endereço do local','maxlength="140" placeholder="Ex.: Bar da Praça, Rua das Flores, 10"',v.local)}${x?'':'<div style="color:var(--muted);font-size:.85rem;margin-bottom:4px">Tipo</div><div class="evt" id="evT"><button type="button" data-t="">Simples</button><button type="button" data-t="1">Completo</button></div><p class="spnote" id="evTx" style="margin-top:0"></p>'}<button class="primary" style="width:100%;min-height:46px">${x?'Salvar':'Criar evento'}</button></form>`,null,null,'Cancelar');
+function formEv(id,plId,copia){const x=id&&evOf(id);if(id&&!x)return;const v=x||{nome:'',data:'',hor:'',local:''},cp=(k,nm,at,val)=>`<label class="pf" style="display:block;margin-bottom:10px"><span style="color:var(--muted);font-size:.85rem">${nm}</span>${/type="date"/.test(at)?'<span class="dtx">':''}<input class="f" id="${k}" value="${h(val||'')}" ${at}>${/type="date"/.test(at)?'</span>':''}</label>`;
+  modal(x?'Editar evento':'Novo evento',`<form id="evF" novalidate>${cp('evN','Nome','maxlength="60" placeholder="Ex.: Casamento na praia"',v.nome)}${cp('evD','Data','type="date" required min="2000-01-01" max="2099-12-31"',v.data)}${chegCampo(chegDe(v.info),'id="evC"')}<div class="horv" style="margin-bottom:10px">${horCampos(v.hor,'evH')}</div>${cp('evL','Endereço do local','maxlength="140" placeholder="Ex.: Bar da Praça, Rua das Flores, 10"',v.local)}${x?'':'<div style="color:var(--muted);font-size:.85rem;margin-bottom:4px">Tipo</div><div class="evt" id="evT"><button type="button" data-t="">Simples</button><button type="button" data-t="1">Completo</button></div><p class="spnote" id="evTx" style="margin-top:0"></p>'}<button class="primary" style="width:100%;min-height:46px">${x?'Salvar':'Criar evento'}</button></form>`,null,null,'Cancelar');
   let comp=false;if(!x){const pinta=()=>{$('evT').querySelectorAll('button').forEach(b=>{const on=!!b.dataset.t===comp;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('evTx').textContent=(comp?'Tudo do simples, mais rider, roteiro e fichas.':'Playlist e informações do show.')+' Dá para trocar depois.'};pinta();$('evT').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){comp=!!b.dataset.t;pinta()}})}
   $('evF').addEventListener('submit',e=>{e.preventDefault();const nome=$('evN').value.trim(),data=$('evD').value;if(!nome){$('evN').focus();toast('Dê um nome para o evento');return}if(!isoT(data)){$('evD').focus();toast('Escolha a data do evento');return}
     const o={nome,data,hor:$('evH').value.trim(),local:$('evL').value.trim()};const che=$('evC').value?horDiz($('evC').value,''):'',vi=(x&&x.info)||{},foi=$('evH').dataset.foi;if(che!==chegDe(vi)||foi)o.info=evX(Object.assign({},che?vi:semCheg(Object.assign({},vi)),che!==chegDe(vi)?{cheg:che}:{},foi?{hdet:obsHor(vi.hdet,foi)}:{}));let k=id;
@@ -1045,15 +1049,25 @@ function evFicha(id,aba){const e=evOf(id);if(!e)return;aba=aba||'info';const p=(
   if(aba==='infoEd'){let foto=false;$('mBody').oninput=ev=>{const k=ev.target.dataset.f,e=evOf(id);if(!k||!e)return;let v=ev.target.value;let o;if(k==='cheg'){if(ev.target.validity&&ev.target.validity.badInput)return;v=v?horDiz(v,''):''}
     if(k==='nome'){if(!v.trim())return;o={nome:v.trim()}}else if(k==='data'){if((v&&!isoT(v))||(ev.target.validity&&ev.target.validity.badInput))return;o={data:v}}else if(k==='hor')o={hor:v};else if(k==='end')o={local:v};else{const I=Object.assign({},e.info,{[k]:v});o={info:evX(k==='cheg'&&!v?semCheg(I):I)}}
     if(!foto){foto=true;snapEv('editar o evento',id)}poeEv(id,o)}}}
-/* ⋯ do evento: trocar ou tirar a playlist e apagar. Com o link no ar, primeiro apaga o link (na aba Banda) */
+/* ⋯ do evento: trocar ou tirar a playlist e apagar. Com link, apagar o evento leva o link junto (evApagaLink) */
 function evMenu(id){const e=evOf(id);if(!e)return;const p=(e.pl&&plOf(e.pl))||null,b=p&&p.banda,tipo=e.comp?'Voltar a ser evento simples<br><small style="opacity:.75">o rider e o roteiro ficam guardados</small>':'Transformar em completo<br><small style="opacity:.75">com rider, roteiro e fichas</small>',bt=(a,t,c)=>`<button class="big" data-a="${a}"${c?` style="color:var(--${c})"`:''}><span>${t}</span><span>›</span></button>`;
-  modal(e.nome,b?'<p class="spnote" style="margin-top:0">O link da banda está preso a esta playlist. Para trocar a playlist ou apagar o evento, primeiro apague o set de banda, na aba <b>Banda</b>.</p>'+bt('tipo',tipo):bt('tipo',tipo)+(p?bt('poe','Trocar a playlist')+bt('tira','Tirar a playlist do evento'):bt('poe','🎵 Pôr uma playlist'))+bt('del','Apagar o evento','danger'),
+  modal(e.nome,bt('tipo',tipo)+(b?'':p?bt('poe','Trocar a playlist')+bt('tira','Tirar a playlist do evento'):bt('poe','🎵 Pôr uma playlist'))+bt('del','Apagar o evento','danger')+(b?'<p class="spnote">Para trocar a playlist, primeiro apague o set de banda, na aba <b>Banda</b>.</p>':''),
     ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
       if(a==='tipo'){const c=!e.comp;closeModal();evTipo(id,c);drawList();toast(c?'Agora é um evento completo':'Agora é um evento simples',1);setTimeout(()=>evFicha(id),250)}
       else if(a==='poe'){closeModal();setTimeout(()=>evPoe(id),250)}
       else if(a==='tira'){snapEv('tirar a playlist do evento',id);poeEv(id,{pl:''});closeModal();drawList();toast(`"${p.name}" saiu do evento e continua em Playlists`,1)}
+      else if(a==='del'&&b){closeModal();setTimeout(()=>evApagaLink(id),250)}
       else if(a==='del'){if(!(t.dataset.arm&&Date.now()-t.dataset.arm<3000)){t.dataset.arm=Date.now();t.firstChild.textContent='Toque de novo para apagar';return}
         snapEv('apagar o evento',id);eventos=eventos.filter(x=>x.id!==id);saveEventos();closeModal();drawList();toast(`Evento "${e.nome}" apagado${p?' (a playlist continua)':''}`,1)}},null,'Fechar')}
+/* 01/01/2027 (Gui): apagar o evento apaga o link junto, com um aviso só. O link sai primeiro: se a nuvem não responder, nada é apagado */
+function evApagaLink(id){const e=evOf(id),p=e&&e.pl&&plOf(e.pl),cod=p&&p.banda&&p.banda.cod,B=window.calistoBanda;if(!e)return;if(!cod){evMenu(id);return}
+  modal('Apagar o evento?',`<p style="margin:0 0 10px"><b>${h(e.nome)}</b> tem um link da banda. Apagando o evento:</p><ul style="margin:0 0 12px;padding-left:1.2em;line-height:1.5"><li>o link para de abrir para todos</li><li>somem as fichas, a equipe e as anotações da banda</li><li>a playlist <b>${h(p.name)}</b> continua em Playlists</li></ul><button class="big" data-a="sim" style="color:var(--danger)"><span>Apagar o evento e o link</span><span>›</span></button>`,
+    async ev=>{const t=ev.target.closest('[data-a="sim"]');if(!t||t.disabled)return;const nao=m=>{t.disabled=false;t.firstChild.textContent='Apagar o evento e o link';toast(m)};
+      if(!B||!B.logado()||navigator.onLine===false){nao('Precisa de internet e da sua conta para apagar o link. Nada foi apagado');return}
+      t.disabled=true;t.firstChild.textContent='Apagando…';
+      try{await B.tiraLink(cod)}catch(x){console.warn('Calisto apagar evento',x);nao('Não deu para apagar o link agora. Nada foi apagado');return}
+      if(evOf(id)){snapEv('apagar o evento',id);eventos=eventos.filter(x=>x.id!==id);saveEventos()}
+      if(t.isConnected)closeModal();drawList();toast(`Evento "${e.nome}" e link apagados (a playlist continua)`,1)},null,'Cancelar')}
 /* pôr ou trocar a playlist do evento. Por enquanto é uma por evento, e cada playlist (original ou cópia) fica num evento só (vários sets: bloco 4) */
 /* 31/12 (Gui): ao pôr uma playlist que já existe, a pessoa escolhe: levar uma cópia (a original não muda e pode servir a outros eventos) ou usar a original. cb(true) = cópia */
 const copiaPl=(p,nomeEv)=>poePasta(Object.assign({id:uid(),name:p.name+' · '+nomeEv,items:p.items.slice(),singer:p.singer,tr:Object.assign({},p.tr||{})},p.cuts?{cuts:JSON.parse(JSON.stringify(cutsOf(p)))}:{}),pastaDe(p));
@@ -1396,7 +1410,7 @@ $('mClose').addEventListener('click',closeModal);
    que começou ANTES de a janela abrir (o "toque fantasma" do iPhone); um toque novo vale na hora */
 let downAt=0;addEventListener('pointerdown',()=>{downAt=Date.now()},true);
 const ghost=()=>downAt<=mOpenT&&Date.now()-mOpenT<700;
-$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!ghost())closeModal()});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!ghost()&&!($('modal').classList.contains('kb')&&e.clientY>$('modal').getBoundingClientRect().bottom))closeModal()});
 $('mBody').addEventListener('click',e=>{if(ghost())return;mHandler&&mHandler(e)}); /* no iPhone, o mesmo toque que abre a janela às vezes caía no botão novo e fechava ela */
 function askName(title,init,cb,ph,max){
   modal(title,`<form id="nmF" style="display:flex;gap:8px"><input class="f" id="nmI" maxlength="${max||60}" placeholder="${h(ph||'Ex.: Casamento 20/11')}" value="${h(init)}" aria-label="${h(title)}"><button class="primary">Salvar</button></form>`,null,null,'Cancelar');
@@ -1643,7 +1657,7 @@ function closeEditor(){const wasRec=!!rec;recStop();dictStop();if(cur&&cur.fresh
 function fitEditor(){const ed=$('editor'),vv=window.visualViewport;if(ed.hidden||!vv)return;
   const T=vv.offsetTop+'px',H=vv.height+'px';if(ed.style.top!==T)ed.style.top=T;if(ed.style.height!==H)ed.style.height=H;if(ed.style.bottom!=='auto')ed.style.bottom='auto';
   const kb=window.innerHeight-vv.height>120&&document.activeElement===$('eX');if(ed.classList.contains('kb')!==kb)ed.classList.toggle('kb',kb)}
-function fitModal(){const m=$('modal'),vv=window.visualViewport;if(!vv)return;const kb=window.innerHeight-vv.height>120;if(m.hidden||!kb){m.style.top=m.style.height=m.style.bottom='';return}m.style.top=vv.offsetTop+'px';m.style.height=vv.height+'px';m.style.bottom='auto'} /* a janela encolhe junto com o teclado: o resultado da busca nunca fica escondido */
+function fitModal(){const m=$('modal'),vv=window.visualViewport;if(!vv)return;const kb=window.innerHeight-vv.height>120;m.classList.toggle('kb',kb&&!m.hidden);if(m.hidden||!kb){m.style.top=m.style.height=m.style.bottom='';return}m.style.top=vv.offsetTop+'px';m.style.height=vv.height+'px';m.style.bottom='auto'} /* a janela encolhe junto com o teclado: o resultado da busca nunca fica escondido */
 if(window.visualViewport){let vr=0;const vf=()=>{if(vr)return;vr=requestAnimationFrame(()=>{vr=0;fitEditor();fitModal()})};visualViewport.addEventListener('resize',vf);visualViewport.addEventListener('scroll',vf)} /* no máximo uma vez por quadro */
 // celular: a fileira de acordes vira coluna à direita do texto (dentro do app do Claude o iPhone não informa a altura do teclado)
 function placeChords(){const mob=window.innerWidth<=560&&inFrame; /* fora do app do Claude (versão oficial) os acordes ficam colados no teclado */const col=$('eCol'),dock=$('eDock');
