@@ -905,9 +905,9 @@ function dono() {
     catch (e) { const q = app.state().pls.find(y => y.id === p.id); for (const y of [p, q]) if (y) delete y.banda; deleteDoc(doc(db, 'bandas', cod)).catch(() => {}); throw e; }
   }
 
-  async function listas(cod) {
+  async function listas(cod, soEq) { // soEq: a Central só usa a equipe
     const L = async sub => { try { const q = await getDocs(collection(db, 'bandas', cod, sub)); const R = []; q.forEach(d => R.push(Object.assign({ uid: d.id }, d.data()))); return R; } catch (e) { return null; } };
-    const [eq, ab] = await Promise.all([L('equipe'), L('abriu')]);
+    const [eq, ab] = await Promise.all([L('equipe'), soEq ? null : L('abriu')]);
     return { eq: eq && eq.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt')), ab: ab && ab.sort((a, b) => (b.u ? b.u.toMillis() : 0) - (a.u ? a.u.toMillis() : 0)) };
   }
   // equipe + quem abriu sem cadastro (os de antes ainda podem virar admin)
@@ -974,8 +974,9 @@ function dono() {
     if (p.lig || p.banda || !user || (p.lixo && Date.now() - p.lixo.em < LIXO_DIAS * 864e5)) return painel(p, aba);
     if (!navigator.onLine) { falhou(); return toastErro(); }
     if (aba === 'banda' && app.evInfo(p) && app.faltaLink(infoLink(p)).length) { app.close(); return setTimeout(() => exigeInfo(p, () => mandar(p, aba, falhou)), 250); }
+    abrindo(true);
     try { await criar(p); painel(p, aba); }
-    catch (x) { console.warn('Calisto banda', x); falhou(); toastErro('Não consegui criar o link agora. Tente de novo daqui a pouco.'); }
+    catch (x) { console.warn('Calisto banda', x); falhou(); abrindo(false); toastErro('Não consegui criar o link agora. Tente de novo daqui a pouco.'); }
   }
 
   // ---------- painel do set (⋯ › 🎸 Modo Evento e 📋 Infos). Mesmas abas para o dono e para quem tem o set ligado ----------
@@ -1072,11 +1073,13 @@ function dono() {
   // 31/12: abre a Central (ou só o Rider) por cima da lista, até as 5 abas. soVer = veio da playlist: o ← volta para ela
   let centralN = 0, deEquipe = '';
   const voltaEq = p => deEquipe === p.id ? '<button class="big" data-a="voltaeq" style="margin:0 0 12px"><span>‹ Voltar para Editar equipe</span></button>' : '';
+  // 02/01/2027 (Gui: "cliquei duas vezes e não foi"): o botão diz na hora que está abrindo
+  const abrindo = on => document.querySelectorAll('#mBody [data-a="central"],#mBody [data-a="ver"]').forEach(b => { const s = b.querySelector('small'); if (!s) return; if (on && b.disabled && !s.dataset.t) { s.dataset.t = s.textContent; s.textContent = 'abrindo…'; } else if (!on && s.dataset.t) { s.textContent = s.dataset.t; delete s.dataset.t; } });
   async function central(p, aba, soVer) {
     const cod = p.lig || (p.banda && p.banda.cod), n = ++centralN; if (!cod || !user) return painel(p, 'info');
-    const I = p.lig ? Object.assign({}, (ligD[cod] || {}).info || {}, ligPV[cod] || {}) : infoDe(p), { eq } = await listas(cod);
+    const I = p.lig ? Object.assign({}, (ligD[cod] || {}).info || {}, ligPV[cod] || {}) : infoDe(p); abrindo(true); const { eq } = await listas(cod, true);
     if (n !== centralN) return;
-    if (eq == null) { const b = document.querySelector('#mBody [data-a="central"][disabled],#mBody [data-a="ver"][disabled]'); if (b) b.disabled = false; return toastErro('Não deu para abrir agora (sem internet?).'); }
+    if (eq == null) { const b = document.querySelector('#mBody [data-a="central"][disabled],#mBody [data-a="ver"][disabled]'); if (b) b.disabled = false; abrindo(false); return toastErro('Não deu para abrir agora (sem internet?).'); }
     app.close(); deEquipe = '';
     const agora = () => app.state().pls.find(x => x.id === p.id);
     abrirPalco(cod, Object.assign(palcoDoApp(cod, eq, I), { central: 1, comanda: !p.lig || comanda(papel(ligD[cod], user.uid)), aba: aba === 'ver' || aba === 'banda' || aba === 'ficha' ? aba : '', tema: document.documentElement.dataset.tema || '' }), {
