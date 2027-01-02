@@ -668,7 +668,7 @@ function rotLista(){const L=rotCheia(),ab=S.rotAb||{};let h='<ul class="rt">';
 // ---------- barra de cima e abas ----------
 // 31/12 (Gui): Central enxuta. Cada linha abre uma tela que já existia; nada foi refeito. CTP = de onde a pessoa veio (para o ←)
 let CT=CEN?(PONTE.aba||'central'):'',CTP=CT==='banda'||CT==='ficha'?['central']:[];
-const CTT={central:()=>'🎯 Central do evento',banda:()=>chefe()?'Equipe / Fichas':'Equipe',rider:()=>'Editar rider',ver:()=>'Rider',rot:()=>chefe()?'Roteiro do evento':'Roteiro do dia',inf:()=>'Informações do evento',infg:()=>'Informações gerais',pend:()=>'Pendências',ck:()=>chefe()?'Checklist':'Meu checklist',ficha:()=>'Minha ficha',pes:()=>'Ficha de '+primeiro(CTID),bl:()=>(BLOCOS.find(b=>b[0]===CTB)||['','',''])[2]};
+const CTT={central:()=>'🎯 Central do evento',banda:()=>chefe()?'Equipe / Fichas':'Equipe',rider:()=>'Editar rider',ver:()=>'Rider',rot:()=>chefe()?'Roteiro do evento':'Roteiro do dia',rotv:()=>'Roteiro do dia',inf:()=>'Informações do evento',infg:()=>'Informações gerais',pend:()=>'Pendências',ck:()=>chefe()?'Checklist':'Meu checklist',ficha:()=>'Minha ficha',pes:()=>'Ficha de '+primeiro(CTID),bl:()=>(BLOCOS.find(b=>b[0]===CTB)||['','',''])[2]};
 // 01/01/2027 (Gui): cada coisa num lugar só. Na Central, estes blocos saem do rider: roteiro e equipe têm linha própria; o resto abre em Editar equipe
 const FORA={evento:'infg',roteiro:'rot',equipe:'banda',cred:'bl',check:'ck',valores:'bl'};let CTB='';if(CEN&&!NUV)infoEntra();
 const blEquipe=()=>chefe()?['cred','valores'].filter(k=>k!=='valores'||prodCache(S.eu)).map(k=>BLOCOS.find(b=>b[0]===k)):[];
@@ -698,6 +698,7 @@ function abaCentral(){const J=juntar(),p=eu(),f=okF(p.id),c0=chefe();
   if(CT==='rider'){const A=avSom(J);return `<div class="card">${subCard()}${prodHtml(J)}</div>${A.length?`<div class="card"><h2>⚠️ Para conferir</h2>${A.map(t=>`<div class="q blq">${avHtml(t,J)}</div>`).join('')}</div>`:''}<button class="big" data-ct="ver">📄 Ver o rider e gerar o PDF ›</button>`}
   if(CT==='ver')return abaRider(J);
   if(CT==='rot')return chefe()?`<div class="card">${BLOCO.roteiro()}</div>`:abaSet();
+  if(CT==='rotv')return abaSet(); // 02/01/2027: aberto da primeira tela do evento, para ver
   if(CT==='pes')return fichaLida(CTID)+fichaRider(CTID);
   if(CT==='pend'&&c0)return pendHtml(J);
   if(CT==='ficha'){return (f?avisosTopo():'')+abaFicha()}
