@@ -59,6 +59,9 @@ const pedeProd = x => funcsDe(x).includes('Produtor');
 const PERFIL = 'calisto.banda.perfil', LIGADOS = 'calisto.banda.ligados';
 const perfil = () => { const p = ler(PERFIL, null); return p || { nome: ler('calisto.banda.nome', '') || '', wa: '', func: ler('calisto.banda.inst', '') || '' }; };
 
+// 01/01/2027: e-mail e nascimento do cadastro ("Sobre você", sync.js). Ficam no aparelho da própria pessoa: só vão para a produção quando ela confirma o credenciamento
+const cadDe = u => u ? Object.assign({}, ler('calisto.cad.' + u.uid, null), { email: u.email || '' }) : {};
+
 function papel(d, uid) {
   if (!d || !uid) return 'musico';
   if (d.dono === uid) return 'dono';
@@ -642,7 +645,7 @@ body.bdEntra #instalar{display:none!important}
   function abrirEvento(aba) {
     if (!D || !conta()) return; const I = infoToda(), L = (EQ || []).slice(), q = quandoDe(I.data);
     if (!L.some(x => x.uid === u.uid)) L.push({ uid: u.uid, nome: quem(), wa: perfil().wa, func: perfil().func, funcs: funcsDe(perfil()) });
-    abrirPalco(cod, { central: 1, link: 1, comanda: comanda(meu()), aba, tema: document.documentElement.dataset.tema || '', eu: u.uid, nuvem: nuvemPalco(FS, db, cod, u.uid, { nome: quem(), wa: perfil().wa, func: perfil().func }), equipe: equipePalco(L, D), set: setPalco(D.set && D.set.seq, D.songs, D.set && D.set.tr),
+    abrirPalco(cod, { central: 1, link: 1, comanda: comanda(meu()), aba, tema: document.documentElement.dataset.tema || '', eu: u.uid, cad: cadDe(u), nuvem: nuvemPalco(FS, db, cod, u.uid, { nome: quem(), wa: perfil().wa, func: perfil().func }), equipe: equipePalco(L, D), set: setPalco(D.set && D.set.seq, D.songs, D.set && D.set.tr),
       info: Object.assign({}, I, { nome: I.nome || (D.set && D.set.nome) || '', data: I.data || '' }), iso: q ? app.isoDe(q.t) : '', hora: { le: app.horLe, diz: app.horDiz } },
       { lista: () => scrollTo(0, 0), tocar: () => { const l = home.querySelector('[data-bdi="0"]'); if (l) l.click(); }, spotify: https(I.spotify),
         info: v => { if (!comanda(meu()) || !PV) return; infoNovo = Object.assign(infoToda(), v); for (const k in v) { if (PRIV.includes(k)) PV[k] = v[k]; else if (D.info) D.info[k] = v[k]; } clearTimeout(infoT); infoT = setTimeout(gravarInfo, 900); } });
@@ -819,8 +822,12 @@ function dono() {
 
   let timer = 0, enviando = false, deNovo = false; /* 07/12: mudança que chega durante um envio manda de novo no fim */
   function agendar() { clearTimeout(timer); timer = setTimeout(enviarTudo, 2500); }
+  // 01/01/2027: o envio que falha tenta de novo sozinho, cada vez mais espaçado. Sem permissão ou link que não existe mais: não adianta insistir
+  const ESPERA = [5, 10, 20, 60, 120, 300], semVolta = e => /permission-denied|not-found/.test((e && e.code) || ''), espera = n => ESPERA[Math.min(n, ESPERA.length - 1)] * 1000 * (1 + Math.random() * .2);
+  let falhas = 0, deNovoT = 0;
+  addEventListener('online', () => { if (user) { falhas = ligFalhas = 0; agendar(); ligEnviar(); } });
   async function enviarTudo() {
-    if (!user) return; if (enviando) { deNovo = true; return; } enviando = true; deNovo = false;
+    clearTimeout(deNovoT); if (!user) return; if (enviando) { deNovo = true; return; } enviando = true; deNovo = false; let falhou = false;
     try {
       const h0 = enviados.get();
       for (const p0 of app.state().pls) {
@@ -833,13 +840,17 @@ function dono() {
         // 08/12: o sensível vai para a parte protegida; se as regras ainda não deixam, continua tudo no info (como antes)
         let info = full;
         try { await setDoc(doc(db, 'bandas', cod, 'priv', 'info'), Object.assign(pick(full, PRIV), { u: serverTimestamp() })); info = Object.assign(pick(full, PUB), { trava: 1, pv: pvHash(full) }); }
-        catch (e) { console.warn('Calisto banda priv (regras antigas?)', e); if (e.code !== 'permission-denied') continue; } // 01/01/2027: se foi só uma falha de rede, não manda o endereço e os contatos para a parte aberta; tenta de novo no próximo envio
-        setsVistos.set(cod, hashSet(c.set)); infosVistas.set(cod, hashStr(canon(info)));
-        await updateDoc(doc(db, 'bandas', cod), { v: 1, ativo: true, info, set: c.set, songs: c.songs, u: serverTimestamp() }); // updateDoc troca cada campo inteiro (música tirada do set some da nuvem)
+        catch (e) { console.warn('Calisto banda priv (regras antigas?)', e); if (e.code !== 'permission-denied') { falhou = true; continue; } } // 01/01/2027: se foi só uma falha de rede, não manda o endereço e os contatos para a parte aberta; tenta de novo no próximo envio
+        // 01/01/2027: só vira "já conheço" depois que a nuvem confirma. Antes marcava na saída: se falhasse, a versão velha de um admin parecia mudança nova e passava por cima da do dono
+        const s0 = setsVistos.get()[cod], i0 = infosVistas.get()[cod];
+        try { await updateDoc(doc(db, 'bandas', cod), { v: 1, ativo: true, info, set: c.set, songs: c.songs, u: serverTimestamp() }); } // updateDoc troca cada campo inteiro (música tirada do set some da nuvem)
+        catch (e) { console.warn('Calisto banda', e); if (!semVolta(e)) falhou = true; continue; } // um link com problema não segura os outros
+        if (setsVistos.get()[cod] === s0) setsVistos.set(cod, hashSet(c.set)); if (infosVistas.get()[cod] === i0) infosVistas.set(cod, hashStr(canon(info)));
         h0[cod] = h; enviados.set(cod, h); p.banda.enviado = Date.now();
       }
-    } catch (e) { console.warn('Calisto banda', e); }
-    finally { enviando = false; if (deNovo) agendar(); }
+    } catch (e) { console.warn('Calisto banda', e); falhou = true; }
+    finally { enviando = false; if (!falhou) falhas = 0; if (deNovo) agendar(); else if (falhou) { clearTimeout(deNovoT); deNovoT = setTimeout(enviarTudo, espera(falhas++)); } }
+    return !falhou;
   }
 
   async function criar(p) {
@@ -982,7 +993,7 @@ function dono() {
       }
       else if (a === 'parar') {
         try {
-          if (B.parado) { delete B.parado; enviados.set(B.cod, null); app.save(); await enviarTudo(); app.toast('Link no ar de novo'); }
+          if (B.parado) { delete B.parado; enviados.set(B.cod, null); app.save(); const foi = await enviarTudo(); if (foi === false) toastErro('Ainda não voltou ao ar. O Calisto tenta de novo sozinho.'); else app.toast('Link no ar de novo'); }
           else { await updateDoc(doc(db, 'bandas', B.cod), { ativo: false, set: { nome: p.name, seq: [], tr: {}, cp: {} }, songs: {}, u: serverTimestamp() }); B.parado = true; app.save(); app.toast('Link encerrado para todos'); }
           painel(p, 'banda');
         } catch (x) { toastErro('Não deu agora. Tente de novo.'); }
@@ -1054,7 +1065,7 @@ function dono() {
       seq = plParaSeq(p, id => !!so[id]); for (const x of seq) if (x.s) tr[x.s] = app.pl.tr(p, x.s) || 0;
       d = { dono: user && user.uid, donoNome: quemSou() };
     } else { const L = ligD[cod] || {}; d = L; seq = (L.set && L.set.seq) || []; Object.assign(so, L.songs || {}); tr = (L.set && L.set.tr) || {}; }
-    return { eu: user ? user.uid : 'visita', nuvem: user ? nuvemPalco(FS, db, cod, user.uid, { nome: quemSou(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(EQ, d || {}), set: setPalco(seq, so, tr), info: Object.assign({}, I || {}, { nome: (I && I.nome) || (p && p.name) || '', data: (I && I.data) || '' }), iso: (q => q ? app.isoDe(q.t) : '')(quandoDe(I && I.data)), hora: { le: app.horLe, diz: app.horDiz } };
+    return { eu: user ? user.uid : 'visita', cad: cadDe(user), nuvem: user ? nuvemPalco(FS, db, cod, user.uid, { nome: quemSou(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(EQ, d || {}), set: setPalco(seq, so, tr), info: Object.assign({}, I || {}, { nome: (I && I.nome) || (p && p.name) || '', data: (I && I.data) || '' }), iso: (q => q ? app.isoDe(q.t) : '')(quandoDe(I && I.data)), hora: { le: app.horLe, diz: app.horDiz } };
   }
   const abas = aba => `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações'], ['banda', 'Banda']].map(([k, n]) => `<button class="${aba.startsWith(k) ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
 
@@ -1137,16 +1148,18 @@ function dono() {
     setTimeout(() => cadastro({ titulo: 'Você está no show', intro, conta: true, depois: P => gravarEquipe(db, cod, user.uid, P).then(() => { ligAbriu[cod] = 0; ligAplicar(cod, ligD[cod]); app.toast(pedeProd(P) ? 'Pronto. Quem criou o set vai confirmar você como produtor.' : 'Pronto, você está na equipe.'); }).catch(() => toastErro('Não deu para salvar o cadastro agora.')) }), primeira ? 600 : 0);
   }
   // admin e produtor no app: o que mexem na playlist ligada vai para a banda (mesma tela, mesmo jeito do dono)
-  let ligT = 0;
-  function ligEnviar() {
+  let ligT = 0, ligFalhas = 0;
+  function ligEnviar(ms) {
     clearTimeout(ligT); ligT = setTimeout(async () => {
+      let falhou = false;
       for (const p of app.state().pls) {
         const d = p.lig && !p.ligFim && ligD[p.lig]; if (!d || !editaSet(papel(d, user && user.uid))) continue;
         const set = setDaPl(p, d, quemSou()); if (mesmoSet(set, d.set)) continue;
         try { await updateDoc(doc(db, 'bandas', p.lig), { set, u: serverTimestamp() }); }
-        catch (x) { console.warn('Calisto banda admin', x); toastErro('Não deu para mandar a mudança do set. Confira se você ainda pode editar.'); }
+        catch (x) { console.warn('Calisto banda admin', x); if (semVolta(x)) toastErro('Não deu para mandar a mudança do set. Confira se você ainda pode editar.'); else { if (!ligFalhas) toastErro('A mudança do set ainda não chegou à banda. O Calisto tenta de novo sozinho.'); falhou = true; } }
       }
-    }, 1500);
+      if (falhou) ligEnviar(espera(ligFalhas++)); else ligFalhas = 0;
+    }, ms || 1500);
   }
   function ligPainel(p, aba) {
     const d = ligD[p.lig];

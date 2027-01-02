@@ -778,7 +778,7 @@ function levHtml(id){const L=listaDe(id),G=(t,X)=>X.length?`<div class="rhead">$
 // 01/01/2027 (Gui): 4 visuais na ficha: a pessoa (sem fundo), cada instrumento (borda), o que é de todo mundo (fundo liso) e o checklist (tracejado)
 function pesTopo(p,f,meu){const wa=dig(waDe(p.id)),c=meu?S.cred[p.id]||{}:{},L=(l,v)=>v?`<span>${l}</span><span>${v}</span>`:'';
   return `<section class="pes"><header><span aria-hidden="true">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</span><div><h2>${esc(p.nome)}</h2><small>${f&&f.fs.length?esc(f.fs.map(fnLab).join(' · ')):meu?'':'falta preencher'}</small></div></header>
-    <div class="info">${L('Telefone',wa?esc(foneFmt(waDe(p.id)))+(meu?' <button class="mini" data-x="waFix" style="padding:1px 8px">corrigir</button>':''):meu?'':'sem telefone no cadastro')}${L('E-mail',esc(c['E-mail']))}${L('Nascimento',esc(c['Data de nascimento']))}</div>${meu&&wa&&S.waFix?`<div class="inwa" style="margin-top:10px"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" inputmode="tel"><button data-x="waOk">OK</button></div>`:''}
+    <div class="info">${L('Telefone',wa?esc(foneFmt(waDe(p.id)))+(meu?' <button class="mini" data-x="waFix" style="padding:1px 8px">corrigir</button>':''):meu?'':'sem telefone no cadastro')}${L('E-mail',esc(c['E-mail']||(meu?cadVal('E-mail'):'')))}${L('Nascimento',esc(c['Data de nascimento']||(meu?cadVal('Data de nascimento'):'')))}</div>${meu&&wa&&S.waFix?`<div class="inwa" style="margin-top:10px"><input class="f" data-wa="${p.id}" value="${esc(waDe(p.id))}" inputmode="tel"><button data-x="waOk">OK</button></div>`:''}
     ${!meu&&wa?`<a class="big btn wa" href="${waLink(waDe(p.id))}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`:''}${!meu&&credFalta(p.id)?'<p class="sub st-w">Falta o credenciamento</p>':''}</section>`}
 function fichaLida(id){const p=EQUIPE.find(x=>x.id===id),f=okF(id);if(!p)return '<div class="card"><p class="sub">Esta pessoa não está mais na equipe.</p></div>';
   if(!f)return pesTopo(p)+'<p class="note">Quando a pessoa salvar a ficha, as respostas aparecem aqui.</p>';
@@ -809,10 +809,12 @@ function avisosTopo(){const p=eu();let h='';
   if(!dig(waDe(p.id)))h+=`<div class="card topcard"><h2>📱 Seu WhatsApp<small>só uma vez</small></h2><p class="sub">Para a equipe falar com você e para os recados. Fica no seu cadastro e vale para todos os shows.</p><div class="inwa" style="margin-top:10px"><input class="f" data-wa="${p.id}" inputmode="tel" placeholder="DDD e número"><button class="pri" data-x="waOk">OK</button></div></div>`;
   if(S.show.credOn&&(credFalta(p.id)||S.credEdit))h+=credCard(p.id);
   return h}
-function credCard(id){const sh=S.show,d=S.cred[id]=S.cred[id]||{},falta=credFalta(id);
-  return `<div class="card topcard"><h2>🪪 Credenciamento<small class="${falta?'st-w':'st-ok'}">${falta?'a casa pede'+(sh.credPrazo?' até '+esc(sh.credPrazo):''):'completo ✓'}</small></h2><p class="sub">Só você e a produção veem. Fica guardado na sua conta: no próximo show já vem preenchido.</p>
-    <div class="grid2">${sh.credCampos.map(c=>c==='Telefone'&&dig(waDe(id))?`<label class="fl"><span>Telefone <small>(do seu cadastro)</small></span><input class="f" value="${esc(foneFmt(waDe(id)))}" disabled></label>`:`<label class="fl"><span>${esc(c)}</span><input class="f" data-cred="${esc(c)}" value="${esc(d[c]||'')}" ${c==='Data de nascimento'?'placeholder="dd/mm/aaaa"':c==='Nome completo'?'placeholder="Como está no documento"':''}></label>`).join('')}</div>
-    <button class="big${falta?'':' pri'}" data-x="credOk">${falta?'Preencha tudo para enviar':'Pronto'}</button></div>`}
+// 01/01/2027 (Gui): e-mail e nascimento já vêm do cadastro da pessoa. Só vão para a produção quando ela toca em Confirmar
+const cadVal=c=>{const k=(PONTE&&PONTE.cad)||{},m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(k.nasc||'');return c==='E-mail'?String(k.email||''):c==='Data de nascimento'&&m?m[3]+'/'+m[2]+'/'+m[1]:''};
+function credCard(id){const sh=S.show,d=S.cred[id]=S.cred[id]||{},falta=credFalta(id),sug=c=>!String(d[c]||'').trim()&&cadVal(c),tem=sh.credCampos.some(sug),so=falta&&!sh.credCampos.some(c=>!credVal(id,c)&&!sug(c));
+  return `<div class="card topcard"><h2>🪪 Credenciamento<small class="${falta?'st-w':'st-ok'}">${falta?'a casa pede'+(sh.credPrazo?' até '+esc(sh.credPrazo):''):'completo ✓'}</small></h2><p class="sub">Só você e a produção veem.${tem?' O que já estava no seu cadastro veio preenchido: confira antes de mandar.':''}</p>
+    <div class="grid2">${sh.credCampos.map(c=>c==='Telefone'&&dig(waDe(id))?`<label class="fl"><span>Telefone <small>(do seu cadastro)</small></span><input class="f" value="${esc(foneFmt(waDe(id)))}" disabled></label>`:`<label class="fl"><span>${esc(c)}</span><input class="f" data-cred="${esc(c)}" value="${esc(d[c]||sug(c)||'')}" ${c==='Data de nascimento'?'placeholder="dd/mm/aaaa"':c==='Nome completo'?'placeholder="Como está no documento"':''}></label>`).join('')}</div>
+    <button class="big${falta&&!so?'':' pri'}" data-x="credOk">${so?'Confirmar e enviar à produção':falta?'Preencha tudo para enviar':'Pronto'}</button></div>`}
 const TRANSP=[['sem','Sem custo extra'],['ajuda','Com ajuda de custo'],['logistica','Com logística'],['outro','Outro']];
 function trTxt(v){const tr=v.tr||'sem',l=money(v.logv),o=money(v.outv);
   return tr==='ajuda'?{t:'ajuda de custo '+(l!=null?brl(l):'a combinar'),n:l||0}:tr==='logistica'?{t:'transporte pela produção'+(v.logtx?': '+v.logtx:''),n:0}:tr==='outro'?{t:(v.outn||'outro custo')+(o!=null?' '+brl(o):''),n:o||0}:{t:'',n:0}} // 11/12 (v5.12): sem custo extra não aparece
@@ -1420,7 +1422,7 @@ document.addEventListener('click',e=>{
   if(x==='pvOk'){PVL=PVL.filter(y=>!y.ok);return keep()}
   if(x==='fnMais'){FNM=!FNM;const y=scrollY;draw();scrollTo(0,y);return}
   if(x==='waOk'||x==='waFix'){S.waFix=x==='waFix'?!S.waFix:false;if(x==='waOk')toast(dig(waDe(S.eu))?'WhatsApp salvo':'Coloque o DDD e o número');return keep()}
-  if(x==='credOk'){if(credFalta(S.eu)){toast('Falta preencher algum dado');return}S.credEdit=false;toast('Credenciamento enviado à produção');return keep()}
+  if(x==='credOk'){const cr=S.cred[S.eu]=S.cred[S.eu]||{},IC=[...document.querySelectorAll('[data-cred]')];if(IC.some(i=>!i.value.trim())){toast('Falta preencher algum dado');return}IC.forEach(i=>{cr[i.dataset.cred]=i.value.trim()});if(credFalta(S.eu)){toast('Falta preencher algum dado');return}S.credEdit=false;toast('Credenciamento enviado à produção');return keep()}
   if(x==='cel'){S.simCel=!S.simCel;return keep()}
   if(x==='cxAuto'){sh.cxMan=false;return keep()}
   if(x==='abrirSpot'&&APP){if(!CTL('spotify'))toast('Este show ainda não tem a playlist do Spotify nas Informações');return}

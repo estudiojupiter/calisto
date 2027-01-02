@@ -55,7 +55,7 @@ let user = null, busy = false, again = false, timer = 0, status = 'out', lastOk 
 function show(s) {
   status = s;
   btn.textContent = { out: '☁︎ Entrar', sync: '☁︎ …', ok: '☁︎ ✓', off: '☁︎ sem rede' }[s];
-  btn.title = { out: 'Entrar para sincronizar Mac e celular', sync: 'Sincronizando', ok: 'Sincronizado', off: 'Sem internet: salvo no aparelho, sincroniza depois' }[s];
+  btn.title = { out: 'Entrar para sincronizar Mac e celular', sync: 'Sincronizando', ok: 'Sincronizado', off: 'Ainda não subiu: está salvo no aparelho, e o Calisto tenta de novo sozinho' }[s];
 }
 
 // ---------- puxar da nuvem ----------
@@ -199,7 +199,15 @@ async function docSync(D) {
   return r.grava ? 1 : 0;
 }
 
+// 01/01/2027: a sincronização que falha tenta de novo sozinha, cada vez mais espaçada. Antes só tentava quando a pessoa mexia, voltava para o app ou a internet do aparelho caía e voltava
+const ESPERA = [5, 10, 20, 60, 120, 300];
+let falhas = 0, deNovoT = 0;
+function tentaDepois(e) {
+  const i = /resource-exhausted|permission-denied/.test((e && e.code) || '') ? ESPERA.length - 1 : Math.min(falhas, ESPERA.length - 1); // limite ou permissão: insistir logo não adianta
+  falhas++; clearTimeout(deNovoT); deNovoT = setTimeout(sync, ESPERA[i] * 1000 * (1 + Math.random() * .2)); // o sorteio evita todos os aparelhos juntos
+}
 async function sync(manual) {
+  clearTimeout(deNovoT);
   if (!user) return;
   if (busy) { again = true; return; }
   busy = true; show('sync');
@@ -207,15 +215,15 @@ async function sync(manual) {
     await pull();
     let n = await push(); for (const D of DOCS) n += await docSync(D);
     try { await histSync(); } catch (e) { console.warn('Calisto histórico', e); }
-    lastOk = Date.now(); show('ok');
+    lastOk = Date.now(); falhas = 0; show('ok');
     if (manual) app.toast(n ? `Sincronizado (${n} mudança${n > 1 ? 's' : ''} enviada${n > 1 ? 's' : ''})` : 'Tudo sincronizado');
   } catch (e) {
     console.warn('Calisto sync', e);
-    show('off');
-    if (manual) app.toast(navigator.onLine ? 'Não deu para sincronizar agora. Tenta de novo daqui a pouco.' : 'Sem internet: está tudo salvo no aparelho.');
+    show('off'); if (!again) tentaDepois(e);
+    if (manual) app.toast(navigator.onLine ? 'Não deu para sincronizar agora. Está salvo no aparelho, e o Calisto tenta de novo sozinho.' : 'Sem internet: está tudo salvo no aparelho.');
   } finally {
     busy = false;
-    if (again) { again = false; setTimeout(sync, 300); }
+    if (again) { again = false; setTimeout(sync, status === 'off' ? 2000 : 300); }
   }
 }
 
@@ -246,8 +254,8 @@ async function sugestao(o) {
 window.calistoSync = { changed() { if (!user) return; clearTimeout(timer); timer = setTimeout(sync, 2000); }, now: () => sync(true),
   sugestao, logado: () => !!user, entrar: () => loginBox(), perfil: () => perfilBox(),
   async spotifyEmail(m) { if (!user) return; try { await setDoc(doc(db, 'users', user.uid, 'meta', 'perfil'), { spotify: m, u: serverTimestamp() }, { merge: true }); if (perfilAtual) perfilAtual.spotify = m; } catch (e) {} } };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { falhas = 0; sync(); } });
+addEventListener('online', () => { falhas = 0; sync(); });
 
 // ---------- 06/12: entrar com Google (um toque, sem senha nova; os dados continuam na mesma nuvem) ----------
 const gProv = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
@@ -304,7 +312,7 @@ function accountBox() {
   const t = lastOk ? new Date(lastOk).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
   app.modal('Conta', `
     <p style="margin:0 0 4px">${esc(user.email)}</p>
-    <p style="color:var(--muted);margin:0 0 ${temGoogle() ? 12 : 4}px">${{ ok: 'Sincronizado', sync: 'Sincronizando…', off: 'Sem internet: salvo no aparelho' }[status] || ''} · última vez às ${t}</p>
+    <p style="color:var(--muted);margin:0 0 ${temGoogle() ? 12 : 4}px">${{ ok: 'Sincronizado', sync: 'Sincronizando…', off: 'Ainda não subiu: está salvo no aparelho, e o Calisto tenta de novo sozinho' }[status] || ''} · última vez às ${t}</p>
     ${temGoogle() ? '' : '<button data-a="g" style="background:none;border:none;color:var(--accent);padding:4px 0 10px;font-weight:600">Ligar ao Google (entrar sem senha) ›</button>'}
     <button class="big" data-a="perfil">Sobre você <span>›</span></button>
     <button class="big" data-a="now">Sincronizar agora <span>›</span></button>
@@ -316,7 +324,7 @@ function accountBox() {
     if (a.dataset.a === 'g') { app.close(); google(true); }
     if (a.dataset.a === 'bkp') { app.close(); if (app.backup) app.backup(); }
     if (a.dataset.a === 'now') { app.close(); sync(true); }
-    if (a.dataset.a === 'perfil') { app.close(); setTimeout(perfilBox, 300); }
+    if (a.dataset.a === 'perfil') { app.close(); setTimeout(() => perfilBox(), 300); }
     if (a.dataset.a === 'out') { app.close(); await signOut(auth); app.toast('Saiu. As cifras continuam neste aparelho.'); }
   });
 }
@@ -333,38 +341,79 @@ function listen() {
     const v = d.data(); if (v && v.dev && v.dev !== DEV) { clearTimeout(timer); timer = setTimeout(sync, 400); }
   }, e => console.warn('Calisto ao vivo', e));
 }
-// ---------- 20/11: "sobre você", uma vez, logo depois do primeiro login (pulável) ----------
-const PK = () => 'calisto.perfil.' + (user && user.uid);
+// ---------- "sobre você": o cadastro da pessoa (users/{uid}/meta/perfil), uma vez depois do login (dá para pular) ----------
+// 01/01/2027 (Gui): nome e e-mail vêm do Google; nascimento, cidade e WhatsApp são opcionais; novidades por e-mail é uma caixa à parte; para salvar, a pessoa aceita o texto de ACEITE.
+// Mudou o texto de um jeito que pede novo aceite? Suba ACEITE_V: quem aceitou o anterior vê o cadastro de novo.
+const ACEITE_V = 1, UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+const ACEITE = [['Para que serve', 'Nome e e-mail identificam a sua conta. O WhatsApp é para a banda falar com você nos shows em que você entrar. O nascimento adianta o credenciamento, e você confere antes de mandar. Ele, a cidade, o instrumento e o resto também servem para conhecer quem usa o Calisto.'],
+  ['Quem vê', 'Você e o Estúdio Júpiter, que faz o Calisto. A equipe de um show vê o seu nome, o seu WhatsApp e o que você mandar naquele show. Quem organiza o show vê também o seu e-mail.'],
+  ['Onde fica', 'Na sua conta, na nuvem do Google (Firebase). Não vendemos os seus dados.'],
+  ['Novidades por e-mail', 'Só se você marcar a caixa. Para parar, é só desmarcar aqui.'],
+  ['Mudar ou apagar', 'Mude quando quiser em ☁︎ › Sobre você. Para apagar, peça em “Mandar sugestão”.']];
+const PK = () => 'calisto.perfil2.' + (user && user.uid), jaFoi = () => { try { localStorage.setItem(PK(), '1'); } catch (e) {} };
+const BP = 'calisto.banda.perfil'; // o cadastro curto da banda, neste aparelho: o que já foi dito num lugar não é perguntado no outro
+// nascimento fica à mão para a ficha e o credenciamento dos shows (banda.js lê)
+const guardaCad = p => { try { localStorage.setItem('calisto.cad.' + user.uid, J({ nasc: p.nasc || '' })); } catch (e) {} };
 let perfilAtual = null;
-async function perfilBox() {
+async function perfilLe() { const d = await getDoc(doc(db, 'users', user.uid, 'meta', 'perfil')); perfilAtual = d.exists() ? d.data() : {}; if (d.exists()) guardaCad(perfilAtual); return perfilAtual; }
+async function perfilBox(primeira) {
   if (!user) return;
-  if (!perfilAtual) { try { const d = await getDoc(doc(db, 'users', user.uid, 'meta', 'perfil')); perfilAtual = d.exists() ? d.data() : {}; } catch (e) { perfilAtual = {}; } }
-  const P = Object.assign({ nome: '', faz: ['músico'], instrumento: '', onde: [], indicou: '', spotify: '', novidades: false }, perfilAtual);
+  const uid = user.uid;
+  if (!perfilAtual) { try { await perfilLe(); } catch (e) { app.toast('Não deu para abrir o seu cadastro agora. Tenta de novo daqui a pouco.'); return; } } // sem ler o que já existe, salvar apagaria
+  if (!user || user.uid !== uid) return;
+  const bp = docLer(BP), P = { nome: bp.nome || user.displayName || '', nasc: '', cidade: '', uf: '', wa: bp.wa || '', faz: ['músico'], instrumento: '', onde: [], indicou: '', spotify: '', novidades: false };
+  for (const k in P) if (perfilAtual[k] !== undefined && (perfilAtual[k] !== '' || !['nome', 'wa'].includes(k))) P[k] = perfilAtual[k];
+  let aceito = perfilAtual.aceite === ACEITE_V, mais = false, lendo = false, salvo = false;
+  const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const chips = (k, op) => op.map(o => `<button class="mini${(P[k] || []).includes(o) ? ' on' : ''}" data-ch="${k}:${o}">${o}</button>`).join('');
-  const html = () => `<p style="color:var(--muted);margin:0 0 10px">Leva 20 segundos. Tudo opcional.</p>
-    <label class="pf">Como quer ser chamado<input class="f" id="pfNome" value="${esc(P.nome)}" maxlength="60"></label>
-    <div class="pf">O que você faz<div class="chips">${chips('faz', ['músico', 'professor', 'produtor', 'compositor'])}</div></div>
-    <label class="pf">Instrumento<input class="f" id="pfInst" value="${esc(P.instrumento)}" maxlength="60" placeholder="Ex.: violão e voz"></label>
-    <div class="pf">Onde vai usar<div class="chips">${chips('onde', ['celular', 'iPad', 'computador'])}</div></div>
-    <label class="pf">Quem indicou<input class="f" id="pfInd" value="${esc(P.indicou)}" maxlength="60"></label>
-    <label class="pf">E-mail do seu Spotify <small>(para o Gui liberar o Spotify no Calisto)</small><input class="f" id="pfSpo" type="email" value="${esc(P.spotify)}" maxlength="120" placeholder="Opcional"></label>
-    <label class="pfchk"><input type="checkbox" id="pfNov" ${P.novidades ? 'checked' : ''}> Quero receber novidades do Calisto por e-mail (dá para sair quando quiser).</label>
-    <p style="color:var(--muted);font-size:.8rem;margin:8px 0 12px">Seus dados ficam na sua conta e servem só para melhorar o app. Para apagar, peça em “Mandar sugestão”. Lei Geral de Proteção de Dados (LGPD).</p>
-    <div style="display:flex;gap:8px"><button class="primary" data-a="ok" style="flex:1;min-height:46px">Salvar</button><button data-a="pular">Pular</button></div>`;
-  const ler = () => { P.nome = document.getElementById('pfNome').value.trim(); P.instrumento = document.getElementById('pfInst').value.trim(); P.indicou = document.getElementById('pfInd').value.trim(); P.spotify = document.getElementById('pfSpo').value.trim(); P.novidades = document.getElementById('pfNov').checked; };
-  const grava = async (dados) => { try { localStorage.setItem(PK(), '1'); } catch (e) {} try { await setDoc(doc(db, 'users', user.uid, 'meta', 'perfil'), Object.assign({}, dados, { u: serverTimestamp() })); perfilAtual = dados; } catch (e) { console.warn('Calisto perfil', e); } };
+  const html = () => `<p style="color:var(--muted);margin:0 0 10px">Leva menos de 1 minuto. Preencha só o que quiser.</p>
+    <label class="pf">Como quer ser chamado<input class="f" id="pfNome" value="${esc(P.nome)}" maxlength="40" autocomplete="name"></label>
+    <div class="pf">E-mail<span style="color:var(--ink);overflow-wrap:anywhere">${esc(user.email || '')}</span></div>
+    <label class="pf">WhatsApp <input class="f" id="pfWa" type="tel" value="${esc(P.wa)}" maxlength="20" autocomplete="tel" placeholder="DDD e número"></label>
+    <label class="pf">Data de nascimento<span class="dtx"><input class="f" id="pfNasc" type="date" required min="1900-01-01" max="${hoje}" value="${esc(P.nasc)}"></span></label>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px"><label class="pf">Cidade<input class="f" id="pfCid" value="${esc(P.cidade)}" maxlength="60" autocomplete="address-level2"></label>
+      <label class="pf">Estado<select class="f" id="pfUf" style="-webkit-appearance:none;appearance:none;height:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:0 12px"><option value="">–</option>${UFS.map(u => `<option${u === P.uf ? ' selected' : ''}>${u}</option>`).join('')}</select></label></div>
+    <details id="pfMais" style="margin:2px 0 12px"${mais ? ' open' : ''}><summary style="cursor:pointer;padding:8px 0;color:var(--accent);font-weight:600">Mais sobre você na música</summary>
+      <div class="pf">O que você faz<div class="chips">${chips('faz', ['músico', 'professor', 'produtor', 'compositor'])}</div></div>
+      <label class="pf">Instrumento<input class="f" id="pfInst" value="${esc(P.instrumento)}" maxlength="60" placeholder="Ex.: violão e voz"></label>
+      <div class="pf">Onde vai usar<div class="chips">${chips('onde', ['celular', 'iPad', 'computador'])}</div></div>
+      <label class="pf">Quem indicou<input class="f" id="pfInd" value="${esc(P.indicou)}" maxlength="60"></label>
+      <label class="pf">E-mail do seu Spotify <small>(para liberar o Spotify no Calisto)</small><input class="f" id="pfSpo" type="email" value="${esc(P.spotify)}" maxlength="120"></label></details>
+    <label class="pfchk"><input type="checkbox" id="pfAce"${aceito ? ' checked' : ''}><span>Li e aceito como o Calisto cuida dos meus dados.</span></label>
+    <button data-a="ler" style="display:block;text-align:left;background:none;border:0;color:var(--accent);padding:6px 0 10px 28px;min-height:40px;font-weight:600">${lendo ? 'Fechar o texto' : 'Ler o texto (30 segundos)'}</button>
+    ${lendo ? `<div id="pfTxt" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.9rem">${ACEITE.map(([t, x]) => `<p style="margin:0 0 8px"><b>${t}.</b> ${x}</p>`).join('')}</div>` : ''}
+    <label class="pfchk"><input type="checkbox" id="pfNov"${P.novidades ? ' checked' : ''}><span>Quero receber novidades do Calisto por e-mail. <small style="color:var(--muted)">(opcional)</small></span></label>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="primary" data-a="ok" style="flex:1;min-height:46px">Salvar</button>${primeira ? '<button data-a="pular">Agora não</button>' : ''}</div>`;
+  const $i = id => document.getElementById(id), v = id => $i(id).value.trim();
+  const ler = () => { Object.assign(P, { nome: v('pfNome'), nasc: $i('pfNasc').value, cidade: v('pfCid'), uf: $i('pfUf').value, wa: v('pfWa'), instrumento: v('pfInst'), indicou: v('pfInd'), spotify: v('pfSpo'), novidades: $i('pfNov').checked }); aceito = $i('pfAce').checked; mais = $i('pfMais').open; };
+  const pinta = () => { const m = $i('mBody'), y = m.parentNode.scrollTop; m.innerHTML = html(); m.parentNode.scrollTop = y; };
+  const grava = async dados => { await Promise.race([setDoc(doc(db, 'users', uid, 'meta', 'perfil'), Object.assign({}, dados, { u: serverTimestamp() }), { merge: true }), new Promise((_, n) => setTimeout(() => n(new Error('demorou')), 12000))]); perfilAtual = Object.assign({}, perfilAtual, dados); };
   app.modal('Sobre você', html(), async e => {
     const c = e.target.closest('[data-ch]');
-    if (c) { ler(); const [k, v] = c.dataset.ch.split(':'); P[k] = (P[k] || []).includes(v) ? P[k].filter(x => x !== v) : [...(P[k] || []), v]; document.getElementById('mBody').innerHTML = html(); return; }
+    if (c) { ler(); const [k, x] = c.dataset.ch.split(':'); P[k] = (P[k] || []).includes(x) ? P[k].filter(y => y !== x) : [...(P[k] || []), x]; pinta(); return; }
     const a = e.target.closest('[data-a]'); if (!a) return;
-    if (a.dataset.a === 'pular') { app.close(); if (!perfilAtual || !Object.keys(perfilAtual).length) grava({ pulou: true }); return; }
-    ler(); app.close(); await grava({ nome: P.nome, faz: P.faz, instrumento: P.instrumento, onde: P.onde, indicou: P.indicou, spotify: P.spotify, novidades: P.novidades }); app.toast('Obrigado!');
-  }, null, 'Fechar');
+    if (a.dataset.a === 'ler') { ler(); lendo = !lendo; pinta(); return; }
+    if (a.dataset.a === 'pular') { app.close(); return; }
+    const ruim = $i('pfNasc').validity; ler();
+    if (ruim.badInput || ruim.rangeOverflow || ruim.rangeUnderflow) { app.toast('Confira a data de nascimento'); return; }
+    const nd = P.wa.replace(/\D/g, '').length; if (P.wa && (nd < 10 || nd > 13)) { app.toast('Confira o WhatsApp: DDD e número'); return; }
+    if (!aceito) { app.toast('Para salvar, marque o aceite'); $i('pfAce').scrollIntoView({ block: 'center' }); return; }
+    const antes = perfilAtual, dados = Object.assign({}, P, { email: user.email || '' });
+    if (antes.aceite !== ACEITE_V) Object.assign(dados, { aceite: ACEITE_V, aceiteEm: serverTimestamp() });
+    if (!!antes.novidades !== P.novidades) dados.novidadesEm = serverTimestamp();
+    a.disabled = true; a.textContent = 'Salvando…';
+    if (navigator.onLine === false) { a.disabled = false; a.textContent = 'Salvar'; app.toast('Sem internet agora. Tenta de novo quando conectar.'); return; }
+    try { await grava(dados); } catch (x) { console.warn('Calisto perfil', x); a.disabled = false; a.textContent = 'Salvar'; app.toast('Não deu para salvar agora. Tenta de novo daqui a pouco.'); return; }
+    if (!user || user.uid !== uid) return;
+    salvo = true; jaFoi(); guardaCad(P);
+    const b = docLer(BP); if ((P.nome && !b.nome) || (P.wa && (!b.wa || P.wa !== antes.wa))) { try { localStorage.setItem(BP, J(Object.assign({ func: '' }, b, { nome: b.nome || P.nome, wa: P.wa || b.wa || '' }))); } catch (x) {} }
+    if (a.isConnected) app.close(); app.toast('Cadastro salvo. Obrigado!');
+  }, () => { if (!primeira || salvo || !user || user.uid !== uid) return; jaFoi(); grava({ pulou2: ACEITE_V }).catch(x => console.warn('Calisto perfil', x)); }, 'Fechar'); // fechar de qualquer jeito na 1ª vez vale como "Agora não"
 }
 async function perfilPrimeiraVez() {
   try { if (localStorage.getItem(PK())) return; } catch (e) {}
-  try { const d = await getDoc(doc(db, 'users', user.uid, 'meta', 'perfil')); if (d.exists()) { perfilAtual = d.data(); try { localStorage.setItem(PK(), '1'); } catch (e) {} return; } } catch (e) { return; }
-  const tenta = (n) => { if (!user) return; if (document.getElementById('modal').hidden && document.getElementById('editor').hidden && (!document.getElementById('coach') || document.getElementById('coach').hidden)) perfilBox(); else if (n < 20) setTimeout(() => tenta(n + 1), 3000); };
+  try { const p = await perfilLe(); if (p.aceite === ACEITE_V || p.pulou2 === ACEITE_V) { jaFoi(); return; } } catch (e) { return; }
+  const tenta = (n) => { if (!user) return; if (document.getElementById('modal').hidden && document.getElementById('editor').hidden && !document.getElementById('palcoFs') && (!document.getElementById('coach') || document.getElementById('coach').hidden)) perfilBox(true); else if (n < 20) setTimeout(() => tenta(n + 1), 3000); };
   setTimeout(() => tenta(0), 2500);
 }
 onAuthStateChanged(auth, u => { user = u && !u.isAnonymous ? u : null; /* 06/12: login invisível (modo banda) nunca vira conta */ perfilAtual = null; listen(); if (user) { sync(); perfilPrimeiraVez(); } else show('out'); });
