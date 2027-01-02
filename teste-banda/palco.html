@@ -660,7 +660,7 @@ function rotEdita(){if(CRO)return croHtml();const L=rotCheia(1),I=PONTE.info||{}
     <button class="big" data-rsug="-1">+ Horário</button><div class="chips">${ROT_SUG.map(([t,nm],i)=>RCH.test(nm)||RPS.test(nm)?'':`<button data-rsug="${i}">+ ${esc(nm)}</button>`).join('')}</div>
     ${CEN?`<button class="big" data-x="croAbre" style="margin-top:14px">📋 Colar um cronograma do WhatsApp</button>${ifd('hdet','Observações do roteiro','O que não tem horário certo',1)}${lerCrono(I.hdet).L.length?'<button class="mini" data-x="croObs">Passar os horários daqui para a lista</button>':''}`:''}`}
 // ---------- colar o cronograma: separa horário e momento, a pessoa confere e só então entra no roteiro ----------
-const lerCrono=t=>(HR.crono||(()=>({L:[],sobra:[]})))(t); // 02/01/2027: o leitor mora no app (index.html), para servir também ao evento simples
+const lerCrono=(t,tit)=>(HR.crono||(()=>({L:[],sobra:[]})))(t,tit); // 02/01/2027: o leitor mora no app (index.html), para servir também ao evento simples
 const nz=t=>tr_(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
 // para onde vai cada linha: o que já existe no roteiro só troca de horário; o resto vira um momento novo
 function croOnde(t){const n=nz(t),B=blocosPl();if(!n)return {};
@@ -1522,7 +1522,7 @@ document.addEventListener('click',e=>{
   if(x==='croAbre'){rotAbre('');CRO={txt:''};draw();scrollTo(0,0);$('croT').focus();return}
   if(x==='croFim'){CRO=null;draw();return}
   if(x==='croVolta'){CRO={txt:CRO.txt};draw();return}
-  if(x==='croLe'){const v=$('croT').value;if(!tr_(v)){$('croT').focus();toast('Cole o cronograma aqui');return}CRO=Object.assign({txt:v},lerCrono(v));draw();scrollTo(0,0);return}
+  if(x==='croLe'){const v=$('croT').value;if(!tr_(v)){$('croT').focus();toast('Cole o cronograma aqui');return}CRO=Object.assign({txt:v},lerCrono(v,1));draw();scrollTo(0,0);return}
   if(x==='croObs'){rotAbre('');CRO=Object.assign({obs:1},lerCrono((PONTE.info||{}).hdet));draw();scrollTo(0,0);return}
   if(x==='croPoe'){croPoe();keep();scrollTo(0,0);toast('Cronograma no roteiro');return}
   if(x==='rotMsgOk'){S.rotMsg='';return keep()}
