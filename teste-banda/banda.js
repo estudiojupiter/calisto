@@ -864,6 +864,47 @@ function dono() {
     enviados.set(cod, null); p.banda.enviado = Date.now(); app.save(); app.redraw(); agendar(); // o envio seguinte já separa o que é protegido
   }
 
+  // ---------- 01/01/2027 (Gui): novo evento a partir de um show. K = o que a pessoa escolheu manter. Cachês, transporte, documentos, recados e papéis nunca são lidos daqui ----------
+  const REPK = { local: ['local', 'contato', 'contatoWa'], enc: ['enc', 'encH', 'encObs'], hor: ['cheg', 'pass', 'hor', 'rot', 'momentos'], banda: ['banda', 'fora', 'grupo'], bl: ['blProd', 'blProdL', 'ampGtQ', 'ampBxQ'], log: ['carga', 'alim', 'prodLevar', 'todos'], dress: ['dress'],
+    casa: ['volt', 'tomSis', 'tomMin', 'distTom', 'distP', 'palco', 'acesso', 'acessoObs', 'amb', 'chuva', 'publico', 'temCam', 'camDesc', 'camPed', 'casa', 'blCasa', 'ampGt', 'ampBx', 'batLocal', 'batDesc', 'credOn', 'credCampos', 'credWa'], nunca: ['nome', 'data', 'avOk', 'credPrazo', 'mant', 'sis', 'levaQ', 'sub', 'subMod', 'pedCasa', 'entradas', 'vias'] };
+  const REPDE = {}; for (const g in REPK) REPK[g].forEach(k => { REPDE[k] = g; }); // o que não está na lista é do técnico
+  // tira toda menção a quem não vem (ids): chaves, listas e "quem leva"
+  const semGente = (v, U) => typeof v === 'string' ? (U.has(v) ? '' : v) : Array.isArray(v) ? v.filter(x => !(typeof x === 'string' && U.has(x))).map(x => semGente(x, U))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !U.has(k) && !U.has(k.replace(/^(?:[mfr]-|fone:)/, ''))).map(([k, x]) => [k, semGente(x, U)])) : v;
+  function prodNovo(d, K, eq, dono, temSets, antes) { // antes: quem foi convidado para o show antigo e não entrou
+    const sh = d.show || {}, o = {}, R = {}, tem = k => K.has(k);
+    for (const k in sh) if (tem(REPDE[k] || 'tec')) o[k] = sh[k];
+    if (o.rot && !temSets) o.rot = o.rot.filter(x => x.t !== 'bloco'); // os blocos são da playlist
+    // equipamento: o que a casa tem é da casa; o que a produção leva é do técnico ou do backline
+    const BL = ['mics', 'pedm', 'di'], sis = (sh.sis || []).filter(x => (x.tem === 'sim' || x.tem === 'nsei' || x.q === 'casa') ? tem('casa') : tem(BL.includes(x.k) ? 'bl' : 'tec'));
+    if (sis.length) o.sis = sis; const fica = k => sis.some(x => x.k === k) || (!(sh.sis || []).some(x => x.k === k) && tem('casa'));
+    for (const [k, s] of [['sub', 'sub'], ['subMod', 'sub'], ['pedCasa', 'pedm'], ['entradas', 'mesa'], ['vias', 'mesa']]) if (sh[k] !== undefined && fica(s)) o[k] = sh[k];
+    const LQ = Object.fromEntries(Object.entries(sh.levaQ || {}).filter(([k]) => tem(/^(?:[bt]:|amp)/.test(k) ? 'bl' : 'tec'))); if (Object.keys(LQ).length) o.levaQ = LQ;
+    if (tem('tec')) {
+      for (const k of ['mapa', 'mapaOculto', 'mapaExtra', 'mapaIc'].concat(tem('banda') ? ['carT'] : [])) if (d[k] !== undefined) R[k] = d[k];
+      if (!tem('banda') && o.canEd) o.canEd = { ov: {}, off: {}, ordem: [], extra: o.canEd.extra || [] }; // ajuste de canal é do instrumento de alguém
+      if (tem('banda')) { const M = {}; for (const x of eq) if (x.palco && x.palco.ok) M[x.uid] = { fs: x.palco.fs || [], r: x.palco.r || {} }; if (Object.keys(M).length) o.mant = M; }
+    }
+    R.show = o;
+    return JSON.parse(JSON.stringify(tem('banda') ? R : semGente(R, new Set(eq.map(x => x.uid).concat(antes).filter(x => x !== dono)))));
+  }
+  // lê o show antigo (só leitura) e devolve o que vai para o novo. conv = a banda, para convidar de novo: fica só no evento de quem criou, com o telefone
+  async function repLe(cod, K, temSets, comp, antes) {
+    if (!user || navigator.onLine === false) throw new Error('sem internet ou sem conta');
+    const [s, q, m] = await Promise.all([getDoc(doc(db, 'bandas', cod, 'priv', 'prod')), getDocs(collection(db, 'bandas', cod, 'equipe')), getDoc(doc(db, 'bandas', cod, 'priv', 'marca'))]), eq = [];
+    q.forEach(x => eq.push(Object.assign({ uid: x.id }, x.data())));
+    const conv = K.includes('banda') ? eq.filter(x => x.uid !== user.uid).map(x => ({ id: x.uid, nome: String(x.nome || '').slice(0, 60), fn: funcsDe(x).join(', ').slice(0, 80), wa: String(x.wa || '').slice(0, 20) })) : [];
+    if (!comp) return { conv };
+    const prod = prodNovo(s.exists() ? s.data() : {}, new Set(K), eq, user.uid, temSets, antes), marca = m.exists() ? sem(m.data(), ['u']) : null;
+    return Object.keys(prod.show).length || Object.keys(prod).length > 1 ? { prod, marca, conv } : { conv };
+  }
+  // a playlist (ou o espaço vazio) do evento novo ganha o próprio link, já com a Central preenchida. Deu errado no meio: não sobra link
+  async function repNasce(p, x) {
+    await criar(p); const cod = p.banda.cod;
+    try { await setDoc(doc(db, 'bandas', cod, 'priv', 'prod'), Object.assign({}, x.prod, { u: serverTimestamp() })); if (x.marca) await setDoc(doc(db, 'bandas', cod, 'priv', 'marca'), Object.assign({}, x.marca, { u: serverTimestamp() })); }
+    catch (e) { const q = app.state().pls.find(y => y.id === p.id); for (const y of [p, q]) if (y) delete y.banda; deleteDoc(doc(db, 'bandas', cod)).catch(() => {}); throw e; }
+  }
+
   async function listas(cod) {
     const L = async sub => { try { const q = await getDocs(collection(db, 'bandas', cod, sub)); const R = []; q.forEach(d => R.push(Object.assign({ uid: d.id }, d.data()))); return R; } catch (e) { return null; } };
     const [eq, ab] = await Promise.all([L('equipe'), L('abriu')]);
@@ -872,8 +913,16 @@ function dono() {
   // equipe + quem abriu sem cadastro (os de antes ainda podem virar admin)
   // 01/01/2027 (Gui): no evento completo, a aba Banda só mostra quem entrou e quando. Acesso e ficha ficam na Central
   const quandoAbriu = x => x && x.u ? 'abriu ' + hora(x.u.toMillis()) + (x.app ? ' · pelo app' : '') : 'ainda não abriu';
+  // 01/01/2027: convidar a mesma banda. A lista vem do show de onde este nasceu (e.conv); quem entra pelo link sai dela sozinho
+  const msgLink = (p, nome) => { const I = infoDe(p), hor = String(I.hor || '').split('\n')[0];
+    return `${nome ? `Oi, ${nome}! Vamos repetir a banda?\n\n` : ''}🎸 *${I.nome || p.name}*\n${[I.data, 'chegada ' + app.chegDe(I), hor].filter(Boolean).join(' · ')}\n\n${app.vz(p) ? 'Informações do show (a setlist chega depois, no mesmo link)' : 'Setlist, tons, cifras e informações do show'}:\n${linkDe(p.banda.cod)}\n\n${app.evSimples(p) ? 'Abre direto no celular, sem baixar nada. Entre com a sua conta para ver endereço e combinados e se cadastrar na equipe.' : 'Abre direto no celular, sem baixar nada. Entre com a sua conta Google e preencha a sua ficha: leva 1 minuto.'}`.replace(/\n{3,}/g, '\n\n'); };
+  function convites(cod, eq, ab) {
+    const el = document.getElementById('bdConv'), p = app.state().pls.find(x => x.banda && x.banda.cod === cod); if (!el || !p || p.banda.parado) return;
+    const V = new Set((eq || []).concat((ab || []).filter(x => x.conta)).map(x => x.uid)), L = eq ? app.evConv(p).filter(x => !V.has(x.id)) : [];
+    el.innerHTML = L.length ? `<div class="mlab" style="margin:12px 0 4px;color:var(--muted);font-size:.85rem">📨 Convidar a mesma banda</div>${L.map(x => `<div class="row" style="align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;color:var(--ink)"><b>${esc(x.nome || 'Sem nome')}</b><br><small style="color:var(--muted)">${esc([x.fn, x.em ? 'convite aberto em ' + hora(x.em) : ''].filter(Boolean).join(' · '))}</small></span><button class="mini" data-cv="${esc(x.id)}" style="color:#25d366">${x.em ? 'De novo' : 'Convidar'}</button><button class="mini" data-cvx="${esc(x.id)}" aria-label="Tirar ${esc(x.nome || 'esta pessoa')} da lista">✕</button></div>`).join('')}<p class="spnote">Abre o WhatsApp com a mensagem pronta; você confere e manda. Quem entrar pelo link sai desta lista.</p>` : '';
+  }
   async function quemEntrou(cod, d) {
-    const { eq, ab } = await listas(cod), alvo = document.getElementById('bdEq'); if (!alvo) return;
+    const { eq, ab } = await listas(cod), alvo = document.getElementById('bdEq'); if (!alvo) return; convites(cod, eq, ab);
     if (eq == null && ab == null) { alvo.innerHTML = '<p class="spnote">Não deu para ver agora (sem internet?).</p>'; return; }
     const A = new Map((ab || []).map(x => [x.uid, x])), E = new Map((eq || []).map(x => [x.uid, x])), L = [...new Set([...A.keys(), ...E.keys()])].filter(id => id !== d.dono).map(id => ({ a: A.get(id), e: E.get(id) })).sort((x, y) => (y.a && y.a.u ? y.a.u.toMillis() : 0) - (x.a && x.a.u ? x.a.u.toMillis() : 0));
     alvo.innerHTML = L.map(({ a, e }) => `<div class="row" style="align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;color:var(--ink)"><b>${esc((e || a).nome || 'Sem nome')}</b><br><small style="color:var(--muted)">${esc(quandoAbriu(a))}</small></span><small style="color:var(--${e && e.palco && e.palco.ok ? 'muted' : 'accent'})">${!e ? a.conta ? 'sem ficha' : 'sem conta' : e.palco && e.palco.ok ? '✓ ficha' : 'falta a ficha'}</small></div>`).join('') || '<p class="spnote">Ninguém abriu o link ainda.</p>';
@@ -881,7 +930,7 @@ function dono() {
   async function preencherEquipe(cod, d, ctl, so) {
     if (so) return quemEntrou(cod, d);
     const el = document.getElementById('bdEq'); if (!el) return;
-    const { eq, ab } = await listas(cod), alvo = document.getElementById('bdEq'); if (!alvo) return;
+    const { eq, ab } = await listas(cod), alvo = document.getElementById('bdEq'); if (!alvo) return; convites(cod, eq, ab);
     if (eq == null && ab == null) { alvo.innerHTML = '<p class="spnote">Não deu para ver agora (sem internet?).</p>'; return; }
     const noEq = new Set((eq || []).map(x => x.uid)), resto = (ab || []).filter(x => !noEq.has(x.uid) && x.uid !== d.dono), r = papel(d, user && user.uid);
     alvo.innerHTML = equipeHtml(eq || [], d, user && user.uid, ctl)
@@ -967,7 +1016,7 @@ function dono() {
       corpo = `${falta ? `<p style="margin:0 0 8px">Para mandar o link, falta: <b>${falta}</b>.</p><button class="big primary" data-a="minimo">Completar agora <span>›</span></button>` : `<div style="background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;margin-bottom:8px">${esc(link)}</div>
         <div class="row"><button data-a="copiar" style="flex:1">Copiar link</button><button data-a="wa" style="flex:1;color:#25d366">Mandar no WhatsApp</button></div>`}
         <p class="spnote">${B.parado ? '⏸ Compartilhamento parado: quem tem o link vê "set encerrado".' : B.enviado ? 'Atualizado para a banda em ' + esc(hora(B.enviado)) + '.' : ''}</p>
-        <div class="mlab" style="margin:12px 0 4px;color:var(--muted);font-size:.85rem">${app.evSimples(p) ? 'Equipe' : 'Quem entrou no link'}</div><div id="bdEq" class="spnote">Carregando…</div>
+        <div id="bdConv"></div><div class="mlab" style="margin:12px 0 4px;color:var(--muted);font-size:.85rem">${app.evSimples(p) ? 'Equipe' : 'Quem entrou no link'}</div><div id="bdEq" class="spnote">Carregando…</div>
         ${app.evSimples(p) ? '' : '<p class="spnote">Permissões e fichas: Informações › Central do evento › Equipe / Fichas.</p>'}${cBt}
         <button class="big" data-a="parar" style="margin-top:10px">${B.parado ? 'Compartilhar de novo' : 'Parar de compartilhar'} <span>›</span></button>
         <button class="big" data-a="apagar" style="color:var(--danger)">Apagar o set de banda <span>›</span></button>
@@ -975,7 +1024,11 @@ function dono() {
     }
     app.modal(nomeEv || '🎸 ' + p.name, (aba === 'banda' ? voltaEq(p) : '') + tabs + corpo, async e => {
       if (app.evToque(e)) return;
-      const t = e.target.closest('[data-tab],[data-a],[data-adm],[data-prod],[data-pal]'); if (!t) return;
+      const t = e.target.closest('[data-tab],[data-a],[data-adm],[data-prod],[data-pal],[data-cv],[data-cvx]'); if (!t) return;
+      if (t.dataset.cvx) { app.evConvPoe(p, app.evConv(p).filter(x => x.id !== t.dataset.cvx)); t.closest('.row').remove(); return app.toast('Saiu da lista'); }
+      if (t.dataset.cv) { if (app.faltaLink(infoDe(p)).length) { app.close(); setTimeout(() => exigeInfo(p, () => painel(p, 'banda')), 250); return; }
+        const x = app.evConv(p).find(y => y.id === t.dataset.cv); if (!x) return; window.open('https://wa.me/' + waNum(x.wa) + '?text=' + encodeURIComponent(msgLink(p, String(x.nome || '').split(' ')[0])), '_blank', 'noopener');
+        app.evConvPoe(p, app.evConv(p).map(y => y.id === x.id ? Object.assign({}, y, { em: Date.now() }) : y)); t.textContent = 'De novo'; return; }
       if (aba === 'infoEd') app.save(); // o nome e a data novos já valem para o evento ao sair da edição
       if (t.dataset.tab) return painel(p, t.dataset.tab);
       if (t.dataset.a === 'cad') return cadastro({ titulo: 'O que você faz neste show', intro: 'Quem criou o set continua mandando em tudo. Isto é só para a banda saber a sua função.', conta: true, depois: P => gravarEquipe(db, B.cod, user.uid, P).then(() => { app.toast('Cadastro salvo'); painel(p, 'banda'); }).catch(() => toastErro('Não deu para salvar agora.')) });
@@ -988,9 +1041,7 @@ function dono() {
       if (a === 'minimo' || ((a === 'copiar' || a === 'wa') && app.faltaLink(infoDe(p)).length)) { app.close(); setTimeout(() => exigeInfo(p, () => painel(p, 'banda')), 250); return; }
       if (a === 'copiar') { try { await navigator.clipboard.writeText(link); app.toast('Link copiado'); } catch (x) { app.toast('Segure no link acima e copie'); } }
       else if (a === 'wa') {
-        const I = infoDe(p), hor = String(I.hor || '').split('\n')[0];
-        const msg = `🎸 *${I.nome || p.name}*\n${[I.data, 'chegada ' + app.chegDe(I), hor].filter(Boolean).join(' · ')}\n\n${app.vz(p) ? 'Informações do show (a setlist chega depois, no mesmo link)' : 'Setlist, tons, cifras e informações do show'}:\n${link}\n\n${app.evSimples(p) ? 'Abre direto no celular, sem baixar nada. Entre com a sua conta para ver endereço e combinados e se cadastrar na equipe.' : 'Abre direto no celular, sem baixar nada. Entre com a sua conta Google e preencha a sua ficha: leva 1 minuto.'}`;
-        window.open('https://wa.me/?text=' + encodeURIComponent(msg.replace(/\n{3,}/g, '\n\n')), '_blank', 'noopener');
+        window.open('https://wa.me/?text=' + encodeURIComponent(msgLink(p)), '_blank', 'noopener');
       }
       else if (a === 'parar') {
         try {
@@ -1066,7 +1117,7 @@ function dono() {
       seq = plParaSeq(p, id => !!so[id]); for (const x of seq) if (x.s) tr[x.s] = app.pl.tr(p, x.s) || 0;
       d = { dono: user && user.uid, donoNome: quemSou() };
     } else { const L = ligD[cod] || {}; d = L; seq = (L.set && L.set.seq) || []; Object.assign(so, L.songs || {}); tr = (L.set && L.set.tr) || {}; }
-    return { eu: user ? user.uid : 'visita', cad: cadDe(user), nuvem: user ? nuvemPalco(FS, db, cod, user.uid, { nome: quemSou(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(EQ, d || {}), set: setPalco(seq, so, tr), info: Object.assign({}, I || {}, { nome: (I && I.nome) || (p && p.name) || '', data: (I && I.data) || '' }), iso: (q => q ? app.isoDe(q.t) : '')(quandoDe(I && I.data)), hora: { le: app.horLe, diz: app.horDiz } };
+    return { conv: p && p.banda ? app.evConv(p).map(x => ({ id: x.id, nome: x.nome, fn: x.fn })) : [], eu: user ? user.uid : 'visita', cad: cadDe(user), nuvem: user ? nuvemPalco(FS, db, cod, user.uid, { nome: quemSou(), wa: perfil().wa, func: perfil().func }) : null, equipe: equipePalco(EQ, d || {}), set: setPalco(seq, so, tr), info: Object.assign({}, I || {}, { nome: (I && I.nome) || (p && p.name) || '', data: (I && I.data) || '' }), iso: (q => q ? app.isoDe(q.t) : '')(quandoDe(I && I.data)), hora: { le: app.horLe, diz: app.horDiz } };
   }
   const abas = aba => `<div class="row" role="tablist" style="margin-bottom:12px">${[['info', 'Informações'], ['banda', 'Banda']].map(([k, n]) => `<button class="${aba.startsWith(k) ? 'on' : ''}" data-tab="${k}" style="flex:1">${n}</button>`).join('')}</div>`;
 
@@ -1235,7 +1286,7 @@ function dono() {
 
   // ---------- aba Eventos: data do show. 31/12 (Gui): nada é arquivado sozinho, só quando a pessoa escolhe ----------
   const quando = p => quandoDe(p.banda ? (p.banda.info || {}).data : p.ligData);
-  window.calistoBanda = { painel, mandar, tiraLink, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: (I, c) => botoesHtml(I, c, true), abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
+  window.calistoBanda = { painel, mandar, tiraLink, repLe, repNasce, logado: () => !!user, infos: p => p.lig ? (ligD[p.lig] ? Object.assign({}, ligD[p.lig].info || {}, ligPV[p.lig] || {}) : null) : p.banda ? infoDe(p) : null, rider, pecas: { central: centralBt, ver: verBt, pronta: () => !!user && navigator.onLine !== false, info: infoHtml, form: formInfo, botoes: (I, c) => botoesHtml(I, c, true), abas }, changed: () => { if (user) { agendar(); ligar(); ligEnviar(); } }, notas: notas.lista, podeNota: plId => !!(user && codDe(plId)), novaNota: notas.nova, apagarNota: notas.apagar,
     edita: p => !!(user && p && p.lig && !p.ligFim && ligD[p.lig] && editaSet(papel(ligD[p.lig], user.uid))), quando };
   app.redraw(); // as datas da aba Eventos aparecem agora que o módulo está no app
 }

@@ -281,7 +281,10 @@ const viuHora=t=>{if(+t>TK)TK=+t}; // 11/12 (teste real): relógio de outro apar
 const deOnde=(c,o)=>{if(o)Object.defineProperty(c,'orig',{value:o,enumerable:false});return c};
 const CB=()=>{const S=S_(),c=S.carimbo=S.carimbo||{};c.sig=c.sig||{};c.t=c.t||{};return c};
 const tF=(pid,fn)=>{const t=CB().t;return Math.max(t['f|'+pid+'|_fs']||0,fn?t['f|'+pid+'|'+fn]||0:0)};
-const vale=(k,o)=>!o||!(tF(o.pid,o.fn)>(CB().t[k]||0));
+// 01/01/2027 (Novo evento a partir deste): show.mant = a ficha de cada um no show de onde vieram os ajustes. Chegou a mesma ficha: o ajuste guardado continua valendo, sem perguntar
+const fixa=v=>JSON.stringify(v===undefined?null:v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,c)=>(o[c]=x[c],o),{}):x);
+const mesmaF=(pid,fn)=>{const m=(S_().show.mant||{})[pid],f=(S_().fichas||{})[pid];if(!m||!f||!f.ok)return false;const L=x=>fixa((x.fs||[]).filter(y=>y!=='Produtor').slice().sort()),R=x=>fixa(Object.assign({},(x.r||{})[fn],{nm:undefined}));return L(m)===L(f)&&(!fn||fn==='_fs'||R(m)===R(f))};
+const vale=(k,o)=>!o||!(tF(o.pid,o.fn)>(CB().t[k]||0))||mesmaF(o.pid,o.fn);
 const pidItem=id=>{const m=String(id).match(/^[mfr]-(.+)$/);return m?m[1]:null};
 const mapaVale=id=>{const pid=pidItem(id);return !pid||vale('m|'+id,{pid})};
 const posDe=id=>mapaVale(id)?(S_().mapa||{})[id]:undefined;
