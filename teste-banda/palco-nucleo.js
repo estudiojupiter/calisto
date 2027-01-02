@@ -469,14 +469,20 @@ const tfmt=m=>m==null?'':Math.floor(m/60)%24+'h'+(m%60?String(m%60).padStart(2,'
 const dtxt=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'');
 function blocosPl(){const B=SET_().filter(x=>x.t==='bloco').map(x=>({id:x.id,n:x.n}));return B.length?B:[{id:'_set',n:'Show'}]}
 function blocoSet(bid){if(bid==='_set')return SET_().slice();const i=SET_().findIndex(x=>x.id===bid);if(i<0)return[];const R=[];for(let j=i+1;j<SET_().length&&SET_()[j].t!=='bloco';j++)R.push(SET_()[j]);return R}
+// 02/01/2027: música sem duração conta pela média das outras, igual à conta da playlist (totalDur no index.html)
+const durSoma=L=>{const k=L.filter(x=>x.d),s=k.reduce((t,x)=>t+x.d,0);return s+(L.length-k.length)*(s?s/k.length:240)};
 function rotItens(){const sh=S_().show,B=blocosPl();sh.rot=sh.rot||[];
+  // 02/01/2027: o horário dado quando o show era um set só passa para o 1º set (antes sumia ao pôr o 2º)
+  if(B[0].id!=='_set'){const v=sh.rot.find(r=>r.t==='bloco'&&r.bid==='_set'&&r.ini),m=sh.rot.find(r=>r.t==='bloco'&&r.bid===B[0].id);if(v&&!(m&&(m.ini||m.fim||m.nota||m.quem||m.txt))){if(m)sh.rot.splice(sh.rot.indexOf(m),1);v.bid=B[0].id;v.id='r'+B[0].id}}
   B.forEach(b=>{if(!sh.rot.some(r=>r.t==='bloco'&&r.bid===b.id))sh.rot.push({id:'r'+b.id,t:'bloco',bid:b.id,ini:'',fim:'',aprox:false,nota:'',quem:''})}); // bloco novo na playlist aparece sozinho
   // festa que passa da meia-noite: hora antes das 5h é do dia seguinte quando há algo a partir das 17h
   const vira=sh.rot.some(r=>(tmin(r.ini)||0)>=1020),dia=m=>m!=null&&vira&&m<300?m+1440:m;
-  let k=-1;const L=sh.rot.filter(r=>r.t!=='bloco'||B.some(b=>b.id===r.bid)).map((r,i)=>{const a=dia(tmin(r.ini));if(a!=null)k=a;return {r,i,k:a!=null?a:k}});
+  let R0=sh.rot.filter(r=>r.t!=='bloco'||B.some(b=>b.id===r.bid));
+  {const O=B.map(b=>R0.find(r=>r.t==='bloco'&&r.bid===b.id));let q=0;if(O.length===R0.filter(r=>r.t==='bloco').length)R0=R0.map(r=>r.t==='bloco'?O[q++]:r)} // 02/01/2027: bloco sem hora segue a ordem da playlist
+  let k=-1;const L=R0.map((r,i)=>{const a=dia(tmin(r.ini));if(a!=null)k=a;return {r,i,k:a!=null?a:k}});
   L.sort((x,y)=>x.k-y.k||x.i-y.i); // em ordem de horário; o que não tem horário fica onde foi posto
   return L.map(({r})=>{const b=r.t==='bloco'?B.find(x=>x.id===r.bid):null,a=dia(tmin(r.ini)),f=dia(tmin(r.fim)),ms=b?blocoSet(b.id).filter(x=>x.t==='mus'):[];
-    return Object.assign({},r,{nome:b?String(r.txt||'').trim()||b.n:r.txt,nomeB:b?b.n:'',a,f,dur:a!=null&&f!=null&&f>a?f-a:null,nmus:ms.length,mus:Math.round(ms.reduce((t,x)=>t+(x.d||0),0)/60)})})}
+    return Object.assign({},r,{nome:b?String(r.txt||'').trim()||b.n:r.txt,nomeB:b?b.n:'',a,f,dur:a!=null&&f!=null&&f>a?f-a:null,nmus:ms.length,mus:Math.round(durSoma(ms)/60)})})}
 // horário do evento (Informações). Evento não é show: no rider aparece com o nome dele; "Show" é só a hora dos blocos
 let EVH='';const poeHorEv=v=>{EVH=String(v||'')};
 function showHor(){const bl=rotItens().filter(r=>r.t==='bloco'&&r.a!=null),R=[];

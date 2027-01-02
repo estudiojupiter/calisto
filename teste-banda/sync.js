@@ -366,7 +366,7 @@ async function perfilBox(primeira) {
   let aceito = perfilAtual.aceite === ACEITE_V, mais = false, lendo = false, salvo = false;
   const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const chips = (k, op) => op.map(o => `<button class="mini${(P[k] || []).includes(o) ? ' on' : ''}" data-ch="${k}:${o}">${o}</button>`).join('');
-  const html = () => `<p style="color:var(--muted);margin:0 0 10px">Leva menos de 1 minuto. Preencha só o que quiser.</p>
+  const html = () => `<p style="color:var(--muted);margin:0 0 10px">O seu cadastro no Calisto, uma vez só. A ficha dos shows é outra. Preencha só o que quiser.</p>
     <label class="pf">Como quer ser chamado<input class="f" id="pfNome" value="${esc(P.nome)}" maxlength="40" autocomplete="name"></label>
     <div class="pf">E-mail<span style="color:var(--ink);overflow-wrap:anywhere">${esc(user.email || '')}</span></div>
     <label class="pf">WhatsApp <input class="f" id="pfWa" type="tel" value="${esc(P.wa)}" maxlength="20" autocomplete="tel" placeholder="DDD e número"></label>
@@ -413,6 +413,7 @@ async function perfilBox(primeira) {
 async function perfilPrimeiraVez() {
   try { if (localStorage.getItem(PK())) return; } catch (e) {}
   try { const p = await perfilLe(); if (p.aceite === ACEITE_V || p.pulou2 === ACEITE_V) { jaFoi(); return; } } catch (e) { return; }
+  try { if (Date.now() - (+localStorage.getItem('calisto.chegou') || 0) < 864e5) return; } catch (e) {} // 02/01/2027: chegou por um link hoje e já respondeu a ficha
   const tenta = (n) => { if (!user) return; if (document.getElementById('modal').hidden && document.getElementById('editor').hidden && !document.getElementById('palcoFs') && (!document.getElementById('coach') || document.getElementById('coach').hidden)) perfilBox(true); else if (n < 20) setTimeout(() => tenta(n + 1), 3000); };
   setTimeout(() => tenta(0), 2500);
 }
